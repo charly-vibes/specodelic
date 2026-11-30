@@ -165,3 +165,80 @@ fn states_view_annotates_violations() {
         "violation elements ride along:\n{text}"
     );
 }
+
+/// Dangling references ride along annotated (D3: never silently clean —
+/// specodelic-szen): over a slice where a transition's guard citation
+/// does not resolve, the folded edge must not read as unguarded — the
+/// dangling element renders red-dashed, naming the unresolved target.
+#[test]
+fn states_view_annotates_dangling_guard() {
+    let dir = tempfile::tempdir().unwrap_p();
+    std::fs::write(
+        dir.path().join("f1.md"),
+        "---\nid: f1\nkind: intent\nstatement: \"THE f1 machine SHALL move from s1 to s2 under a foreign guard.\"\n---\n\n## Model\n\n### States\n- `s1`\n- `s2`\n\n### Transitions\n\n| id | from | to | guard |\n|----|------|-----|----------------------|\n| t1 | s1 | s2 | [[absent.row]] |\n",
+    )
+    .unwrap_p();
+    let out = spk()
+        .args([
+            "graph",
+            dir.path().to_str().unwrap_p(),
+            "--view",
+            "states",
+            "--format",
+            "mermaid",
+        ])
+        .output()
+        .unwrap_p();
+    assert!(out.status.success(), "parsed-not-linted slice exits 0");
+    let text = String::from_utf8(out.stdout).unwrap_p();
+    assert!(
+        text.contains("dangling"),
+        "dangling guard renders as an annotated element:\n{text}"
+    );
+    assert!(
+        text.contains("absent.row"),
+        "the unresolved target is named (D3 honesty):\n{text}"
+    );
+    assert!(
+        !text.contains("|\"f1.t1 (\""),
+        "the folded edge label never carries an unresolved citation:\n{text}"
+    );
+}
+
+/// The from/to dangling path: a transition naming an undeclared state
+/// dangles in the artifact — the view annotates it, never silently
+/// renders the surviving states as if the model were whole.
+#[test]
+fn states_view_annotates_dangling_state_reference() {
+    let dir = tempfile::tempdir().unwrap_p();
+    std::fs::write(
+        dir.path().join("f1.md"),
+        "---\nid: f1\nkind: intent\nstatement: \"THE f1 machine SHALL reference its undeclared terminal.\"\n---\n\n## Model\n\n### States\n- `s1`\n\n### Transitions\n\n| id | from | to | guard |\n|----|------|-----|-------|\n| t1 | s1 | sX |  |\n",
+    )
+    .unwrap_p();
+    let out = spk()
+        .args([
+            "graph",
+            dir.path().to_str().unwrap_p(),
+            "--view",
+            "states",
+            "--format",
+            "mermaid",
+        ])
+        .output()
+        .unwrap_p();
+    assert!(out.status.success());
+    let text = String::from_utf8(out.stdout).unwrap_p();
+    assert!(
+        text.contains("dangling"),
+        "undeclared-state transition dangles visibly:\n{text}"
+    );
+    // No phantom blank state, no fake pass-through edge: the undeclared
+    // target must not materialize as a node the machine appears to
+    // reach (Ro5U finding 1, specodelic-szen).
+    assert!(
+        !text.contains("-->|\"f1.t1\"|"),
+        "a half-folded transition draws no solid edge:\n{text}"
+    );
+    assert!(!text.contains("n[\""), "no blank-named state node:\n{text}");
+}

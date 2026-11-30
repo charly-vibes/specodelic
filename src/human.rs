@@ -565,6 +565,7 @@ pub fn archive_companion(payload: &serde_json::Value) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::graph::DanglingRef;
     use serde_json::json;
 
     #[test]
@@ -611,6 +612,12 @@ mod tests {
             nodes: 3,
             edges: vec![],
             dangling: vec!["nowhere.void".to_string()],
+            dangling_refs: vec![DanglingRef {
+                file: "nowhere".into(),
+                anchor: "nowhere.void".into(),
+                column: "constraints.traces_to".into(),
+                target: "nowhere.void".into(),
+            }],
             violations: vec![],
             supersedes_cycles: vec![],
             fan_in: Default::default(),
@@ -753,6 +760,7 @@ mod tests {
                 nodes: 0,
                 edges: vec![],
                 dangling: vec![],
+                dangling_refs: vec![],
                 violations: vec![],
                 supersedes_cycles: vec![],
                 fan_in: Default::default(),

@@ -58,6 +58,22 @@ pub struct Violation {
     pub reason: String,
 }
 
+/// One structured dangling reference (specodelic-szen): the pieces the
+/// view layer needs to annotate a folded machine without re-parsing the
+/// string messages the raw projections carry.
+#[derive(Debug, Clone, Serialize)]
+pub struct DanglingRef {
+    /// The file whose row holds the unresolved link.
+    pub file: String,
+    /// The row id the link anchors on (transition id for guard/from/to).
+    pub anchor: String,
+    /// The typed column the link sits in (`transitions.guard`,
+    /// `transitions.from`, …).
+    pub column: String,
+    /// The unresolved target as written (canonicalized like edges).
+    pub target: String,
+}
+
 /// The derived graph report.
 #[derive(Debug, Clone, Serialize, Default)]
 pub struct GraphReport {
@@ -66,6 +82,11 @@ pub struct GraphReport {
     pub edges: Vec<Edge>,
     /// Links that resolve to nothing in the corpus.
     pub dangling: Vec<String>,
+    /// The same dangling events, structured: which file, which anchor
+    /// row, which typed column, which unresolved target — the view
+    /// layer's annotation input (specodelic-szen). The string messages
+    /// above stay the raw projections' contract.
+    pub dangling_refs: Vec<DanglingRef>,
     /// Typing-forbidden edges — labeled, never recorded as edges.
     pub violations: Vec<Violation>,
     /// Cycles in the `supersedes` edge set (`supersedes_dag`,
@@ -1065,12 +1086,20 @@ pub(crate) fn states_projection(
         let mut sources: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         let mut folded = Vec::new();
         for t in transitions.into_values() {
-            states.insert(t.from.clone());
-            states.insert(t.to.clone());
-            sources
-                .entry(t.to.clone())
-                .or_default()
-                .insert(t.id.clone());
+            // An undeclared from/to cell dangles (never recorded as an
+            // edge) — it must not materialize as a phantom blank state
+            // or a fake pass-through edge (specodelic-szen Ro5U finding
+            // 1); the dangling annotation carries the event instead.
+            if !t.from.is_empty() {
+                states.insert(t.from.clone());
+            }
+            if !t.to.is_empty() {
+                states.insert(t.to.clone());
+                sources
+                    .entry(t.to.clone())
+                    .or_default()
+                    .insert(t.id.clone());
+            }
             folded.push(t);
         }
         let fan_in = sources
@@ -1126,7 +1155,7 @@ fn states_fan_in_suffix(m: &StatesMachine, state: &str) -> String {
 /// State, guard list in the annotation column (tab-escaped) — same
 /// six-column shape as the raw projection. An empty view emits the
 /// labeled `no_states` row, never a silently clean empty TSV (D3).
-fn render_states_tsv(machines: &[StatesMachine]) -> String {
+fn render_states_tsv(machines: &[StatesMachine], dangling: &[DanglingRef]) -> String {
     if machines.iter().all(|m| m.transitions.is_empty()) {
         return format!("\t\tno_states\t\t\t{NO_STATES_NOTE}\n");
     }
@@ -1146,14 +1175,58 @@ fn render_states_tsv(machines: &[StatesMachine]) -> String {
             ));
         }
     }
+    // Dangling references ride along as annotation rows (D3) — the
+    // anchor id in the source columns, `dangling:<column>` in the field
+    // column, the unresolved target in the annotation column.
+    let machine_files: BTreeSet<&str> = machines.iter().map(|m| m.file.as_str()).collect();
+    for d in dangling {
+        if !machine_files.contains(d.file.as_str()) {
+            continue;
+        }
+        out.push_str(&format!(
+            "{}\t\tdangling:{}\t\t\tunresolved target: {}\n",
+            d.anchor, d.column, d.target
+        ));
+    }
     out
+}
+
+/// The states view's dangling annotations (specodelic-szen): the
+/// artifact's dangling references restricted to files with a machine in
+/// the view, each as (1-based index, the anchor transition's from-state
+/// when that transition is in the fold, column, target). A dangling
+/// annotation with an anchor state points at it; one without (the
+/// anchor transition left the fold, e.g. an undeclared from/to cell)
+/// renders standalone — annotated either way, never silently clean.
+fn states_dangling_annotations(
+    machines: &[StatesMachine],
+    dangling: &[DanglingRef],
+) -> Vec<(usize, Option<String>, String, String)> {
+    let machine_files: BTreeSet<&str> = machines.iter().map(|m| m.file.as_str()).collect();
+    dangling
+        .iter()
+        .enumerate()
+        .filter(|(_, d)| machine_files.contains(d.file.as_str()))
+        .map(|(i, d)| {
+            let anchor_state = machines
+                .iter()
+                .find(|m| m.file == d.file)
+                .and_then(|m| m.transitions.iter().find(|t| t.id == d.anchor))
+                .map(|t| t.from.clone());
+            (i + 1, anchor_state, d.column.clone(), d.target.clone())
+        })
+        .collect()
 }
 
 /// The states DOT projection (`--view states --format dot`): one
 /// cluster per owning file, one solid labeled edge per folded
 /// transition, and the red dashed violation/note elements (D8 grammar:
 /// solid = state machine, red dashed = dangling/violations).
-fn render_states_dot(machines: &[StatesMachine], violations: &[Violation]) -> String {
+fn render_states_dot(
+    machines: &[StatesMachine],
+    violations: &[Violation],
+    dangling: &[DanglingRef],
+) -> String {
     let mut out = String::from(
         "digraph states {\n  rankdir=LR;\n  node [shape=box, style=rounded, fontsize=11];\n  edge [color=gray30, arrowsize=0.7];\n",
     );
@@ -1178,6 +1251,9 @@ fn render_states_dot(machines: &[StatesMachine], violations: &[Violation]) -> St
             ));
         }
         for t in &m.transitions {
+            if t.from.is_empty() || t.to.is_empty() {
+                continue; // half-folded: the dangling annotation carries it
+            }
             out.push_str(&format!(
                 "    \"{}\" -> \"{}\" [label=\"{}\"];\n",
                 dot_escape(&t.from),
@@ -1198,6 +1274,22 @@ fn render_states_dot(machines: &[StatesMachine], violations: &[Violation]) -> St
             dot_escape(&v.edge_kind)
         ));
     }
+    for (i, from_state, column, target) in states_dangling_annotations(machines, dangling) {
+        out.push_str(&format!(
+            "  \"dangling_{}\" [shape=box, color=red, style=dashed, label=\"dangling: {}: {}\"];\n",
+            i,
+            dot_escape(&column),
+            dot_escape(&target)
+        ));
+        if let Some(state) = from_state {
+            out.push_str(&format!(
+                "  \"dangling_{}\" -> \"{}\" [style=dashed, color=red, label=\"{}\"];\n",
+                i,
+                dot_escape(&state),
+                dot_escape(&column)
+            ));
+        }
+    }
     out.push_str("}\n");
     out
 }
@@ -1207,7 +1299,11 @@ fn render_states_dot(machines: &[StatesMachine], violations: &[Violation]) -> St
 /// `(fan-in N)` node suffixes over DISTINCT sources, and violations as
 /// red-dashed annotated elements (D3). An all-empty view renders the
 /// labeled `no_states` note node.
-fn render_states_mermaid(machines: &[StatesMachine], violations: &[Violation]) -> String {
+fn render_states_mermaid(
+    machines: &[StatesMachine],
+    violations: &[Violation],
+    dangling: &[DanglingRef],
+) -> String {
     let mut out = String::from(
         "%% states view — folded per-file machines (guards as (…) label annotations; fan-in over distinct sources, specodelic-3xc)\nflowchart LR\n",
     );
@@ -1246,6 +1342,9 @@ fn render_states_mermaid(machines: &[StatesMachine], violations: &[Violation]) -
             ));
         }
         for t in &m.transitions {
+            if t.from.is_empty() || t.to.is_empty() {
+                continue; // half-folded: the dangling annotation carries it
+            }
             out.push_str(&format!(
                 "    {} -->|\"{}\"| {}\n",
                 names[&t.from],
@@ -1285,6 +1384,35 @@ fn render_states_mermaid(machines: &[StatesMachine], violations: &[Violation]) -
             target
         ));
     }
+    for (i, from_state, column, target) in states_dangling_annotations(machines, dangling) {
+        out.push_str(&format!(
+            "  dangling_{}([\"dangling: {}\"]):::violation\n",
+            i,
+            mermaid_escape(&format!("{column}: {target}"))
+        ));
+        if let Some(state) = from_state {
+            let state_name = names.get(&state).cloned().unwrap_or_else(|| {
+                // The anchor state is not a machine node (from/to dangle
+                // leaves the transition half-unfolded) — declare it.
+                let n = mermaid_node_ids(
+                    &BTreeSet::from([state.clone()]),
+                    &names.values().cloned().collect(),
+                );
+                let name = n[&state].clone();
+                out.push_str(&format!(
+                    "  {name}[\"{}\"]:::violation\n",
+                    mermaid_escape(&state)
+                ));
+                name
+            });
+            out.push_str(&format!(
+                "  dangling_{} -.->|\"{}\"| {}\n",
+                i,
+                mermaid_escape(&column),
+                state_name
+            ));
+        }
+    }
     out.push_str("  classDef violation stroke:red,stroke-dasharray:5 5\n");
     out
 }
@@ -1292,7 +1420,10 @@ fn render_states_mermaid(machines: &[StatesMachine], violations: &[Violation]) -
 /// The states TSV of a corpus (`spk graph --view states --format edges`).
 pub fn states_tsv(specs: &[Spec]) -> String {
     let report = build(specs);
-    render_states_tsv(&states_projection(&report, &kind_index(specs)))
+    render_states_tsv(
+        &states_projection(&report, &kind_index(specs)),
+        &report.dangling_refs,
+    )
 }
 
 /// The states DOT projection of a corpus (`spk graph --view states --format dot`).
@@ -1301,6 +1432,7 @@ pub fn states_dot(specs: &[Spec]) -> String {
     render_states_dot(
         &states_projection(&report, &kind_index(specs)),
         &report.violations,
+        &report.dangling_refs,
     )
 }
 
@@ -1310,6 +1442,7 @@ pub fn states_mermaid(specs: &[Spec]) -> String {
     render_states_mermaid(
         &states_projection(&report, &kind_index(specs)),
         &report.violations,
+        &report.dangling_refs,
     )
 }
 
@@ -1378,6 +1511,12 @@ pub fn build(specs: &[Spec]) -> GraphReport {
                     report.dangling.push(format!(
                         "{from_node} ({edge_kind}) → state `{state}` is not defined in {file_id}"
                     ));
+                    report.dangling_refs.push(DanglingRef {
+                        file: file_id.clone(),
+                        anchor: from_node.clone(),
+                        column: edge_kind.into(),
+                        target: format!("{file_id}.{state}"),
+                    });
                 }
             }
         }
@@ -1454,6 +1593,12 @@ pub fn build(specs: &[Spec]) -> GraphReport {
                     } else {
                         report.dangling.push(format!("{file_id} → [[{target}]]"));
                     }
+                    report.dangling_refs.push(DanglingRef {
+                        file: file_id.clone(),
+                        anchor,
+                        column: column.clone(),
+                        target,
+                    });
                 }
             }
         }
