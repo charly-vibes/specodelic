@@ -421,6 +421,29 @@ stamp-artifacts:
     python3 scripts/stamp_llms.py root
     echo "stamped: docs/src/release.md, llm.txt"
 
+# === Research record (kaya) ===
+
+# Capture a scheduled snapshot: observe wai and git, then rebuild products.
+# Serialized against concurrent captures via a lockfile; skipped when the
+# tree is dirty (checked under the lock, so a queued capture re-checks),
+# so a capture never builds over half-finished work. Pattern:
+# charly-vibes/kaya justfile:record-capture @ v0.4.1 (specodelic-47gw.1).
+# PATH kaya (pinned 0.4.1 in versions.ddl.toml), never a stale install.
+record-capture:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p .kaya
+    exec 9>.kaya/capture.lock
+    flock 9
+    if [ -n "$(git status --porcelain)" ]; then
+        echo "record-capture: SKIP - working tree is dirty; commit or stash first"
+        exit 0
+    fi
+    kaya import wai --project specodelic
+    kaya import git --project specodelic --exclude-message-prefix "chore(record):"
+    kaya build
+    kaya publish
+
 # === CI Pipeline ===
 
 ci: fmt-check lint test build-release openspec-validate lint-deltas model-check-specs verify-specs sync-sections sync-sections-test summary-completeness format-summary check-explain-topic-docs pack-doc-counts evidence-axes lint-doc-examples doc-examples lint-baseline pretender-check guard-kernel-agreement guard-siblings guard-drill-lock guard-espectacular

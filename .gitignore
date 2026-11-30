@@ -81,3 +81,6 @@ __pycache__/
 
 # dont — drift-signal state (suite gate "dont check" reads it; per-machine)
 .dont/
+
+# kaya capture recipe transient lock (specodelic-47gw.1)
+.kaya/capture.lock
