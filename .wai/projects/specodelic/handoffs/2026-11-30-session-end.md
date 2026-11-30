@@ -35,7 +35,7 @@ phase: design
 ### git_status
 
 ```
- M .wai/pipeline-runs/tdd-ro5-2026-11-30-graph-states-view.yml
+ M .wai/pipeline-runs/tdd-ro5-2026-11-30-states-view-dangling-annotation.yml
 ```
 
 ### open_issues
