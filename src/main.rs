@@ -87,14 +87,22 @@ enum GraphFormat {
     Mermaid,
 }
 
-/// The graph view selection (`--view wiring`, add-graph-views task 1.6,
-/// specodelic-5qj). A view selector over the shipped text projections;
-/// v1 ships only the wiring view.
+/// The graph view selection (`--view wiring`/`--view states`,
+/// add-graph-views task 1.6, specodelic-5qj; states promotion per the
+/// folded per-file machine contract, specodelic-3xc multiplicity). A
+/// view selector over the shipped text projections.
 #[derive(clap::ValueEnum, Clone)]
 enum GraphView {
     /// File-level producer→consumer projection of `constraints.satisfies`
     /// edges (specodelic-5qj)
     Wiring,
+    /// Folded per-file state machines: each transition's from/to/guard
+    /// edges collapse onto ONE labeled solid edge (`id ⟨guards⟩`), one
+    /// subgraph per owning file, `(fan-in N)` node suffixes counted over
+    /// DISTINCT source transitions (specodelic-3xc — a self-loop counts
+    /// once), violations as red-dashed annotated elements, and a labeled
+    /// `no_states` note instead of a silent empty diagram
+    States,
 }
 
 #[derive(Subcommand)]
@@ -618,6 +626,9 @@ fn cmd_graph_projection(
         (GraphFormat::Edges, Some(GraphView::Wiring)) => graph::wiring_tsv(&specs),
         (GraphFormat::Dot, Some(GraphView::Wiring)) => graph::wiring_dot(&specs),
         (GraphFormat::Mermaid, Some(GraphView::Wiring)) => graph::wiring_mermaid(&specs),
+        (GraphFormat::Edges, Some(GraphView::States)) => graph::states_tsv(&specs),
+        (GraphFormat::Dot, Some(GraphView::States)) => graph::states_dot(&specs),
+        (GraphFormat::Mermaid, Some(GraphView::States)) => graph::states_mermaid(&specs),
     };
     let _ = write!(stdout, "{text}");
     if violations.is_empty() { 0 } else { 1 }

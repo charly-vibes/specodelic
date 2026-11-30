@@ -990,6 +990,329 @@ pub fn wiring_mermaid(specs: &[Spec]) -> String {
     render_wiring_mermaid(&wiring_projection(&report, &kinds))
 }
 
+/// The states view's empty-state label — the annotated element an
+/// otherwise empty view must carry instead of rendering silently clean
+/// (add-graph-views D3, mirroring NO_WIRING_NOTE).
+pub(crate) const NO_STATES_NOTE: &str =
+    "no transition edges — this corpus declares no state-machine models";
+
+/// One folded transition of the states view (add-graph-views 1.7, the
+/// CLI promotion of scripts/state_view.py): the transition row's
+/// from/to/guard edges collapsed onto one labeled arrow. Guard
+/// citations ride the label as `(…)` annotations; they stay separate
+/// dashed edges in the raw projection only.
+pub(crate) struct StatesTransition {
+    pub id: String,
+    pub from: String,
+    pub to: String,
+    pub guards: Vec<String>,
+}
+
+/// One file's folded state machine: the states its transitions touch,
+/// its folded transitions, and per-state fan-in over DISTINCT source
+/// transitions (specodelic-3xc — a self-loop counts once).
+pub(crate) struct StatesMachine {
+    pub file: String,
+    pub states: BTreeSet<String>,
+    pub transitions: Vec<StatesTransition>,
+    pub fan_in: BTreeMap<String, usize>,
+}
+
+/// The pure states core (`spk graph --view states`): filter the report's
+/// edges to `transitions.from`/`transitions.to`/`transitions.guard`,
+/// group by the transition row's owning file, fold each transition's
+/// edges onto one StatesTransition, and count fan-in over DISTINCT
+/// transition sources per target state. Violation targets join the node
+/// set so the renderers can annotate them (D3). Pure over the report and
+/// kind index — no I/O, no CLI state — so the three format renderers
+/// reuse one fold path.
+pub(crate) fn states_projection(
+    report: &GraphReport,
+    kinds: &BTreeMap<String, NodeKind>,
+) -> Vec<StatesMachine> {
+    let mut files: BTreeMap<String, BTreeMap<String, StatesTransition>> = BTreeMap::new();
+    for e in &report.edges {
+        let role = match e.kind.as_str() {
+            "transitions.from" => 0,
+            "transitions.to" => 1,
+            "transitions.guard" => 2,
+            _ => continue,
+        };
+        let file = owning_file(&e.from, kinds);
+        let t = files
+            .entry(file)
+            .or_default()
+            .entry(e.from.clone())
+            .or_insert_with(|| StatesTransition {
+                id: e.from.clone(),
+                from: String::new(),
+                to: String::new(),
+                guards: Vec::new(),
+            });
+        match role {
+            0 => t.from = e.to.clone(),
+            1 => t.to = e.to.clone(),
+            _ => {
+                if !t.guards.contains(&e.to) {
+                    t.guards.push(e.to.clone());
+                }
+            }
+        }
+    }
+    let mut machines = Vec::new();
+    for (file, transitions) in files {
+        let mut states = BTreeSet::new();
+        let mut sources: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        let mut folded = Vec::new();
+        for t in transitions.into_values() {
+            states.insert(t.from.clone());
+            states.insert(t.to.clone());
+            sources
+                .entry(t.to.clone())
+                .or_default()
+                .insert(t.id.clone());
+            folded.push(t);
+        }
+        let fan_in = sources
+            .into_iter()
+            .map(|(state, ids)| (state, ids.len()))
+            .collect();
+        machines.push(StatesMachine {
+            file,
+            states,
+            transitions: folded,
+            fan_in,
+        });
+    }
+    // Violation targets join the view's node set so every violation row
+    // has an annotated element to point at (D3: never omitted).
+    let machine_files: BTreeSet<String> = machines.iter().map(|m| m.file.clone()).collect();
+    for v in &report.violations {
+        let file = owning_file(&v.to, kinds);
+        if !machine_files.contains(&file) {
+            continue;
+        }
+        if let Some(m) = machines.iter_mut().find(|m| m.file == file) {
+            m.states.insert(v.to.clone());
+        }
+    }
+    machines
+}
+
+/// Guard citations folded into one edge label: transition id followed
+/// by its citations joined inside one parenthesized annotation —
+/// `t1 (a b)` for guards a, b; an empty guard cell renders no
+/// annotation.
+fn states_label(t: &StatesTransition) -> String {
+    if t.guards.is_empty() {
+        t.id.clone()
+    } else {
+        format!("{} ({})", t.id, t.guards.join(" "))
+    }
+}
+
+/// Fan-in suffix for a state node label — shown only when the state
+/// receives at least one distinct source transition (the Python view's
+/// `(fan-in N)` label convention, specodelic-3xc multiplicity).
+fn states_fan_in_suffix(m: &StatesMachine, state: &str) -> String {
+    match m.fan_in.get(state) {
+        Some(n) if *n > 0 => format!(" (fan-in {n})"),
+        _ => String::new(),
+    }
+}
+
+/// The states TSV (`--view states --format edges`): one row per folded
+/// transition — transition_id, Transition, `transitions.folded`, to-state,
+/// State, guard list in the annotation column (tab-escaped) — same
+/// six-column shape as the raw projection. An empty view emits the
+/// labeled `no_states` row, never a silently clean empty TSV (D3).
+fn render_states_tsv(machines: &[StatesMachine]) -> String {
+    if machines.iter().all(|m| m.transitions.is_empty()) {
+        return format!("\t\tno_states\t\t\t{NO_STATES_NOTE}\n");
+    }
+    let mut out = String::new();
+    for m in machines {
+        for t in &m.transitions {
+            let guards = if t.guards.is_empty() {
+                String::new()
+            } else {
+                format!("guards: {}", t.guards.join(" "))
+            };
+            out.push_str(&format!(
+                "{}\tTransition\ttransitions.folded\t{}\tState\t{}\n",
+                t.id,
+                t.to,
+                guards.replace('\t', " ")
+            ));
+        }
+    }
+    out
+}
+
+/// The states DOT projection (`--view states --format dot`): one
+/// cluster per owning file, one solid labeled edge per folded
+/// transition, and the red dashed violation/note elements (D8 grammar:
+/// solid = state machine, red dashed = dangling/violations).
+fn render_states_dot(machines: &[StatesMachine], violations: &[Violation]) -> String {
+    let mut out = String::from(
+        "digraph states {\n  rankdir=LR;\n  node [shape=box, style=rounded, fontsize=11];\n  edge [color=gray30, arrowsize=0.7];\n",
+    );
+    if machines.iter().all(|m| m.transitions.is_empty()) {
+        out.push_str(&format!(
+            "  \"no_states\" [shape=box, color=red, style=dashed, label=\"no_states: {}\"];\n",
+            dot_escape(NO_STATES_NOTE)
+        ));
+    }
+    for m in machines {
+        out.push_str(&format!(
+            "  subgraph cluster_{} {{\n    label=\"{}\";\n",
+            m.file.replace('.', "_"),
+            dot_escape(&m.file)
+        ));
+        for s in &m.states {
+            let suffix = states_fan_in_suffix(m, s);
+            out.push_str(&format!(
+                "    \"{}\" [label=\"{}\"];\n",
+                dot_escape(s),
+                dot_escape(&format!("{s}{suffix}"))
+            ));
+        }
+        for t in &m.transitions {
+            out.push_str(&format!(
+                "    \"{}\" -> \"{}\" [label=\"{}\"];\n",
+                dot_escape(&t.from),
+                dot_escape(&t.to),
+                dot_escape(&states_label(t))
+            ));
+        }
+        out.push_str("  }\n");
+    }
+    for (i, v) in violations.iter().enumerate() {
+        out.push_str(&format!(
+            "  \"violation_{}\" [shape=box, color=red, style=dashed, label=\"violation: {}: {}\"];\n  \"violation_{}\" -> \"{}\" [style=dashed, color=red, label=\"{}\"];\n",
+            i + 1,
+            dot_escape(&v.edge_kind),
+            dot_escape(&v.reason),
+            i + 1,
+            dot_escape(&v.to),
+            dot_escape(&v.edge_kind)
+        ));
+    }
+    out.push_str("}\n");
+    out
+}
+
+/// The states mermaid projection (`--view states --format mermaid`): one
+/// subgraph per owning file, folded solid edges labeled `id (guards)`,
+/// `(fan-in N)` node suffixes over DISTINCT sources, and violations as
+/// red-dashed annotated elements (D3). An all-empty view renders the
+/// labeled `no_states` note node.
+fn render_states_mermaid(machines: &[StatesMachine], violations: &[Violation]) -> String {
+    let mut out = String::from(
+        "%% states view — folded per-file machines (guards as (…) label annotations; fan-in over distinct sources, specodelic-3xc)\nflowchart LR\n",
+    );
+    if machines.iter().all(|m| m.transitions.is_empty()) {
+        out.push_str(&format!(
+            "  no_states[\"no_states: {}\"]:::violation\n",
+            mermaid_escape(NO_STATES_NOTE)
+        ));
+        out.push_str("  classDef violation stroke:red,stroke-dasharray:5 5\n");
+        return out;
+    }
+    // One name per node id across the whole view: subgraph members get
+    // their subgraph-unique names, so a state id reachable from two
+    // machines' annotation edges still resolves to exactly one node.
+    let all_states: BTreeSet<String> = machines
+        .iter()
+        .flat_map(|m| m.states.iter().cloned())
+        .collect();
+    let names = mermaid_node_ids(&all_states, &BTreeSet::new());
+    for m in machines {
+        let sg_name = mermaid_node_ids(
+            &BTreeSet::from([format!("sg_{}", m.file)]),
+            &names.values().cloned().collect(),
+        );
+        let sg = sg_name.values().next().unwrap().clone();
+        out.push_str(&format!(
+            "  subgraph {sg}[\"{}\"]\n    direction LR\n",
+            mermaid_escape(&m.file)
+        ));
+        for s in &m.states {
+            let suffix = states_fan_in_suffix(m, s);
+            out.push_str(&format!(
+                "    {}[\"{}\"]\n",
+                names[s],
+                mermaid_escape(&format!("{s}{suffix}"))
+            ));
+        }
+        for t in &m.transitions {
+            out.push_str(&format!(
+                "    {} -->|\"{}\"| {}\n",
+                names[&t.from],
+                mermaid_escape(&states_label(t)),
+                names[&t.to]
+            ));
+        }
+        out.push_str("  end\n");
+    }
+    // Violation targets that no machine declares become standalone
+    // violation-classed nodes, so every annotation edge lands on a
+    // declared element (D3: annotated, never dangling, never omitted).
+    let vt_ids: BTreeSet<String> = violations
+        .iter()
+        .map(|v| v.to.clone())
+        .filter(|id| !names.contains_key(id))
+        .collect();
+    let vt_names = mermaid_node_ids(&vt_ids, &names.values().cloned().collect());
+    for id in &vt_ids {
+        out.push_str(&format!(
+            "  {}[\"{}\"]:::violation\n",
+            vt_names[id],
+            mermaid_escape(id)
+        ));
+    }
+    for (i, v) in violations.iter().enumerate() {
+        let target = if names.contains_key(&v.to) {
+            names[&v.to].clone()
+        } else {
+            vt_names[&v.to].clone()
+        };
+        out.push_str(&format!(
+            "  violation_{}([\"violation: {}\"]):::violation -.->|\"{}\"| {}\n",
+            i + 1,
+            mermaid_escape(&format!("{}: {}", v.edge_kind, v.reason)),
+            mermaid_escape(&v.edge_kind),
+            target
+        ));
+    }
+    out.push_str("  classDef violation stroke:red,stroke-dasharray:5 5\n");
+    out
+}
+
+/// The states TSV of a corpus (`spk graph --view states --format edges`).
+pub fn states_tsv(specs: &[Spec]) -> String {
+    let report = build(specs);
+    render_states_tsv(&states_projection(&report, &kind_index(specs)))
+}
+
+/// The states DOT projection of a corpus (`spk graph --view states --format dot`).
+pub fn states_dot(specs: &[Spec]) -> String {
+    let report = build(specs);
+    render_states_dot(
+        &states_projection(&report, &kind_index(specs)),
+        &report.violations,
+    )
+}
+
+/// The states mermaid projection of a corpus (`spk graph --view states --format mermaid`).
+pub fn states_mermaid(specs: &[Spec]) -> String {
+    let report = build(specs);
+    render_states_mermaid(
+        &states_projection(&report, &kind_index(specs)),
+        &report.violations,
+    )
+}
+
 /// Build the graph for a corpus of parsed specs.
 pub fn build(specs: &[Spec]) -> GraphReport {
     // The Reference Typing table as data — the schema the typing check
