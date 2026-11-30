@@ -17,14 +17,14 @@ they consume the typed IR through the versioned-binary boundary instead.
 
 ## Constraints
 
-| id | kind | expr | traces_to |
-|----|------|------|-----------|
-| process_lifecycle | invariant | `the capability advances through its declared lifecycle states under the repo's change process — each stage transition fires only when its stage gate holds` | [[parse]] |
-| C-parse-ir | invariant | spk parse emits the full parsed Spec IR for a well-formed file — intent, constraints rows, states, transitions, properties rows, and structured links — with no structured field omitted | [[parse]] |
-| C-parse-lint-independent | invariant | parse succeeds on a file that fails spk lint and the parse envelope embeds no lint status | [[parse]] |
-| C-parse-envelope | invariant | parse output conforms to the shared json envelope discipline — ok, envelope_version, cli_version, envelope_kind, data, warnings, hints, meta — with hints suggesting spk lint on the parsed file | [[parse]] |
-| C-parse-error | effect | `spec.parse_failure(detail) — the file could not be parsed or located because detail; the error envelope satisfies the fleet error contract (error-kind envelope, labeled, remediation hint present, non-zero exit)` | [[parse]] |
-| C-parse-single-file | advisory | parse accepts exactly one file path argument per invocation, without globbing or bulk export | [[parse]] |
+| id | kind | expr | traces_to | observes  |
+|----|------|------|-----------|-----------|
+| process_lifecycle | invariant | `the capability advances through its declared lifecycle states under the repo's change process — each stage transition fires only when its stage gate holds` | [[parse]] |            |
+| C-parse-ir | invariant | spk parse emits the full parsed Spec IR for a well-formed file — intent, constraints rows, states, transitions, properties rows, and structured links — with no structured field omitted | [[parse]] |            |
+| C-parse-lint-independent | invariant | parse succeeds on a file that fails spk lint and the parse envelope embeds no lint status | [[parse]] |            |
+| C-parse-envelope | invariant | parse output conforms to the shared json envelope discipline — ok, envelope_version, cli_version, envelope_kind, data, warnings, hints, meta — with hints suggesting spk lint on the parsed file | [[parse]] | the failure output is an envelope too — P-error asserts it rides this discipline: [[parse.C-parse-error]] |
+| C-parse-error | effect | `spec.parse_failure(detail) — the file could not be parsed or located because detail; the error envelope satisfies the fleet error contract (error-kind envelope, labeled, remediation hint present, non-zero exit)` | [[parse]] |            |
+| C-parse-single-file | advisory | parse accepts exactly one file path argument per invocation, without globbing or bulk export | [[parse]] |            |
 
 ## Model
 

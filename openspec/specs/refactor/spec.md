@@ -34,13 +34,14 @@ for splitting *before* the behavioral edit lands, not after.
 
 ## Constraints
 
-| id                              | kind      | expr                                                                                                                                                                     | traces_to  |
-|-------------------------------------|-----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------|
-| fan_in_read_from_graph              | invariant | `the advisor's dependent-count for node N is [[graph]]'s blast_radius(N) restricted to incoming edges — never independently recomputed by walking markdown`                | [[refactor]] |
-| unrelated_fan_in_defined            | invariant | `a dependent is "unrelated" to N when N and the dependent share no namespace segment below the repo root — i.e. their nearest common ancestor in the id namespace is the root itself` | [[refactor]] |
-| narrow_diff_heuristic               | invariant | `a changeset naming a strict subset of node N's owned Constraint/Property rows as its actual target, while depending on none of N's other owned rows, is flagged regardless of N's fan-in count` | [[refactor]] |
-| threshold_is_per_repo_setting       | invariant | `the fan-in count that counts as "high" is a configured value, not a number fixed in this file — "high" is relative to a given repo's typical fan-in`                       | [[refactor]] |
-| advisory_finding_emitted            | effect    | `output == {node_id, dependent_count, unrelated_namespace_count, suggested_split: bool}` | [[refactor]] |
+| id                              | kind      | expr                                                                                                                                                                     | traces_to  | observes   |
+|-------------------------------------|-----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------|------------|
+| fan_in_read_from_graph              | invariant | `the advisor's dependent-count for node N is [[graph]]'s blast_radius(N) restricted to incoming edges — never independently recomputed by walking markdown`                | [[refactor]] |             |
+| unrelated_fan_in_defined            | invariant | `a dependent is "unrelated" to N when N and the dependent share no namespace segment below the repo root — i.e. their nearest common ancestor in the id namespace is the root itself` | [[refactor]] |             |
+| narrow_diff_heuristic               | invariant | `a changeset naming a strict subset of node N's owned Constraint/Property rows as its actual target, while depending on none of N's other owned rows, is flagged regardless of N's fan-in count` | [[refactor]] |             |
+| threshold_is_per_repo_setting       | invariant | `the fan-in count that counts as "high" is a configured value, not a number fixed in this file — "high" is relative to a given repo's typical fan-in`                       | [[refactor]] |             |
+| advisory_finding_emitted            | effect    | `output == {node_id, dependent_count, unrelated_namespace_count, suggested_split: bool}` | [[refactor]] |             |
+| finding_surfaced_as_advisory        | advisory  | `the emitted finding surfaces in the advisor's report — naming node_id, dependent_count, unrelated_namespace_count, and suggested_split — as a suggestion on the advisory surface, and never blocks or delays a transition in [[specodelic]]'s or [[orchestrate]]'s lifecycle` | [[refactor]] | [[refactor.advisory_finding_emitted]] |
 
 ## Model
 
@@ -68,6 +69,7 @@ for splitting *before* the behavioral edit lands, not after.
 | narrow_diff_flagged_low_fan_in    | unit | [[refactor.narrow_diff_heuristic]]          | `changeset_touching_one_of_five_constraints_owned_by_a_node_with_fan_in(1)`         | `check(node) == found` — flagged even though fan-in alone wouldn't trigger it                       |
 | emitted_finding_shape             | unit | [[refactor.advisory_finding_emitted]]       | `found state reached for node N with dependent_count 4, 2 unrelated`               | `emits(found) == {node_id: N, dependent_count: 4, unrelated_namespace_count: 2, suggested_split: true}` |
 | threshold_read_from_config        | unit | [[refactor.threshold_is_per_repo_setting]]  | `same_node_same_changeset_under_two_repo_configs_with_different_high_fan_in_values()` | `flagged(config_A) != flagged(config_B)` — the decision follows the repo's configured threshold, never a constant embedded in this file |
+| surfaced_finding_never_gates      | unit | [[refactor.finding_surfaced_as_advisory]]   | `advisor_finding_emitted_for_node_N()`                                      | `exit_code == 0 ∧ no lifecycle transition blocked or delayed — the finding rides the advisory surface` |
 
 ## Notes
 
@@ -167,4 +169,10 @@ Every property row SHALL be verified by exactly one dedicated scenario;
 - **WHEN** `same_node_same_changeset_under_two_repo_configs_with_different_high_fan_in_values()`
 - **THEN** `flagged(config_A) != flagged(config_B)` — the decision follows the repo's configured threshold, never a constant embedded in this file
 - **VERIFIES** [[refactor.threshold_read_from_config]]
+
+#### Scenario: surfaced_finding_never_gates
+
+- **WHEN** `advisor_finding_emitted_for_node_N()`
+- **THEN** `exit_code == 0 ∧ no lifecycle transition blocked or delayed — the finding rides the advisory surface`
+- **VERIFIES** [[refactor.surfaced_finding_never_gates]]
 

@@ -1,0 +1,9 @@
+id = "surfaced-finding-never-gates"
+description = ""
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.11.0"
+
+[[tests.cargo]]
+flags = "refactor_flags_high_unrelated_fan_in_and_exits_zero"

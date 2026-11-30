@@ -21,20 +21,21 @@ spans the edit names.
 
 ## Constraints
 
-| id | kind | expr | traces_to |
-|----|------|------|-----------|
-| process_lifecycle | invariant | `the capability advances through its declared lifecycle states under the repo's change process — each stage transition fires only when its stage gate holds` | [[acset.writer]] |
-| source_spans_recorded | invariant | `parsing records the byte span of every id cell, every [[link]] occurrence, and every state bullet; the writer edits only recorded spans and never re-serializes a table` | [[acset.writer]] |
-| emit_identity | invariant | `emit(parse(x), no edit) == x byte for byte, for every spec file the parser accepts` | [[acset.writer]] |
-| untouched_bytes_preserved | invariant | `bytes outside the rewritten spans of edited rows are identical to the source text — including prose, CRLF terminators, trailing whitespace, and table padding (the mechanical realization of rename.md's prose_untouched_by_rename)` | [[acset.writer]] |
-| width_padding_policy | invariant | `when an id edit changes a cell's width the writer leaves surrounding padding unchanged, so a column may become unaligned; realignment is a separate explicit formatting operation and never a side effect of an edit` | [[acset.writer]] |
-| filename_follows_intent_id | invariant | `an edit to a file's own Intent id also produces the file rename implied by specodelic.md's id_matches_file rule` | [[acset.writer]] |
-| write_set_atomic | invariant | `the writer returns a write-set of (path, full new contents) plus optional removals and performs no I/O; applying it is the caller's single transaction (the shape of rename.md's atomic_operation write-set)` | [[acset.writer]] |
-| edit_application_faithful | invariant | `for a morphism f : I → I' and source text x, from_specs(apply(f, x)) equals I' — the emitted text realizes exactly the instance the edit denotes` | [[acset.writer]] |
-| edits_compose | invariant | `apply(g, apply(f, x)) == apply(compose(g, f), x)` | [[acset.writer]] |
-| span_failure | effect | `spec.span_failure(detail) — the writer could not extract a recorded span because detail; the error envelope satisfies the fleet error contract (error-kind envelope, labeled, remediation hint present, non-zero exit)` | [[acset.writer]] |
-| apply_failure | effect | `spec.apply_failure(detail) — an edit names an id no recorded span can realize because detail; the error envelope satisfies the fleet error contract (error-kind envelope, labeled, remediation hint present, non-zero exit)` | [[acset.writer]] |
-| roundtrip_failure | effect | `spec.roundtrip_failure(detail) — the emitted text reparses to an instance other than the edit's target because detail; the error envelope satisfies the fleet error contract (error-kind envelope, labeled, remediation hint present, non-zero exit)` | [[acset.writer]] |
+| id | kind | expr | traces_to | observes  |
+|----|------|------|-----------|------------|
+| process_lifecycle | invariant | `the capability advances through its declared lifecycle states under the repo's change process — each stage transition fires only when its stage gate holds` | [[acset.writer]] |            |
+| source_spans_recorded | invariant | `parsing records the byte span of every id cell, every [[link]] occurrence, and every state bullet; the writer edits only recorded spans and never re-serializes a table` | [[acset.writer]] |            |
+| emit_identity | invariant | `emit(parse(x), no edit) == x byte for byte, for every spec file the parser accepts` | [[acset.writer]] |            |
+| untouched_bytes_preserved | invariant | `bytes outside the rewritten spans of edited rows are identical to the source text — including prose, CRLF terminators, trailing whitespace, and table padding (the mechanical realization of rename.md's prose_untouched_by_rename)` | [[acset.writer]] |            |
+| width_padding_policy | invariant | `when an id edit changes a cell's width the writer leaves surrounding padding unchanged, so a column may become unaligned; realignment is a separate explicit formatting operation and never a side effect of an edit` | [[acset.writer]] |            |
+| filename_follows_intent_id | invariant | `an edit to a file's own Intent id also produces the file rename implied by specodelic.md's id_matches_file rule` | [[acset.writer]] |            |
+| write_set_atomic | invariant | `the writer returns a write-set of (path, full new contents) plus optional removals and performs no I/O; applying it is the caller's single transaction (the shape of rename.md's atomic_operation write-set)` | [[acset.writer]] |            |
+| edit_application_faithful | invariant | `for a morphism f : I → I' and source text x, from_specs(apply(f, x)) equals I' — the emitted text realizes exactly the instance the edit denotes` | [[acset.writer]] |            |
+| edits_compose | invariant | `apply(g, apply(f, x)) == apply(compose(g, f), x)` | [[acset.writer]] |            |
+| span_failure | effect | `spec.span_failure(detail) — the writer could not extract a recorded span because detail; the error envelope satisfies the fleet error contract (error-kind envelope, labeled, remediation hint present, non-zero exit)` | [[acset.writer]] |            |
+| apply_failure | effect | `spec.apply_failure(detail) — an edit names an id no recorded span can realize because detail; the error envelope satisfies the fleet error contract (error-kind envelope, labeled, remediation hint present, non-zero exit)` | [[acset.writer]] |            |
+| roundtrip_failure | effect | `spec.roundtrip_failure(detail) — the emitted text reparses to an instance other than the edit's target because detail; the error envelope satisfies the fleet error contract (error-kind envelope, labeled, remediation hint present, non-zero exit)` | [[acset.writer]] |            |
+| failures_ride_the_envelope | invariant | `each of the writer's three failure outputs (span extraction, edit application, roundtrip verification) surfaces through the consuming command's envelope per the error contract — error-kind envelope, labeled, remediation hint present, non-zero exit — never a silent partial write-set` | [[acset.writer]] | [[acset.writer.span_failure]] ∧ [[acset.writer.apply_failure]] ∧ [[acset.writer.roundtrip_failure]] |
 
 ## Model
 
@@ -75,6 +76,7 @@ spans the edit names.
 | span_failure_label_asserted | unit | [[acset.writer.span_failure]] | `span_failure_raised()` | `error_label == "spec.span_failure"` |
 | apply_failure_label_asserted | unit | [[acset.writer.apply_failure]] | `apply_failure_raised()` | `error_label == "spec.apply_failure"` |
 | roundtrip_failure_label_asserted | unit | [[acset.writer.roundtrip_failure]] | `roundtrip_failure_raised()` | `error_label == "spec.roundtrip_failure"` |
+| failures_surface_as_labeled_envelope | unit | [[acset.writer.failures_ride_the_envelope]] | `any writer failure raised()` | `envelope.has_label ∧ envelope.has_hint ∧ exit != 0 ∧ no write-set emitted` |
 
 ## Requirements
 
