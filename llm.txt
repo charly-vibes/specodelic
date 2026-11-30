@@ -139,6 +139,7 @@ cargo install specodelic
 ## Docs book — prose pages
 
 - [Introduction](https://charly-vibes.github.io/specodelic/index.html)
+- [Project Status](https://charly-vibes.github.io/specodelic/status.html)
 - [Installation & Quick Start](https://charly-vibes.github.io/specodelic/installation.html)
 - [Command Reference](https://charly-vibes.github.io/specodelic/commands.html)
 - [Which command when? — routing a task to the pipeline](https://charly-vibes.github.io/specodelic/decision-guide.html)

@@ -11,8 +11,9 @@ rung aggregate and the closed class vocabulary for evidence the toolchain
 touches but never re-validates — on the [graded evidence](graded-evidence.md) page.
 
 The canonical one-line statement of the widest boundary — **verification
-is not application testing** — lives in the repo
-[README](../../README.md); this page applies that discipline stage by
+is not application testing** — lives in the repo README (not linked — the
+book's deployed copy has no README page); this page applies that
+discipline stage by
 stage and does not restate it.
 
 ## The guarantee ladder

@@ -1,0 +1,5 @@
+---
+tags: [pipeline-run:tdd-ro5-2026-11-30-docs-404-summary-companions, pipeline-step:green]
+---
+
+GREEN: specodelic-zbzq fixed at three layers. (1) SUMMARY.md gained a Project Reference part listing the four corpus companions (specs/USAGE.md, specs/STATUS.md, specs/theory.md, specs/CHANGELOG.md) plus [Project Status](status.md) - mdbook now renders the pages the prose already linked. (2) Seven repo-external anchors de-linkified (docs/src/{status,tool-relationships,verification-boundaries,design-conversations}.md, openspec/{STATUS,CHANGELOG}.md): the links pointed at files mdbook will never copy (README, AGENTS.md, skill-packs, openspec/decisions); path kept as code text, so the info survives and the deployed site has no dead anchor. (3) New gate scripts/check_book_links.py wired into just docs-build and the Docs workflow after the corpus copy - every relative .md link in the book must resolve to a SUMMARY-listed chapter; fenced blocks stripped; page-dir-relative resolution; fails closed. Tradeoff noted: corpus companions keep repo-internal prose links de-linkified, one copy is read as repo prose, the other as book pages.

@@ -304,7 +304,7 @@ verifies; prose-only invariants stay explicitly unchecked, claim reports
 are versioned and bound to the structured corpus scope, and the JSON,
 human, and persisted report views name the same blockers and counts.
 The assurance semantics — what a `verified` verdict does and does not
-imply — are stated once in the [README](../README.md) ("Verification is
+imply — are stated once in the repo's README ("Verification is
 not application testing"); this file does not restate them.
 
 ### Done — the rename/refactor tool

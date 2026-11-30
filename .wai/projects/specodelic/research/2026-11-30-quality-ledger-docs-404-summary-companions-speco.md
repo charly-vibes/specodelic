@@ -1,0 +1,5 @@
+---
+tags: [pipeline-run:tdd-ro5-2026-11-30-docs-404-summary-companions, pipeline-step:quality-ledger]
+---
+
+QUALITY LEDGER: docs-404-summary-companions (specodelic-zbzq). Changed: docs/src/SUMMARY.md (+Project Reference part with the four corpus companions, +Project Status), docs/src/{status,tool-relationships,verification-boundaries,design-conversations}.md + openspec/{STATUS,CHANGELOG}.md (repo-external anchors de-linkified), scripts/check_book_links.py (new gate), scripts/test_check_book_links.py (8 unittest cases), justfile docs-build + .github/workflows/docs.yml (gate wired after corpus copy, lockstep). Verified: python3 -m unittest scripts/test_*.py OK; book-links 0 broken; pretender 35 baselined/0 new exit 0; just docs-build pending final run before push. Review: RO5U PASS 0/0/0/2 low (both tracked as known limitations: fence-toggle edge, reference-style links unscanned). Risks: checker resolves page-dir-relative .md links only; generated-but-tracked pages (release.md, graph-views.md) are SUMMARY chapters so no allowlist needed. Next: just docs-build end-to-end, just ci, commit, push, bd close.

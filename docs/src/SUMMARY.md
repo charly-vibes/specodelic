@@ -2,6 +2,7 @@
 
 [Introduction](index.md)
 [Release Status](./release.md)
+[Project Status](status.md)
 
 ---
 
@@ -79,6 +80,13 @@
 - [worked example — the svc.contracts pack, failures included](examples/svc-contracts.md)
 - [reservation-order — the finished spec](examples/reservation-order.md)
 - [batch-resume — derived parallelism, worked end to end](examples/batch-resume.md)
+
+# Project Reference
+
+- [USAGE — how to run the tool](specs/USAGE.md)
+- [STATUS — the corpus's own status](specs/STATUS.md)
+- [theory — why the format looks like this](specs/theory.md)
+- [CHANGELOG — format revision history](specs/CHANGELOG.md)
 
 # Capability Specs (openspec)
 

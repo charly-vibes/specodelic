@@ -263,8 +263,8 @@ Release entry for the Rev 19 epic and its companion thread (tasks 1–7):
 Release entry for the thread shipped since #132:
 
 - **feat(archive-companion)** (specodelic-bhp, design D9,
-  [decision note](decisions/2026-10-16-archive-companion-single-tree.md)):
-  the companion now owns the archive recipe end-to-end — after the
+  `decisions/2026-10-16-archive-companion-single-tree.md`): the
+  companion now owns the archive recipe end-to-end — after the
   verbatim deploy it strips the frontmatter block from each archived
   delta copy, mechanizing the manual post-step every archive since the
   quant pack redid by hand (the archived `spec.md` id-collision trap).
@@ -2554,7 +2554,7 @@ The output contract tightened on four fronts (the `ok:false` half rides
 upstream — see below):
 
 - **Exit codes** are pinned and documented (`--help` after-help,
-  README, [docs/src/commands.md](../docs/src/commands.md)): `0` =
+  README, `docs/src/commands.md`): `0` =
   success (lint with zero findings counts); `1` = the stage produced
   findings or a tool-level failure; `2` = invocation error — nothing
   was processed (path not found, no spec files matched, unreadable

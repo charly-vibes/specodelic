@@ -31,7 +31,8 @@
 
 **Verification is not application testing** — the canonical statement of
 what specodelic's verification does and does not assure lives in the repo
-[README](../../README.md); this page keeps the capability table only and
+README (not linked — the book's deployed copy has no README page); this
+page keeps the capability table only and
 does not restate the assurance semantics.
 
 ## Dogfooding

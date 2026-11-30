@@ -382,6 +382,11 @@ docs-build: docs-graphs docs-mermaid
     cp -r openspec/specs docs/src/specs
     cp openspec/STATUS.md openspec/USAGE.md openspec/theory.md \
         openspec/CHANGELOG.md docs/src/specs/
+    # Book link gate (specodelic-zbzq): every relative .md link in the
+    # book must resolve to a SUMMARY.md chapter — the four corpus
+    # companions were copied and linked from prose but never listed, so
+    # the deployed pages 404'd. Runs on the copied tree, same as CI.
+    python3 scripts/check_book_links.py docs/src
     python3 scripts/stamp_llms.py page
     mdbook build
     # Unresolved-include gate: mdbook only WARNS on a missing include

@@ -64,6 +64,12 @@ jobs:
           cp -r openspec/specs docs/src/specs
           cp openspec/STATUS.md openspec/USAGE.md openspec/theory.md openspec/CHANGELOG.md docs/src/specs/
 
+      - name: Check book links resolve to rendered chapters
+        # specodelic-zbzq: mdbook renders only SUMMARY chapters; a prose
+        # link to an unlisted file is a 404 on the deployed site. Same
+        # gate as `just docs-build` (lockstep). Runs on the copied tree.
+        run: python3 scripts/check_book_links.py docs/src
+
       - name: Generate release-status page
         # scripts/stamp_llms.py — shared with `just docs-build` so the CI
         # and local paths cannot drift (specodelic-2m7). Version comes from

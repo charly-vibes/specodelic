@@ -90,7 +90,7 @@ How it works, in this repo:
   guidance for a finding or workflow question.
 
 The boundary is one sentence and it is a hard constraint, recorded in
-this repo's [AGENTS.md](../../AGENTS.md) sibling-tool rules:
+this repo's `AGENTS.md` sibling-tool rules:
 
 > espectacular is **read-only over `openspec/specs/` and
 > `openspec/changes/`**: it reads the `#### Scenario:` blocks, checks

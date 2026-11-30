@@ -12,8 +12,9 @@ from the same tables `spk explain` serves, and the book's worked example
 embedded verbatim.
 
 **The procedure's single authoring surface** is the tracked source
-[`skill-packs/specodelic-design/SKILL.md`](../../skill-packs/specodelic-design/SKILL.md)
-— this page deliberately does not duplicate it. The worked example is
+`skill-packs/specodelic-design/SKILL.md` (a repo path — outside the
+deployed book, so it is not a link here) — this page deliberately does
+not duplicate it. The worked example is
 [reservation-order](examples/reservation-order.md), the same file the
 binary embeds, so the skill and the book can never disagree.
 
