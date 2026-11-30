@@ -261,6 +261,22 @@ Requires Rust 2024 edition. Depends on
 [`genesis-vibes`](https://crates.io/crates/genesis-vibes) for shared
 CLI/envelope/self-healing infrastructure.
 
+### Research record
+
+The repo's research/design/decision record is event-sourced with
+[`kaya`](https://crates.io/crates/kaya) (`.kaya/ledger.jsonl`); the
+generated dossier is committed under `docs/research/` and the
+publication tree under `docs/public/`.
+
+```console
+$ just record-capture   # import wai + git events, rebuild projections (nightly in CI)
+$ just record-verify    # kaya check — projections match the ledger
+$ just record-lag       # capture frontier within 60 record-relevant commits
+```
+
+Captures run nightly (`.github/workflows/record.yml`); `record-verify`
+and `record-lag` gate pre-push and CI.
+
 ## Status
 
 - ✅ `lint` — frontmatter, filename↔id mapping, id uniqueness, guards,
