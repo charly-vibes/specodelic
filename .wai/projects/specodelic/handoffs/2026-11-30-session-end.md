@@ -35,17 +35,12 @@ phase: design
 ### git_status
 
 ```
- M .wai/pipeline-runs/tdd-ro5-2026-11-30-specodelic-odru-observe-the-39-unobserved-effect-constraints-errors-hub-intra-file-observers.yml
+ M .wai/pipeline-runs/tdd-ro5-2026-11-30-kaya-record-gates-specodelic-47gw-5-hooks-ci-parity-record-lag.yml
 ```
 
 ### open_issues
 
 ```
-○ specodelic-47gw P1 [epic] Adopt kaya: research record as the single source of truth
-├── ○ specodelic-47gw.1 P1 Bootstrap kaya record: inventory, seed, capture recipe, kaya check green locally
-├── ○ specodelic-47gw.5 P1 kaya record gates: hooks, CI parity, record-lag
-├── ○ specodelic-47gw.6 P1 kaya publication: generated dossier in docs + link check
-└── ○ specodelic-47gw.7 P1 kaya SSOT cutover: versions.ddl.toml pin + duplicate-doc retirement
 ○ specodelic-an79 P1 Research: shift-left ledger — does spec-first discipline reduce back/forth?
 ○ specodelic-i9th P2 [change] add-kani-proof-harnesses: Kani proof harnesses for verdict-deciding internals
 ○ specodelic-iao8 P2 [bug] wai binary reinstalls pretender UNPINNED (cargo install pretender), clobbering the repo's 0.10.0 pin
@@ -83,7 +78,7 @@ phase: design
 ○ specodelic-mngq P4 [bug] investigate ah auto-report issue #12: exit-1 error report with no error text (gh-12)
 
 --------------------------------------------------------------------------------
-Total: 40 issues (40 open, 0 in progress)
+Total: 35 issues (35 open, 0 in progress)
 
 Status: ○ open  ◐ in_progress  ● blocked  ✓ closed  ❄ deferred
 Priority: P0–P4 (label only; not a status icon)
