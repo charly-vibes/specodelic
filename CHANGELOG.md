@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > [`openspec/CHANGELOG.md`](openspec/CHANGELOG.md) — this root file tracks
 > user-facing release summaries.
 
+## [0.15.0] — 2026-11-30
+
+### Added
+
+- **Graph views** (`specodelic-szen`, `specodelic-kl1o`, `specodelic-2jwb`) — `spk graph --view states` (folded per-file state-machine view, dangling references annotated, never silently cleaned) and `spk graph --view precedence` (cross-machine guard ordering)
+- **`spk check` — the single judge verb** (`specodelic-8hjn`) — one command judges a spec against its evidence; the artifact gate lints the judged file within its corpus (`specodelic-qbox`)
+- **Axis drift guard** (`evidence-axes`) — detects evidence-axis drift in audit artifacts
+- **Contract bundles on releases** (`wild-5aj`) — release workflow attaches the wild contract bundle extracted from the exact release checkout
+
+### Changed
+
+- **Stripped release binaries** — `[profile.release] strip = "symbols"`; symbol metadata was ~2.7 MB of every download (see `docs/src/architecture.md` § Binary size)
+
+### Fixed
+
+- **merge** (`specodelic-1izc`) — contested add/add and both-edited paths are flagged; relint skips them
+- **rename** (`specodelic-77mq`) — never rewrites kind/expr/generator/predicate cells
+- **audit** (`specodelic-f1by`) — `--before` never retires a contradiction
+- **acset** — tolerate `Dangling`'s kind field in the instance-walk destructure
+
 ## [0.14.0] — 2026-11-15
 
 ### Added

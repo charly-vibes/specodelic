@@ -196,3 +196,30 @@ linter's guard rules, and the `guard_required` rule makes every
 transition's guard non-null. The same lifecycle is what the linter's
 own Model section declares — the pipeline self-hosts. Full recipes for
 running the pipeline by hand are in [Command Reference](commands.md).
+
+## Binary size — where the megabytes go
+
+The release binary's size history (linux_amd64, from the published
+release archives; v0.1.0 built locally — it shipped no binaries):
+
+| Release | Binary | Note |
+|---|---|---|
+| v0.1.0 | 5.5 MB | first tagged release, full CLI/serde/model-checking stack from day one |
+| v0.2.0 | 6.8 MB | first published binaries |
+| v0.3.0 | 9.7 MB | +2.9 MB: `genesis-vibes` `update-check` → ureq + rustls + ring (a full TLS stack) + url/idna/icu unicode tables |
+| v0.8.0 | 11.0 MB | first-party format-revision growth |
+| v0.12.1 | 11.2 MB | |
+| v0.14.0 | 12.0 MB | audit/lint machinery (~+0.8 MB since v0.12.1, ~70 B/line) |
+
+Reading the table: no release was ever small — the dependency stack
+(clap-derive, serde+json+yaml+toml, proptest, miette(fancy), regex,
+stateright, sha2) was adopted at scaffold, so day one was 5.5 MB. Two
+levers govern the size. First, the v0.3.0 jump is one config line:
+the `update-check` feature of `genesis-vibes` (consumed by
+`src/update_notice.rs`) links an entire TLS stack for update pings —
+roughly a quarter of the binary (~2.9 MB). Second, releases before
+v0.15.0 shipped unstripped: the default release profile keeps symbol
+metadata, worth ~2.7 MB (12.0 → 9.3 MB under `strip`). v0.15.0 applies
+`strip = "symbols"`; retiring `update-check` (~−2.9 MB more, needs an
+upstream `genesis-vibes` change or a feature gate around
+`src/update_notice.rs`) is tracked separately in beads.

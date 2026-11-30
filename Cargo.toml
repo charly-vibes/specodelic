@@ -1,6 +1,6 @@
 [package]
 name = "specodelic"
-version = "0.14.0"
+version = "0.15.0"
 edition = "2024"
 rust-version = "1.88"
 default-run = "specodelic"
@@ -48,3 +48,8 @@ filetime = "0.2"
 # bb98 recommendation; static-engine links the engine as an ordinary
 # dependency so `cargo test` needs no shared-lib lookup.
 hegeltest = { version = "=0.52.7", features = ["static-engine"] }
+
+# Release binaries ship stripped — symbol metadata is ~2.7 MB of every
+# download and no consumer needs it (docs/src/architecture.md § Binary size).
+[profile.release]
+strip = "symbols"
