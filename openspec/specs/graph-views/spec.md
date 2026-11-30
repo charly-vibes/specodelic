@@ -1,7 +1,7 @@
 ---
 id: graph.views
 kind: intent
-statement: "WHEN the graph artifact is derived, THE states view SHALL render per owning file a folded state machine in which each transition's from, to, and guard edge rows collapse onto one labeled solid edge with canonical ids, and SHALL count fan-in over distinct source transitions, annotate violations and dangling references, and render the labeled no_states element for a transition-free corpus — a view never cleaner than its artifact."
+statement: "WHEN the graph artifact is derived, THE graph-views capability SHALL emit a deterministic edge-list projection with canonical ids and annotated typing violations from any specodelic-compliant corpus, SHALL derive per-file state-machine, file-level traceability, and revision-labeled schema views from that artifact plus the lint-gated acset Schema value and the format revision marker alone, SHALL render folded per-file state-machine views (spk graph --view states) with fan-in counted over distinct source transitions, SHALL render cross-machine precedence views (spk graph --view precedence) in which State-target guards are arrows and Constraint-target guards are precondition frames, and SHALL annotate dangling references in every view — never from prose, never a view cleaner than its artifact."
 ---
 
 # graph-views Specification
@@ -20,10 +20,21 @@ the artifact they came from.
 | id | kind | expr | traces_to |
 |----|------|------|-----------|
 | process_lifecycle | invariant | `the capability advances through its declared lifecycle states under the repo's change process — each stage transition fires only when its stage gate holds` | [[graph.views]] |
+| canonical_ids            | invariant | `every edge-list endpoint is a canonical node ID (intent ID or qualified row ID) value; display labels (e.g. `refactor (intent)`-style label-qualified nodes) never appear in the projection — normalization happens at or before projection`                                                                 | [[graph.views]]  |
+| deterministic_projection | invariant | `re-running the projection over an unchanged corpus produces a byte-identical edge list — rows sorted, no timestamps, no iteration-order leakage`                                                                                                                        | [[graph.views]]  |
+| violations_annotated     | invariant | `every violation in the graph artifact appears as an annotation row in the edge list; a view rendered from a corpus with violations is never silently clean — dashed/annotated rendering is mandatory, omission forbidden`                                                | [[graph.views]]  |
+| derived_views_only       | invariant | `corpus views consume only graph artifacts; the schema view consumes only a versioned export of the lint-gated acset Schema value and format revision; no view parses prose, re-walks markdown, or embeds hand-authored structure`                                                                                            | [[graph.views]]  |
+| build_time_generation    | invariant | `rendered views are generated into the docs build at build time and never committed; no hand-edit path exists, so graph_is_derived_not_authored holds by construction and no staleness check is needed`                                                                    | [[graph.views]]  |
+| empty_corpus_valid       | invariant | `spk graph --format edges over any parseable corpus — including a directory with zero spec files, or a single intent with no cross-file edges — exits 0 and emits a well-formed (possibly empty) row set: graph extraction requires parsed, not linted (openspec/specs/graph/spec.md's scope note); rendered views are transform-level and additionally gated by corpus_scope_operational — an intentless corpus is refused there with a remediation hint, never silently rendered`                                                        | [[graph.views]]  |
+| corpus_scope_operational | invariant | `a corpus is in scope iff spk lint over it reports no invariant-rule findings and ≥1 intent file parses; corpora failing this (e.g. openspec-layout repositories) are out of scope until a parse-boundary adapter change lands — no view special-cases them`                                | [[graph.views]]  |
 | transitions_fold_to_edges | invariant | every transition row's `transitions.from`, `transitions.to`, and `transitions.guard` edge rows render as ONE solid labeled edge (`transition id (guard citations)`) in the transition's owning file's subgraph, with canonical node ids throughout and no raw field edges exposed | [[graph.views]] |
 | fan_in_distinct_sources | invariant | a state's `(fan-in N)` suffix counts DISTINCT source transitions — a transition whose from- and to-edges land on the same state counts once (specodelic-3xc) | [[graph.views]] |
 | violations_and_dangling_annotated | invariant | typing violations render as red-dashed annotated elements; dangling references render as red-dashed elements naming the unresolved target; a half-folded transition (undeclared from/to cell) draws no solid edge and no phantom state node — a slice render never reads as if a guard were absent | [[graph.views]] |
 | states_view_shape | invariant | a corpus with no transition edges renders the labeled `no_states` element and exits 0; re-running over an unchanged corpus is byte-identical; exit codes otherwise inherit the projection `exit_code_mapping` | [[graph.views]] |
+| state_guards_are_arrows | invariant | every cross-file `transitions.guard` edge row whose target kind is State renders exactly one precedence arrow from the target state's owning file to the guarded transition's owning file, labeled with both the target state id and the guarded transition id — the raw edge's direction flips, and the label carries both ids so the flip is auditable against `--format edges` | [[graph.views]] |
+| constraint_guards_are_frames | invariant | every cross-file guard edge row whose target kind is Constraint renders as a labeled precondition frame on the guarded file's lifeline and never as a precedence arrow — a Constraint citation asserts an invariant holds (always-or-never), and an arrow would assert an ordering the format does not specify | [[graph.views]] |
+| dangling_guard_annotated | invariant | every guard edge row whose target does not resolve in the rendered corpus renders as a red-dashed annotation element naming the unresolved target, and the guarded transition draws no precedence arrow — a slice render never reads as if a guard were absent (the states view's specodelic-szen contract class) | [[graph.views]] |
+| precedence_view_shape | invariant | a corpus with zero cross-file guard edges renders the labeled `no_precedence` element and exits 0; re-running over an unchanged corpus is byte-identical (sorted lifelines, sorted arrows, no timestamps) | [[graph.views]] |
 
 ## Model
 
@@ -36,20 +47,34 @@ the artifact they came from.
 ### Transitions
 
 | id          | from        | to          | guard                                                                                     |
-|-------------|-------------|-------------|--------------------------------------------------------------------------------------------|
+|-------------|-------------|-------------|-------------------------------------------------------------------------------------------|
 | approve     | proposed    | approved    | [[graph.views.process_lifecycle]] ∧ `proposal reviewed and approved by the maintainer`  |
-| implement   | approved    | implemented | [[graph.views.process_lifecycle]] ∧ `all tasks.md items complete; spk lint, view tests, and openspec validate --strict pass`  |
-| archive     | implemented | archived    | [[graph.views.process_lifecycle]] ∧ `just archive-change id=add-states-view ran with the dual-format recipe`  |
+| implement   | approved    | implemented | [[graph.views.process_lifecycle]] ∧ `all tasks.md items complete; spk lint, transform tests, and openspec validate --strict pass`  |
+| archive     | implemented | archived    | [[graph.views.process_lifecycle]] ∧ `just archive-change id=add-precedence-view ran with the dual-format recipe`  |
 
 ## Properties
 
 | id | kind | derives_from | generator | predicate |
 |----|------|--------------|-----------|-----------|
+| ids_never_labels | unit | [[graph.views.canonical_ids]] | `corpus_parsed_then_projected()` | `no TSV field matches a label-qualified node pattern` |
+| process_lifecycle_checked | unit | [[graph.views.process_lifecycle]] | `lifecycle_model_present()` | `check(file) == passed` |
+| rerun_byte_identical          | unit | [[graph.views.deterministic_projection]] | `same_corpus_projected_twice()`                       | `both runs byte-identical; also holds across invocation order of files`   |
+| violations_survive_projection | unit | [[graph.views.violations_annotated]]    | `corpus_with_known_typing_violations()`               | `edge list contains one annotation row per violation, none missing`       |
+| clean_corpus_no_annotations   | unit | [[graph.views.violations_annotated]]    | `lint_clean_corpus()`                                 | `edge list contains zero annotation rows`                                 |
+| views_from_artifact_only      | unit | [[graph.views.derived_views_only]]      | `view_rendered_with_prose_perturbation()`             | `rendered view byte-identical after perturbing prose blocks`              |
+| schema_view_revision_labeled  | unit | [[graph.views.derived_views_only]]      | `schema_value_rendered()`                         | `schema view names the format revision it was derived from`               |
+| build_output_not_committed    | unit | [[graph.views.build_time_generation]]   | `docs_build_completed()`                              | `git status clean — no rendered artifact tracked or staged`               |
+| empty_corpus_projection       | unit | [[graph.views.empty_corpus_valid]]      | `directory_with_zero_spec_files()`                    | `projection exits 0 with empty output — the view half is governed by corpus_scope_operational (an intentless corpus is refused: out_of_scope_refused)` |
+| single_intent_sane            | unit | [[graph.views.empty_corpus_valid]]      | `corpus_with_one_intent_no_cross_file_edges()`        | `file-level view renders one node; no crash`                              |
+| out_of_scope_refused          | unit | [[graph.views.corpus_scope_operational]] | `corpus_with_invariant_findings_or_no_intents()`      | `transform exits non-zero with a remediation hint naming the failed gate` |
 | transitions_folded_checked | unit | [[graph.views.transitions_fold_to_edges]] | `corpus_with_guarded_transition()` | `render contains one solid edge `f1.s1 -->|"f1.t1 (f1.c1)"| f1.s2` ∧ zero `transitions.from` field edges` |
 | fan_in_checked | unit | [[graph.views.fan_in_distinct_sources]] | `self_loop_plus_second_transition()` | `state renders (fan-in 2), not 3` |
 | dangling_checked | unit | [[graph.views.violations_and_dangling_annotated]] | `refactor_slice_without_graph()` | `render carries a red-dashed element naming graph.queryable ∧ no unguarded folded arrow` |
 | empty_and_deterministic_checked | unit | [[graph.views.states_view_shape]] | `transition_free_corpus_rendered_twice()` | `render_1 == render_2 == the labeled no_states element` |
-| process_lifecycle_checked | unit | [[graph.views.process_lifecycle]] | `lifecycle_model_present()` | `check(file) == passed` |
+| state_guard_arrows_checked | unit | [[graph.views.state_guards_are_arrows]] | `corpus_with_parsed_and_queryable_guards()` | `arrows(view) == {specodelic→orchestrate, specodelic→graph, graph→refactor} ∧ every arrow label names its guarded transition id` |
+| constraint_guard_frames_checked | unit | [[graph.views.constraint_guards_are_frames]] | `live_corpus_rendered()` | `rename's lifeline carries 2 precondition frames ∧ zero arrows between rename and either linter file` |
+| dangling_guard_checked | unit | [[graph.views.dangling_guard_annotated]] | `refactor_slice_without_graph()` | `render contains one red-dashed element naming graph.queryable ∧ no refactor precedence arrow` |
+| precedence_shape_checked | unit | [[graph.views.precedence_view_shape]] | `guard_free_corpus_rendered_twice()` | `render_1 == render_2 == the labeled no_precedence element` |
 
 ## Requirements
 
@@ -251,6 +276,81 @@ byte-identical; exit codes otherwise inherit the projection mapping
   exits 0
 
 #### Scenario: Byte-stable re-runs
+
+- **WHEN** the view runs twice over an unchanged corpus
+- **THEN** both outputs are byte-identical
+
+### Requirement: Cross-machine precedence view
+
+`spk graph --view precedence` SHALL render every cross-file guard edge
+whose target is a State as one precedence arrow from the target state's
+owning file to the guarded transition's owning file, labeled with the
+target state id and the guarded transition id, derived from the graph
+artifact alone.
+
+#### Scenario: State guards render as precedence arrows
+
+- **WHEN** the corpus carries `orchestrate.start_lint` guarded by
+  `[[specodelic.parsed]]` and `refactor.analyze` guarded by
+  `[[graph.queryable]]`
+- **THEN** the view renders lifelines for specodelic, orchestrate,
+  graph, and refactor, with an arrow specodelic→orchestrate labeled
+  `reaches parsed — start_lint may fire` and an arrow graph→refactor
+  labeled `reaches queryable — analyze may fire`
+
+#### Scenario: Raw edge flip is auditable
+
+- **WHEN** the precedence view is rendered next to `--format edges`
+- **THEN** every arrow's label names the guarded transition id and the
+  target state id of exactly one recorded `transitions.guard` edge row
+
+### Requirement: Constraint-target guards render as frames, never arrows
+
+A cross-file guard whose target is a Constraint SHALL render as a labeled
+precondition frame on the guarded file's lifeline, never as a precedence
+arrow — a Constraint citation asserts an invariant holds, which has no
+position in time.
+
+#### Scenario: Rename's checker citations are frames
+
+- **WHEN** the view renders over the live corpus (rename's accept/reject
+  transitions guard on `linter.graph_shape.acyclic` and
+  `linter.referential_integrity.ref_resolves`)
+- **THEN** rename's lifeline carries two precondition frames naming the
+  checker constraints, and no arrow between rename and either linter file
+
+### Requirement: Dangling guards annotate, never silently clean
+
+A cross-file guard whose target does not resolve in the rendered corpus
+SHALL render as a red-dashed annotation element naming the unresolved
+target (specodelic-szen contract class) — a slice render never reads as
+if a guard were absent.
+
+#### Scenario: Slice render annotates the missing target
+
+- **WHEN** the view runs over a slice containing `refactor` but not
+  `graph`
+- **THEN** the output carries a red-dashed dangling element naming
+  `graph.queryable`, and refactor's lifeline shows no precedence arrow
+  for the unresolvable guard
+
+### Requirement: Deterministic precedence projection
+
+A corpus with zero cross-file guards SHALL render the labeled
+`no_precedence` element and exit 0; re-running over an unchanged corpus
+SHALL be byte-identical. The view otherwise inherits the projection
+exit-code mapping (openspec/specs/errors/spec.md `exit_code_mapping`):
+typing violations are findings (exit 1) riding along as annotation rows,
+a nonexistent path is an invocation error (exit 2).
+
+#### Scenario: Guard-free corpus
+
+- **WHEN** the view runs over a corpus whose guard edges are all
+  same-file
+- **THEN** the output is the labeled `no_precedence` element and the
+  command exits 0
+
+#### Scenario: Precedence byte-stable re-runs
 
 - **WHEN** the view runs twice over an unchanged corpus
 - **THEN** both outputs are byte-identical

@@ -54,7 +54,7 @@ if a guard were absent.
   `graph.queryable`, and refactor's lifeline shows no precedence arrow
   for the unresolvable guard
 
-### Requirement: Empty and deterministic projection
+### Requirement: Deterministic precedence projection
 
 A corpus with zero cross-file guards SHALL render the labeled
 `no_precedence` element and exit 0; re-running over an unchanged corpus
@@ -70,7 +70,7 @@ a nonexistent path is an invocation error (exit 2).
 - **THEN** the output is the labeled `no_precedence` element and the
   command exits 0
 
-#### Scenario: Byte-stable re-runs
+#### Scenario: Precedence byte-stable re-runs
 
 - **WHEN** the view runs twice over an unchanged corpus
 - **THEN** both outputs are byte-identical
