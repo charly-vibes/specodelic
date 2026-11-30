@@ -116,12 +116,14 @@ def render_states(edges_tsv_text, graph_payload, lint_payload=None):
     reserved = ["no_transitions"] + [f"violation_{i}" for i in range(1, len(violations) + 1)]
     ctx = {
         "names": mermaid_names(node_ids, reserved),
-        # fan-in per target over DISTINCT (source, field) pairs — D2: the
-        # raw TSV keeps duplicate instances; the view-layer count does not.
+        # fan-in per target over DISTINCT sources — D2's multiplicity rule
+        # (view-layer dedup; a transition whose from- and to-edges land on
+        # the same state counts once). Ruled by specodelic-3xc; matches
+        # traceability_view's key and this file's header.
         "fan_in": fan_in(
             transitions,
             target=lambda r: r["to"],
-            source=lambda r: (r["from"], r["field"]),
+            source=lambda r: r["from"],
         ),
         "subs": mermaid_names({f"sg_{file}" for file in groups}, reserved=reserved),
     }

@@ -184,6 +184,21 @@ class TestStateViewRendering(unittest.TestCase):
         self.assertIn("fan-in 2", s2_line, f"two distinct transitions into s2: {s2_line}")
         return None  # explicit non-void: no self-field mutation
 
+    def test_self_loop_transition_counts_once_in_fan_in(self):
+        # specodelic-3xc: one transition whose from- and to-edges land on
+        # the same state is ONE distinct source, not two. Under the former
+        # (source, field) key the self-loop t3 counted s2's fan-in as 3
+        # (t.to + t3.from + t3.to); distinct sources give 2 (t, t3).
+        t3_rows = (
+            "two.t3\tTransition\ttransitions.from\ttwo.s2\tState\t\n"
+            "two.t3\tTransition\ttransitions.to\ttwo.s2\tState\t\n"
+        )
+        out = states_view(tsv=TWO_STATE_TSV + t3_rows)
+        s2_line = [ln for ln in out.splitlines() if '"two.s2' in ln][0]
+        self.assertIn("fan-in 2", s2_line,
+                      f"self-loop counts once (distinct sources): {s2_line}")
+        return None  # explicit non-void: no self-field mutation
+
     def test_groups_transitions_by_owning_file_in_subgraphs(self):
         other = (
             "other.t\tTransition\ttransitions.from\tother.s1\tState\t\n"
