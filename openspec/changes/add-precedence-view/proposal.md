@@ -15,7 +15,7 @@ be asking — must reconstruct the answer by hand from three views.
 The data is already extracted: cross-file State-target guards are edge rows
 plus the target state's position in its own machine's Model. Under D1
 (views derive from artifacts alone) a precedence projection is a transform,
-not a new extraction. The v1 corpus is small (4 State-guard edges), which is
+not a new extraction. The v1 corpus is small (3 State-guard edges), which is
 the right time to fix the contract: the view's value grows with the corpus,
 and retrofitting semantics after many corpora depend on them is the
 expensive direction.
@@ -28,7 +28,8 @@ expensive direction.
   - Lifelines are capability files; each cross-file guard whose target is
     a **State** renders one precedence arrow (mermaid `->>`, dot solid)
     from the target machine to the guarded transition's owning file,
-    labeled with the target state and the guarded transition id.
+    labeled per the delta's phrase template —
+    `reaches <state stem> — <transition> may fire`.
   - Cross-file guards whose target is a **Constraint** render as labeled
     precondition note-frames ("invariant holds"), never as arrows — a
     Constraint citation is always-or-never, not a moment in time; drawing

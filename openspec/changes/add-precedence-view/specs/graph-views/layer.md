@@ -14,7 +14,7 @@ that namespace to the deployed spec id when it attaches the layer. -->
 
 | id | kind | expr | traces_to |
 |----|------|------|-----------|
-| process_lifecycle | invariant | the capability advances through its declared lifecycle states under the repo's change process — each stage transition fires only when its stage gate holds | [[graph.views.layer]] |
+| process_lifecycle | invariant | `the capability advances through its declared lifecycle states under the repo's change process — each stage transition fires only when its stage gate holds` | [[graph.views.layer]] |
 | state_guards_are_arrows | invariant | every cross-file `transitions.guard` edge row whose target kind is State renders exactly one precedence arrow from the target state's owning file to the guarded transition's owning file, labeled with both the target state id and the guarded transition id — the raw edge's direction flips, and the label carries both ids so the flip is auditable against `--format edges` | [[graph.views.layer]] |
 | constraint_guards_are_frames | invariant | every cross-file guard edge row whose target kind is Constraint renders as a labeled precondition frame on the guarded file's lifeline and never as a precedence arrow — a Constraint citation asserts an invariant holds (always-or-never), and an arrow would assert an ordering the format does not specify | [[graph.views.layer]] |
 | dangling_guard_annotated | invariant | every guard edge row whose target does not resolve in the rendered corpus renders as a red-dashed annotation element naming the unresolved target, and the guarded transition draws no precedence arrow — a slice render never reads as if a guard were absent (the states view's specodelic-szen contract class) | [[graph.views.layer]] |

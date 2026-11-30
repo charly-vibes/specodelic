@@ -58,7 +58,10 @@ if a guard were absent.
 
 A corpus with zero cross-file guards SHALL render the labeled
 `no_precedence` element and exit 0; re-running over an unchanged corpus
-SHALL be byte-identical.
+SHALL be byte-identical. The view otherwise inherits the projection
+exit-code mapping (openspec/specs/errors/spec.md `exit_code_mapping`):
+typing violations are findings (exit 1) riding along as annotation rows,
+a nonexistent path is an invocation error (exit 2).
 
 #### Scenario: Guard-free corpus
 

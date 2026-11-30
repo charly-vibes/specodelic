@@ -3,9 +3,11 @@
 ## 1. Red — failing tests first
 
 - [ ] 1.1 Fixture test: full-corpus render's precedence mermaid carries
-      exactly the 4 State-guard arrows (specodelic→graph,
+      exactly the 3 State-guard arrows (specodelic→graph,
       specodelic→orchestrate, graph→refactor) with state + transition in
-      each label; pin verbatim against the edge list.
+      each label; pin labels against the delta scenario phrase templates
+      (`reaches <state stem> — <transition> may fire`), not the edge
+      list.
 - [ ] 1.2 Constraint-guard test: rename's two foreign-checker citations
       render as precondition frames, never arrows.
 - [ ] 1.3 Dangling test: slice render where a guard target is absent
