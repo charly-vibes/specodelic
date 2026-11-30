@@ -278,13 +278,16 @@ pub(crate) enum ResolvedLink {
     },
     /// The link resolved to nothing — the dangling value, with the pieces
     /// both the message shapes and the instance's stored `None` derive
-    /// from.
+    /// from. `kind` is the graph's edge-kind spelling (same derivation
+    /// as Stored) so the view layer's structured dangles share one
+    /// namespace with edges.
     Dangling {
         file_id: String,
         anchor: String,
         source_node: String,
         column: String,
         target: String,
+        kind: String,
     },
 }
 
@@ -358,6 +361,11 @@ pub(crate) fn resolve_link(
             source_node,
             column: link.column.clone(),
             target: link.target.clone(),
+            kind: if link.column.is_empty() {
+                link.field.clone()
+            } else {
+                format!("{}.{}", link.field, link.column)
+            },
         },
     })
 }
@@ -1446,6 +1454,273 @@ pub fn states_mermaid(specs: &[Spec]) -> String {
     )
 }
 
+/// The precedence view's empty-state label (add-precedence-view D5).
+pub(crate) const NO_PRECEDENCE_NOTE: &str =
+    "no cross-file guards — this corpus declares no machine-to-machine precedence";
+
+/// One rendered precedence relation (add-precedence-view D1/D2): a
+/// cross-file guard edge lifted to lifeline granularity. State targets
+/// render as arrows (the target machine's state entry enables the
+/// guarded transition); Constraint targets render as frames (an
+/// invariant holds always-or-never — no position in time).
+pub(crate) struct PrecedenceRelation {
+    /// The guarded transition's owning file (arrow's `to` lifeline).
+    pub guarded_file: String,
+    /// The guarded transition's qualified row id.
+    pub transition: String,
+    /// The guard target's owning file (arrow's `from` lifeline).
+    pub target_file: String,
+    /// The unresolved target as written (dangling case).
+    pub target: String,
+    /// `true` when the target kind is a State (arrow); `false` for a
+    /// Constraint (frame).
+    pub is_state: bool,
+}
+
+/// The pure precedence core (`spk graph --view precedence`): filter the
+/// report's guard edges to cross-file ones, lift both endpoints to
+/// owning files, and classify by target kind. Pure over the report and
+/// kind index — no I/O, no CLI state — so the format renderers reuse
+/// one lift path.
+pub(crate) fn precedence_projection(
+    report: &GraphReport,
+    kinds: &BTreeMap<String, NodeKind>,
+) -> Vec<PrecedenceRelation> {
+    report
+        .edges
+        .iter()
+        .filter(|e| e.kind == "transitions.guard")
+        .filter(|e| owning_file(&e.from, kinds) != owning_file(&e.to, kinds))
+        .map(|e| PrecedenceRelation {
+            guarded_file: owning_file(&e.from, kinds),
+            transition: e.from.clone(),
+            target_file: owning_file(&e.to, kinds),
+            target: e.to.clone(),
+            is_state: kinds.get(&e.to) == Some(&NodeKind::State),
+        })
+        .collect()
+}
+
+/// The phrase-template label (the delta's pinned wording): the target
+/// state stem, the guarded transition, the permission phrasing.
+fn precedence_label(r: &PrecedenceRelation) -> String {
+    let state_stem = r.target.rsplit('.').next().unwrap_or(&r.target);
+    format!("reaches {state_stem} — {} may fire", r.transition)
+}
+
+/// The precedence TSV (`--view precedence --format edges`): one row per
+/// cross-file guard edge — guarded transition id, Transition,
+/// `transitions.guard`, target id, target kind, the lifted relation in
+/// the annotation column. Empty view emits the labeled `no_precedence`
+/// row (D3).
+fn render_precedence_tsv(relations: &[PrecedenceRelation], dangling: &[DanglingRef]) -> String {
+    let guard_dangles: Vec<&DanglingRef> = dangling
+        .iter()
+        .filter(|d| d.column == "transitions.guard")
+        .collect();
+    if relations.is_empty() && guard_dangles.is_empty() {
+        return format!("\t\tno_precedence\t\t\t{NO_PRECEDENCE_NOTE}\n");
+    }
+    let mut out = String::new();
+    for r in relations {
+        let kind = if r.is_state { "State" } else { "Constraint" };
+        out.push_str(&format!(
+            "{}\tTransition\ttransitions.guard\t{}\t{}\t{} -> {}\n",
+            r.transition, r.target, kind, r.target_file, r.guarded_file
+        ));
+    }
+    for d in guard_dangles {
+        out.push_str(&format!(
+            "{}\t\tdangling:transitions.guard\t\t\tunresolved target: {}\n",
+            d.anchor, d.target
+        ));
+    }
+    out
+}
+
+/// The precedence DOT projection (`--view precedence --format dot`):
+/// file lifelines as ellipse nodes, solid arrows for State guards, and
+/// dashed red frame/annotation nodes for Constraint guards and dangles.
+fn render_precedence_dot(relations: &[PrecedenceRelation], dangling: &[DanglingRef]) -> String {
+    let guard_dangles: Vec<&DanglingRef> = dangling
+        .iter()
+        .filter(|d| d.column == "transitions.guard")
+        .collect();
+    let mut out =
+        String::from("digraph precedence {\n  rankdir=LR;\n  node [shape=ellipse, fontsize=11];\n");
+    if relations.is_empty() && guard_dangles.is_empty() {
+        out.push_str(&format!(
+            "  \"no_precedence\" [shape=box, color=red, style=dashed, label=\"no_precedence: {}\"];\n",
+            dot_escape(NO_PRECEDENCE_NOTE)
+        ));
+    }
+    let mut lifelines: BTreeSet<&str> = BTreeSet::new();
+    for r in relations {
+        lifelines.insert(r.target_file.as_str());
+        lifelines.insert(r.guarded_file.as_str());
+    }
+    for d in &guard_dangles {
+        lifelines.insert(d.file.as_str());
+    }
+    for f in &lifelines {
+        out.push_str(&format!("  \"{f}\";\n"));
+    }
+    for r in relations {
+        if r.is_state {
+            out.push_str(&format!(
+                "  \"{}\" -> \"{}\" [label=\"{}\"];\n",
+                dot_escape(&r.target_file),
+                dot_escape(&r.guarded_file),
+                dot_escape(&precedence_label(r))
+            ));
+        }
+    }
+    let mut frames: BTreeSet<(&str, &str)> = BTreeSet::new();
+    for r in relations.iter().filter(|r| !r.is_state) {
+        frames.insert((r.guarded_file.as_str(), r.target.as_str()));
+    }
+    for (guarded_file, target) in &frames {
+        out.push_str(&format!(
+            "  \"frame_{}_{}\" [shape=note, color=gray30, label=\"precondition: {}\"];\n  \"frame_{}_{}\" -> \"{}\" [style=dashed, color=gray30];\n",
+            dot_escape(guarded_file),
+            dot_escape(target),
+            dot_escape(target),
+            dot_escape(guarded_file),
+            dot_escape(target),
+            dot_escape(guarded_file)
+        ));
+    }
+    for (i, d) in guard_dangles.iter().enumerate() {
+        out.push_str(&format!(
+            "  \"dangling_{}\" [shape=box, color=red, style=dashed, label=\"dangling: {}\"];\n",
+            i + 1,
+            dot_escape(&d.target)
+        ));
+    }
+    out.push_str("}\n");
+    out
+}
+
+/// Sanitized mermaid participant id — file ids carry dots, which a
+/// sequenceDiagram participant name may not; the sanitized form is
+/// injective (non-alphanumeric runs map to single underscores) and the
+/// quoted display never needs it (notes carry the raw id in text).
+fn precedence_participant(file: &str) -> String {
+    let mut out = String::new();
+    let mut prev_underscore = false;
+    for c in file.chars() {
+        if c.is_ascii_alphanumeric() || c == '_' {
+            out.push(c);
+            prev_underscore = false;
+        } else if !prev_underscore {
+            out.push('_');
+            prev_underscore = true;
+        }
+    }
+    if out.is_empty() {
+        out.push('p');
+    }
+    out
+}
+
+/// The precedence mermaid projection (`--view precedence --format
+/// mermaid`): a sequenceDiagram with one participant per participating
+/// file; State guards as `->>` arrows labeled per the phrase template;
+/// Constraint guards as notes over the guarded file's lifeline; dangling
+/// guards as a note naming the unresolved target (D3).
+fn render_precedence_mermaid(relations: &[PrecedenceRelation], dangling: &[DanglingRef]) -> String {
+    let guard_dangles: Vec<&DanglingRef> = dangling
+        .iter()
+        .filter(|d| d.column == "transitions.guard")
+        .collect();
+    let mut out = String::from(
+        "%% precedence view — cross-file guards as machine-to-machine happens-before (specodelic-2jwb, add-precedence-view D1/D2)\nsequenceDiagram\n",
+    );
+    if relations.is_empty() && guard_dangles.is_empty() {
+        out.push_str("    participant none as no_precedence\n");
+        out.push_str(&format!(
+            "    note over none: no_precedence: {}\n",
+            mermaid_escape(NO_PRECEDENCE_NOTE)
+        ));
+        return out;
+    }
+    let mut lifelines: BTreeSet<&str> = BTreeSet::new();
+    for r in relations {
+        lifelines.insert(r.target_file.as_str());
+        lifelines.insert(r.guarded_file.as_str());
+    }
+    for d in &guard_dangles {
+        lifelines.insert(d.file.as_str());
+    }
+    for f in &lifelines {
+        out.push_str(&format!(
+            "    participant {} as {}\n",
+            precedence_participant(f),
+            f
+        ));
+    }
+    for r in relations {
+        if r.is_state {
+            out.push_str(&format!(
+                "    {} ->> {}: {}\n",
+                precedence_participant(&r.target_file),
+                precedence_participant(&r.guarded_file),
+                mermaid_escape(&precedence_label(r))
+            ));
+        }
+    }
+    // Frames dedup by (guarded file, target): a precondition frame
+    // asserts an invariant holds — which transitions cite it rides the
+    // TSV rows, not the drawing (delta: rename carries TWO frames, one
+    // per distinct constraint, not one per citing transition).
+    let mut frames: BTreeSet<(&str, &str)> = BTreeSet::new();
+    for r in relations.iter().filter(|r| !r.is_state) {
+        frames.insert((r.guarded_file.as_str(), r.target.as_str()));
+    }
+    for (guarded_file, target) in &frames {
+        out.push_str(&format!(
+            "    note over {}: precondition: {}\n",
+            precedence_participant(guarded_file),
+            mermaid_escape(target)
+        ));
+    }
+    for d in &guard_dangles {
+        out.push_str(&format!(
+            "    note over {}: dangling: {} — the guard's target does not resolve in this corpus\n",
+            precedence_participant(&d.file),
+            mermaid_escape(&d.target)
+        ));
+    }
+    out
+}
+
+/// The precedence TSV of a corpus (`spk graph --view precedence --format edges`).
+pub fn precedence_tsv(specs: &[Spec]) -> String {
+    let report = build(specs);
+    render_precedence_tsv(
+        &precedence_projection(&report, &kind_index(specs)),
+        &report.dangling_refs,
+    )
+}
+
+/// The precedence DOT projection of a corpus (`spk graph --view precedence --format dot`).
+pub fn precedence_dot(specs: &[Spec]) -> String {
+    let report = build(specs);
+    render_precedence_dot(
+        &precedence_projection(&report, &kind_index(specs)),
+        &report.dangling_refs,
+    )
+}
+
+/// The precedence mermaid projection of a corpus (`spk graph --view precedence --format mermaid`).
+pub fn precedence_mermaid(specs: &[Spec]) -> String {
+    let report = build(specs);
+    render_precedence_mermaid(
+        &precedence_projection(&report, &kind_index(specs)),
+        &report.dangling_refs,
+    )
+}
+
 /// Build the graph for a corpus of parsed specs.
 pub fn build(specs: &[Spec]) -> GraphReport {
     // The Reference Typing table as data — the schema the typing check
@@ -1574,6 +1849,7 @@ pub fn build(specs: &[Spec]) -> GraphReport {
                     anchor,
                     column,
                     target,
+                    kind,
                     ..
                 } => {
                     // specodelic-2q8: consumption edges get an
@@ -1596,7 +1872,7 @@ pub fn build(specs: &[Spec]) -> GraphReport {
                     report.dangling_refs.push(DanglingRef {
                         file: file_id.clone(),
                         anchor,
-                        column: column.clone(),
+                        column: kind.clone(),
                         target,
                     });
                 }

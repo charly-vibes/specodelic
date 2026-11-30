@@ -97,12 +97,21 @@ enum GraphView {
     /// edges (specodelic-5qj)
     Wiring,
     /// Folded per-file state machines: each transition's from/to/guard
-    /// edges collapse onto ONE labeled solid edge (`id ⟨guards⟩`), one
+    /// edges collapse onto ONE labeled solid edge (`id (guards)`), one
     /// subgraph per owning file, `(fan-in N)` node suffixes counted over
     /// DISTINCT source transitions (specodelic-3xc — a self-loop counts
     /// once), violations as red-dashed annotated elements, and a labeled
     /// `no_states` note instead of a silent empty diagram
     States,
+    /// Cross-machine precedence: each cross-file guard edge lifts to a
+    /// happens-between arrow from the target state's machine to the
+    /// guarded transition's machine (phrase-template labels, direction
+    /// flipped and auditable via the label); Constraint-target guards
+    /// render as precondition frames (an invariant has no position in
+    /// time); dangling guards render as red-dashed notes
+    /// (specodelic-szen class); a guard-free corpus renders the labeled
+    /// `no_precedence` note
+    Precedence,
 }
 
 #[derive(Subcommand)]
@@ -629,6 +638,9 @@ fn cmd_graph_projection(
         (GraphFormat::Edges, Some(GraphView::States)) => graph::states_tsv(&specs),
         (GraphFormat::Dot, Some(GraphView::States)) => graph::states_dot(&specs),
         (GraphFormat::Mermaid, Some(GraphView::States)) => graph::states_mermaid(&specs),
+        (GraphFormat::Edges, Some(GraphView::Precedence)) => graph::precedence_tsv(&specs),
+        (GraphFormat::Dot, Some(GraphView::Precedence)) => graph::precedence_dot(&specs),
+        (GraphFormat::Mermaid, Some(GraphView::Precedence)) => graph::precedence_mermaid(&specs),
     };
     let _ = write!(stdout, "{text}");
     if violations.is_empty() { 0 } else { 1 }

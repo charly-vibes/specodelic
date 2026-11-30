@@ -53,6 +53,7 @@ mod compile;
 mod conform;
 mod feedback_init;
 mod fragment_unescape;
+mod graph_precedence_view;
 mod graph_projection;
 mod graph_states_view;
 mod graph_views;
