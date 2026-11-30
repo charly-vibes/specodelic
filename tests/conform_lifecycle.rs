@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use assert_cmd::Command;
 
 use common::UnwrapPanic;
-use specodelic::conform::{ConformReport, run};
+use specodelic::conform::{ConformReport, CorpusContext, run, run_with};
 use specodelic::spec;
 use specodelic::{compile, orchestrate};
 
@@ -305,7 +305,35 @@ fn consumes_never_writes() {
     // The whole fixture tree before the conform run.
     let fixture_before = snapshot(dir.path());
 
-    let report = run(&spec, &out_dir, corpus.as_bytes(), false).unwrap_p();
+    // The gate's corpus context: the real specs tree parsed READ-ONLY
+    // (the same discovery the CLI does), so corpus-wide ref resolution
+    // sees the siblings the corpus-referential files observe. The
+    // fixture copy is the conform TARGET (its intent id `errors` is a
+    // member, so the corpus lint evaluates it); unparsable corpus files
+    // (no frontmatter) land in parse_error_notes exactly as
+    // `parse_batch` does in production.
+    let mut corpus_specs = vec![];
+    let mut parse_error_notes = vec![];
+    for (_path, bytes) in snapshot(&real_corpus) {
+        match spec::parse_str(std::str::from_utf8(&bytes).unwrap_p()) {
+            Ok(s) => corpus_specs.push(s),
+            Err(e) => parse_error_notes.push(format!("unparsable sibling: {e}")),
+        }
+    }
+    let corpus_ctx = CorpusContext {
+        specs: corpus_specs,
+        parse_error_notes,
+    };
+
+    let report = run_with(
+        &spec,
+        &out_dir,
+        corpus.as_bytes(),
+        false,
+        false,
+        Some(&corpus_ctx),
+    )
+    .unwrap_p();
     assert_eq!(report.records.len(), 2, "every trace receives a verdict");
     assert!(!report.evidence_scope.is_empty());
 

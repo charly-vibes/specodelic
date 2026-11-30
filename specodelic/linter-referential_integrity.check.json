@@ -12,7 +12,7 @@
   "expected_claim_ids": [],
   "invariants_checked": [],
   "outcome": "exploration_only",
-  "scope_sha256": "c6a9d445a9429efbd4448336e84986aec5544fa7b3b711eca4cbd1a197e671e0",
+  "scope_sha256": "786ee46c9937853d6004bec99cd1d76376a850222eb38b641efa24d653db2050",
   "states_explored": 7,
   "trust_base": {
     "assumed": [
@@ -1633,6 +1633,11 @@
         "id": "dead_helper_warns",
         "kind": "advisory_constraint",
         "source": "compile"
+      },
+      {
+        "id": "finding_surfaced_as_advisory",
+        "kind": "advisory_constraint",
+        "source": "refactor"
       }
     ]
   },
