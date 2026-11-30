@@ -35,17 +35,7 @@ phase: design
 ### git_status
 
 ```
- M src/acset/instance.rs
-?? .wai/pipeline-runs/tdd-ro5-2026-11-30-precedence-view.yml
-?? .wai/projects/specodelic/designs/2026-11-30-refactor-none-precedence-projection-reuses-owni.md
-?? .wai/projects/specodelic/plans/2026-11-30-plan-precedence-view-1-red-tests-graph-preceden-2.md
-?? .wai/projects/specodelic/plans/2026-11-30-plan-precedence-view-1-red-tests-graph-preceden.md
-?? .wai/projects/specodelic/research/2026-11-30-green-cargo-test-test-cli-graph-precedence-view.md
-?? .wai/projects/specodelic/research/2026-11-30-orient-implement-specodelic-2jwb-per-openspec-cha.md
-?? .wai/projects/specodelic/research/2026-11-30-quality-ledger-precedence-view-changed-src-graph.md
-?? .wai/projects/specodelic/research/2026-11-30-red-cargo-test-test-cli-graph-precedence-view.md
-?? .wai/projects/specodelic/research/2026-11-30-ro5u-fixes-fixed-both-review-findings-frames-de.md
-?? .wai/resources/pipelines/.last-run
+ M .wai/pipeline-runs/tdd-ro5-2026-11-30-specodelic-odru-observe-the-39-unobserved-effect-constraints-errors-hub-intra-file-observers.yml
 ```
 
 ### open_issues
@@ -62,6 +52,7 @@ phase: design
 ○ specodelic-tf84 P2 decide: corpus-lint cache design for the artifact gate — a check run now costs a corpus-wide lint
 ○ specodelic-v64i P2 Fleet compliance: bd-hooks chaining in lefthook + root CHANGELOG.md
 ○ specodelic-xoz7 P2 pretender 0.12.0 gate: a new linted-language file makes the gate summary attribute the NEW verdict to an unrelated fingerprint
+○ specodelic-xw6j P2 Trim the update-check TLS stack from the release binary (~-2.9 MB)
 ○ specodelic-0xnd P3 import acset.generic as openspec change — schema-parametric incidence core, benchmark-first (external handoff, at/arltificial/renzi)
 ○ specodelic-20q3 P3 Oracle-validity probes for espectacular contract tests — a green contract test proves scenarios, not that tests would notice a violation (vacuous-pass check)
 ○ specodelic-2a2g P3 demonstrate staleness on a real evidence pair across one revision (scope A, decision 2026-11-18 section 5.1.3)
@@ -92,7 +83,7 @@ phase: design
 ○ specodelic-mngq P4 [bug] investigate ah auto-report issue #12: exit-1 error report with no error text (gh-12)
 
 --------------------------------------------------------------------------------
-Total: 39 issues (39 open, 0 in progress)
+Total: 40 issues (40 open, 0 in progress)
 
 Status: ○ open  ◐ in_progress  ● blocked  ✓ closed  ❄ deferred
 Priority: P0–P4 (label only; not a status icon)
