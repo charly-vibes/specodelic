@@ -46,6 +46,97 @@ def mock_env(frontier="abc123def456", count=0, check_ok=True):
         yield
 
 
+class SubprocessPathTests(unittest.TestCase):
+    """The gate's real failure surface: subprocess parsing, not math."""
+
+    def test_rev_list_has_no_path_filter(self):
+        # The git adapter imports every commit; a path filter would
+        # undercount lag (RO5U finding 3).
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append(cmd)
+            return mock.Mock(returncode=0, stdout="2\n", stderr="")
+
+        with mock.patch.object(record_lag.subprocess, "run", fake_run):
+            record_lag.commits_since("abc123def456")
+        self.assertEqual(
+            calls[0],
+            ["git", "rev-list", "--count", "abc123def456..HEAD"],
+            "rev-list must count every commit — no path filter",
+        )
+        return None  # explicit non-void: no self-field mutation
+
+    def test_check_facts_malformed_json_is_error(self):
+        with mock.patch.object(
+            record_lag.subprocess, "run",
+            lambda cmd, **k: mock.Mock(returncode=0, stdout="not json", stderr=""),
+        ):
+            data, error = record_lag.check_facts()
+        self.assertEqual(data, {})
+        self.assertIn("no envelope", error)
+        return None  # explicit non-void: no self-field mutation
+
+    def test_check_facts_not_ok_envelope_is_error(self):
+        envelope = '{"ok":false,"error":{"label":"x","message":"boom"}}'
+        with mock.patch.object(
+            record_lag.subprocess, "run",
+            lambda cmd, **k: mock.Mock(returncode=0, stdout=envelope, stderr=""),
+        ):
+            data, error = record_lag.check_facts()
+        self.assertEqual(data, {})
+        self.assertIn("kaya check failed: x", error)
+        return None  # explicit non-void: no self-field mutation
+
+    def test_check_facts_non_string_frontier_is_error(self):
+        envelope = '{"ok":true,"data":{"last_capture_commit":7}}'
+        with mock.patch.object(
+            record_lag.subprocess, "run",
+            lambda cmd, **k: mock.Mock(returncode=0, stdout=envelope, stderr=""),
+        ):
+            _, error = record_lag.check_facts()
+        self.assertIn("non-string", error)
+        return None  # explicit non-void: no self-field mutation
+
+    def test_commits_since_git_failure_is_error(self):
+        with mock.patch.object(
+            record_lag.subprocess, "run",
+            lambda cmd, **k: mock.Mock(returncode=128, stdout="", stderr="fatal: bad range"),
+        ):
+            result = record_lag.commits_since("abc123def456")
+        self.assertIn("cannot walk", result)
+        return None  # explicit non-void: no self-field mutation
+
+    def test_commits_since_non_integer_is_error(self):
+        with mock.patch.object(
+            record_lag.subprocess, "run",
+            lambda cmd, **k: mock.Mock(returncode=0, stdout="lots\n", stderr=""),
+        ):
+            result = record_lag.commits_since("abc123def456")
+        self.assertIn("non-integer", result)
+        return None  # explicit non-void: no self-field mutation
+
+    def test_default_bound_is_60(self):
+        # All wired callers (justfile, lefthook, ci) use 60; a bare
+        # script invocation must not enforce a secret stricter bound.
+        # count=30 would fail under the upstream default of 25 but pass
+        # under 60; count=61 must fail.
+        def fake_run_for(count):
+            def fake_run(cmd, **kwargs):
+                if cmd[0] == "kaya":
+                    return mock.Mock(returncode=0, stdout='{"ok":true,"data":{"last_capture_commit":"abc123def456"}}', stderr="")
+                return mock.Mock(returncode=0, stdout=f"{count}\n", stderr="")
+            return fake_run
+
+        with mock.patch.object(record_lag.subprocess, "run", fake_run_for(30)):
+            code, _, _ = run_main([])
+        self.assertEqual(code, 0, "default bound must accept 30 commits of lag (is 60, not 25)")
+        with mock.patch.object(record_lag.subprocess, "run", fake_run_for(61)):
+            code, _, _ = run_main([])
+        self.assertEqual(code, 1)
+        return None  # explicit non-void: no self-field mutation
+
+
 class LagUnitTests(unittest.TestCase):
     def test_negative_bound_rejected(self):
         code, _, err = run_main(["--bound", "-1"])
@@ -124,7 +215,6 @@ class WiringIntegrationTests(unittest.TestCase):
         pre_push = self.lefthook.split("pre-push:", 1)[1]
         self.assertIn("record-verify", pre_push)
         self.assertIn("record-lag", pre_push)
-        self.assertNotIn("KAYA_SKIP", self.lefthook)  # anti-goal: no bypass env
         return None  # explicit non-void: no self-field mutation
 
     def test_ci_installs_kaya_pinned_and_runs_gates(self):

@@ -20,10 +20,10 @@ import json
 import subprocess
 import sys
 
-# Paths whose commits make the record stale. Keep this list aligned with the
-# capture adapters (justfile:record-capture): source, docs, specification, and
-# wai artifacts.
-PATHS = ["src", "docs", "openspec", ".wai"]
+# The git capture adapter (kaya import git) observes EVERY commit — no
+# path restriction — so the lag count must not be path-filtered either:
+# a filtered count can stay green while the record lags on commits to
+# src/, docs/, .github/, or the crate tree (RO5U finding on 455ba291).
 
 
 def check_facts() -> tuple[dict, str | None]:
@@ -49,9 +49,9 @@ def check_facts() -> tuple[dict, str | None]:
 
 
 def commits_since(frontier: str) -> int | str:
-    """Commits touching record paths since `frontier`, or an error message."""
+    """Commits since `frontier`, or an error message."""
     process = subprocess.run(
-        ["git", "rev-list", "--count", f"{frontier}..HEAD", "--", *PATHS],
+        ["git", "rev-list", "--count", f"{frontier}..HEAD"],
         capture_output=True,
         text=True,
         check=False,
@@ -66,7 +66,7 @@ def commits_since(frontier: str) -> int | str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bound", type=int, default=25, help="allowed commits of lag")
+    parser.add_argument("--bound", type=int, default=60, help="allowed commits of lag")
     parser.add_argument(
         "--mode",
         choices=("warn", "fail"),

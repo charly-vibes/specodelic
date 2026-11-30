@@ -23,10 +23,19 @@ jobs:
     name: Nightly record capture
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Manual dispatch only lands here from main: a dispatch from a
+    # feature branch would rebase that branch and push HEAD:main
+    # (RO5U review finding 7 on 455ba291).
+    if: github.event_name == 'schedule' || github.ref == 'refs/heads/main'
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Full history: `kaya import git` walks from the ledger's
+          # capture frontier to HEAD; a depth-1 clone lacks those
+          # objects (RO5U review findings 1-2 on 455ba291).
+          fetch-depth: 0
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
@@ -55,8 +64,13 @@ jobs:
               echo "record capture: pushed (attempt $attempt)"
               exit 0
             fi
-            echo "record capture: push raced (attempt $attempt); rebasing and retrying"
-            sleep $((attempt * 10))
+            # A wedged rebase makes every later pull fail instantly;
+            # abort it so the next attempt starts clean. A true conflict
+            # still exits 1, but the log stops blaming races
+            # (RO5U review finding 5 on 455ba291).
+            git rebase --abort 2>/dev/null || true
+            echo "record capture: push raced (attempt $attempt); retrying"
+            [ "$attempt" -lt 5 ] && sleep $((attempt * 10))
           done
           echo "record capture: push did not succeed within retry budget" >&2
           exit 1

@@ -33,6 +33,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Full history: the record-lag gate walks `git rev-list
+          # <ledger-frontier>..HEAD`; a depth-1 checkout cannot resolve
+          # the frontier on any push made after the nightly capture
+          # (RO5U review finding 1 on 455ba291).
+          fetch-depth: 0
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
