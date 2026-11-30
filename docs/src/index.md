@@ -19,7 +19,7 @@ regenerable, machine-checked code. If humans hand-maintain the code and
 nothing consumes the structured rows, the layers are pure tax, not
 leverage. The full when-not-to-use statement (assumption, honest one-line
 test, and the cases where an ordinary design doc wins) is in
-[USAGE.md](specs/USAGE.md).
+[USAGE.md](USAGE.md).
 
 New to the format? Read the [worked example](examples/worked-example.md) —
 one reservation/order spec built layer by layer, with every lint finding

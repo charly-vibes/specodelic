@@ -66,7 +66,7 @@ is a migration bug, not a corpus fact.
 ### Reference Typing
 
 Which `kind` a reference field may point at — every reference field here
-is a [typed foreign key](theory.md#typed-foreign-keys-generating-morphisms).
+is a [typed foreign key](../../theory.md#typed-foreign-keys-generating-morphisms).
 `ref_kind_compatible` is this table read as a constraint.
 
 | Field         | Appears on  | Must resolve to |
@@ -149,7 +149,7 @@ external checklist, and its outcome never gates per `orchestrate.md`'s
 membership statement: `linted` is the join over the eight rows above
 only.
 
-`linted` is an [all-must-pass dependency gate](theory.md#limit-over-a-dependency-diagram-independent-checks-joined)
+`linted` is an [all-must-pass dependency gate](../../theory.md#limit-over-a-dependency-diagram-independent-checks-joined)
 over this diagram: `lint` fires only when every terminal node reports
 `passed`, not when constraints are checked in some fixed sequence; the two
 branches after `linter-frontmatter.md` (referential→graph→model, and
@@ -192,7 +192,7 @@ ears-syntax / schema-shape) run independently of each other.
 
 ## Notes
 
-This file is itself a [document instance](theory.md#document-instance-functor-and-copresheaf)
+This file is itself a [document instance](../../theory.md#document-instance-functor-and-copresheaf)
 of its own schema (`Intent`, `Constraint`, `State`, `Transition`,
 `Property`). Running this file through its own `lint` transition should
 produce zero findings — if it doesn't, the format and its own description

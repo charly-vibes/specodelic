@@ -62,7 +62,10 @@ jobs:
         # local `just docs-build` recipe.
         run: |
           cp -r openspec/specs docs/src/specs
-          cp openspec/STATUS.md openspec/USAGE.md openspec/theory.md openspec/CHANGELOG.md docs/src/specs/
+          # Companions at docs/src/ root — the corpus links them as
+          # ../../theory.md from docs/src/specs/<cap>/spec.md (same depth
+          # as the openspec tree; see just docs-build, specodelic-47gw.6).
+          cp openspec/STATUS.md openspec/USAGE.md openspec/theory.md openspec/CHANGELOG.md docs/src/
 
       - name: Check book links resolve to rendered chapters
         # specodelic-zbzq: mdbook renders only SUMMARY chapters; a prose
@@ -101,6 +104,19 @@ jobs:
             grep -rl '{{#include' book/ >&2
             exit 1
           fi
+
+      - name: Render research + publication trees into the artifact
+        # specodelic-47gw.6: the kaya dossier (docs/research) and the
+        # publication tree (docs/public) join the deployed site as
+        # mdBook-rendered subtrees of book/. Same script as local
+        # `just docs-publications` (lockstep via shared scripts).
+        run: python3 scripts/build_publications.py
+
+      - name: Check artifact links resolve
+        # specodelic-47gw.6: walk book/**/*.html and fail on any relative
+        # link the artifact cannot resolve (internal-only, no network).
+        # Same script as local `just docs-publications` (lockstep).
+        run: python3 scripts/check_links.py
 
       - name: Stamp llms.txt into site root
         # scripts/stamp_llms.py — crate version + build ref + Release

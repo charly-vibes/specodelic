@@ -83,10 +83,10 @@
 
 # Project Reference
 
-- [USAGE — how to run the tool](specs/USAGE.md)
-- [STATUS — the corpus's own status](specs/STATUS.md)
-- [theory — why the format looks like this](specs/theory.md)
-- [CHANGELOG — format revision history](specs/CHANGELOG.md)
+- [USAGE — how to run the tool](USAGE.md)
+- [STATUS — the corpus's own status](STATUS.md)
+- [theory — why the format looks like this](theory.md)
+- [CHANGELOG — format revision history](CHANGELOG.md)
 
 # Capability Specs (openspec)
 

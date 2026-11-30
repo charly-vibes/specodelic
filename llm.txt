@@ -163,3 +163,7 @@ cargo install specodelic
 - [worked example — the svc.contracts pack, failures included](https://charly-vibes.github.io/specodelic/examples/svc-contracts.html)
 - [reservation-order — the finished spec](https://charly-vibes.github.io/specodelic/examples/reservation-order.html)
 - [batch-resume — derived parallelism, worked end to end](https://charly-vibes.github.io/specodelic/examples/batch-resume.html)
+- [USAGE — how to run the tool](https://charly-vibes.github.io/specodelic/USAGE.html)
+- [STATUS — the corpus's own status](https://charly-vibes.github.io/specodelic/STATUS.html)
+- [theory — why the format looks like this](https://charly-vibes.github.io/specodelic/theory.html)
+- [CHANGELOG — format revision history](https://charly-vibes.github.io/specodelic/CHANGELOG.html)

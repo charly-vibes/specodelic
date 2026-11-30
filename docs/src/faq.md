@@ -39,7 +39,7 @@ the structured rows (compiled properties, the TLA+ model, the contract
 gate). Under hand-maintained code the coverage/anchoring discipline is
 pure tax: every third-party evaluation of the format reached this verdict
 independently. The [positioning section of
-USAGE.md](specs/USAGE.md) states the assumption, the honest one-line test
+USAGE.md](USAGE.md) states the assumption, the honest one-line test
 ("will anything mechanical consume the structured rows?"), and the cases
 where an ordinary design doc wins.
 
@@ -58,7 +58,7 @@ silently passing them ([conform](conform.md)).
 A closed schema is what makes every other guarantee stateable: row kinds
 are closed sets, every `[[wiki-link]]` is typed, and format evolution is
 additive-only through numbered revisions — the theory behind this is in
-[theory.md](specs/theory.md), the mechanism in
+[theory.md](theory.md), the mechanism in
 [specodelic.md](specs/specodelic/spec.md). Domain-specific structure goes
 through [domain packs](specs/packs/spec.md), which extend the format without
 a format revision.
@@ -126,7 +126,7 @@ spec, use [conform](conform.md) instead.
 
 The layers are implementation-neutral by construction — the pattern of
 "several interchangeable implementations of one contract" is documented
-in [USAGE.md §2.3](specs/USAGE.md). One honesty note: `**rust:**`
+in [USAGE.md §2.3](USAGE.md). One honesty note: `**rust:**`
 predicate fragments are compiled and executed natively by
 `model-check`/`verify`; `**py:**` and `**ts:**` fragments are
 illustrative and are *not* executable

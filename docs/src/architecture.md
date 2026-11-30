@@ -167,7 +167,7 @@ failure-shape spec itself declares. Only the orange boxes are advisory; every ot
 in the catalog gates (exit 1). The per-rule semantics (one line each,
 generated from the same table the binary uses) are served by
 `spk explain lint-rules`, and the per-family spec files live under the
-[Lint Rules](SUMMARY.md#lint-rules) section. Dogfood: `just lint-specs`
+[Lint Rules](specs/linter-frontmatter/spec.md) section. Dogfood: `just lint-specs`
 runs this linter over the corpus itself.
 
 ## Verify workflow — the canonical lifecycle

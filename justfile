@@ -380,8 +380,13 @@ docs-build: docs-graphs docs-mermaid
     # ride the same copy target.
     rm -rf docs/src/specs docs/src/openspec
     cp -r openspec/specs docs/src/specs
+    # Companions copy to docs/src/ root, NOT docs/src/specs/: the corpus
+    # links them as ../../theory.md (openspec tree depth), so the book
+    # source must place them two levels above docs/src/specs/<cap>/spec.md
+    # or the rendered links 404 (caught by scripts/check_links.py,
+    # specodelic-47gw.6). SUMMARY lists them from docs/src/ accordingly.
     cp openspec/STATUS.md openspec/USAGE.md openspec/theory.md \
-        openspec/CHANGELOG.md docs/src/specs/
+        openspec/CHANGELOG.md docs/src/
     # Book link gate (specodelic-zbzq): every relative .md link in the
     # book must resolve to a SUMMARY.md chapter — the four corpus
     # companions were copied and linked from prose but never listed, so
@@ -453,6 +458,14 @@ record-verify:
 # busiest plausible day). Pattern: charly-vibes/kaya record-lag @ v0.4.1.
 record-lag mode="fail" bound="60":
     python3 scripts/record-lag.py --mode {{mode}} --bound {{bound}}
+
+# Render the research/publication trees into the built book artifact, then
+# check every relative link in the artifact (specodelic-47gw.6; kaya v0.4.1
+# pattern). Run after docs-build; the Docs workflow runs the same two
+# scripts after its own mdbook build (lockstep via shared scripts).
+docs-publications:
+    python3 scripts/build_publications.py
+    python3 scripts/check_links.py
 
 # === CI Pipeline ===
 
