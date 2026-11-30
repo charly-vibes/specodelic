@@ -51,6 +51,13 @@ pre-push:
     # ddl:managed:end (pre-push)
     bd:
       run: bd hooks run pre-push
+    # Research record gates (specodelic-47gw.5): the pushed tree must carry
+    # a record whose projections match its ledger, and whose capture
+    # frontier is within the record-lag bound. No bypass env vars.
+    record-verify:
+      run: kaya check
+    record-lag:
+      run: python3 scripts/record-lag.py --mode fail --bound 60
     sibling-blockers:
       run: scripts/guards/sibling-blockers.sh .
     gate-drill-lock:

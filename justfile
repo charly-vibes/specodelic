@@ -444,6 +444,16 @@ record-capture:
     kaya build
     kaya publish
 
+# Verify the committed record against its projections without writing
+record-verify:
+    kaya check
+
+# Fail when the record's capture frontier is more than `bound` commits
+# behind (nightly-only capture makes a day of lag normal; 60 covers the
+# busiest plausible day). Pattern: charly-vibes/kaya record-lag @ v0.4.1.
+record-lag mode="fail" bound="60":
+    python3 scripts/record-lag.py --mode {{mode}} --bound {{bound}}
+
 # === CI Pipeline ===
 
 ci: fmt-check lint test build-release openspec-validate lint-deltas model-check-specs verify-specs sync-sections sync-sections-test summary-completeness format-summary check-explain-topic-docs pack-doc-counts evidence-axes lint-doc-examples doc-examples lint-baseline pretender-check guard-kernel-agreement guard-siblings guard-drill-lock guard-espectacular

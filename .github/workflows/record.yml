@@ -1,0 +1,62 @@
+# Record capture — scheduled nightly snapshot of the research record.
+#
+# Pattern: charly-vibes/kaya @ v0.4.1 (specodelic-47gw.5). Anti-goal from
+# the ticket: a bare scheduled git push raced interactive pushes in the
+# kaya repo and forced two rebases during its v0.3.0 — every push here
+# goes through git pull --rebase inside a retry loop.
+#
+# Commit subject must start with `chore(record):` — the git import adapter
+# excludes that prefix, so a capture commit never imports itself.
+
+name: Record
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  capture:
+    name: Nightly record capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install just
+        uses: extractions/setup-just@v2
+
+      - name: Install kaya (pinned §4)
+        run: cargo install --locked kaya@0.4.1
+
+      - name: Capture (imports + build + publish; skips on dirty tree)
+        run: just record-capture
+
+      - name: Commit and push (rebase-retry)
+        run: |
+          git config user.name "kaya-record[bot]"
+          git config user.email "kaya-record[bot]@users.noreply.github.com"
+          git add .kaya/ledger.jsonl docs/research docs/public
+          if git diff --cached --quiet; then
+            echo "record capture: no new events"
+            exit 0
+          fi
+          git commit -m "chore(record): nightly capture (wai + git import, rebuild)"
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase origin main && git push origin main; then
+              echo "record capture: pushed (attempt $attempt)"
+              exit 0
+            fi
+            echo "record capture: push raced (attempt $attempt); rebasing and retrying"
+            sleep $((attempt * 10))
+          done
+          echo "record capture: push did not succeed within retry budget" >&2
+          exit 1
