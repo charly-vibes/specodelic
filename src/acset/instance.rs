@@ -311,6 +311,7 @@ impl Walk<'_> {
                     source_node,
                     column,
                     target,
+                    ..
                 } => self.dangling_link(anchor, source_node, column, target),
             }
         }
