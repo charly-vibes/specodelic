@@ -23,6 +23,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from binding_topology_cases import *  # noqa: F401,F403
+from binding_topology_cli_cases import *  # noqa: F401,F403
 from schema_view_cases import *  # noqa: F401,F403
 from state_view_cases import *  # noqa: F401,F403
 from state_view_scope_cases import *  # noqa: F401,F403

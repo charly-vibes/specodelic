@@ -29,6 +29,10 @@ import json
 import sys
 from pathlib import Path
 
+from binding_topology import (  # noqa: F401 — re-exported render surface
+    binding_topology_envelope,
+    render_binding_topology,
+)
 from schema_view import (  # noqa: F401 — re-exported render surface
     SCHEMA_EXPORT_INVALID,
     SchemaExportInvalid,
@@ -52,6 +56,10 @@ INTENTLESS_HINT = (
     "the corpus has zero spec files — graph views require at least one "
     "intent file; regenerate the artifacts with: specodelic graph <corpus> --format edges"
 )
+CONTRACT_HINT = (
+    "fix or re-auth the contract TOMLs (ah sync / the contract format) — "
+    "the topology consumes .espectacular contract files alone"
+)
 LINT_HINT = (
     "fix the reported invariants (each rule: specodelic explain lint-rules), "
     "then regenerate the artifacts with: specodelic graph <corpus> --format edges"
@@ -59,7 +67,8 @@ LINT_HINT = (
 USAGE = (
     "usage: graph_views.py schema <export.json> | "
     "states <edges.tsv> --graph <graph.json> [--lint <lint.json>] | "
-    "trace <edges.tsv> --graph <graph.json> [--lint <lint.json>]"
+    "trace <edges.tsv> --graph <graph.json> [--lint <lint.json>] | "
+    "bindings <contracts_dir> [--json]"
 )
 
 
@@ -151,6 +160,44 @@ def artifact_cli(rest, render):
     return 0
 
 
+def bindings_cli(rest):
+    """`bindings <contracts_dir> [--json]` — the contract-binding
+    topology view (specodelic-hh64): the scenario→test bipartite
+    projection over the .espectacular contract TOMLs, mermaid to stdout
+    by default, the genesis envelope (whose `data.hub_tests` sorted list
+    IS the specodelic-20q3 probe order) under --json. Refusals print the
+    labeled failure with a remediation hint to stderr and exit 1; usage
+    errors exit 2. Output is written only after validation (D3/D7)."""
+    contracts_dir = as_json = None
+    for arg in rest:
+        if arg == "--json":
+            as_json = True
+        elif not arg.startswith("--") and contracts_dir is None:
+            contracts_dir = arg
+        else:
+            print(USAGE, file=sys.stderr)
+            return 2
+    if contracts_dir is None:
+        print(USAGE, file=sys.stderr)
+        return 2
+    try:
+        if as_json:
+            envelope = binding_topology_envelope(contracts_dir)
+            sys.stdout.write(json.dumps(envelope, indent=2) + "\n")
+        else:
+            sys.stdout.write(render_binding_topology(contracts_dir))
+    except (OutOfScopeRefused, ArtifactInvalid) as error:
+        failure = (
+            OUT_OF_SCOPE_REFUSED
+            if isinstance(error, OutOfScopeRefused)
+            else ARTIFACT_INVALID
+        )
+        hint = CONTRACT_HINT
+        print(f"{failure}: {error} — {hint}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def states_cli(rest):
     """`states <edges.tsv> --graph <graph.json> [--lint <lint.json>]` —
     the per-file state-machine view (tasks 1.7/2.4)."""
@@ -164,6 +211,8 @@ def trace_cli(rest):
 
 
 def main(argv):
+    if argv and argv[0] == "bindings":
+        return bindings_cli(argv[1:])
     if argv and argv[0] == "states":
         return states_cli(argv[1:])
     if argv and argv[0] == "trace":
