@@ -2,7 +2,7 @@
 //! task 2.4 — the `schema_matches_typing_table` lint gate).
 //!
 //! Purpose: parse the Reference Typing section of the format doc
-//! (captured verbatim into [`crate::spec::Spec::reference_typing_body`])
+//! (captured verbatim into [`crate::spec::SectionBodies::reference_typing`])
 //! into typing rows and compare them, row for row, with the canonical
 //! [`Schema`] — so the document and the code cannot drift silently: a lint
 //! finding fires on divergence, in either direction. Rationale: the Schema

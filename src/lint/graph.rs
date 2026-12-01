@@ -470,7 +470,16 @@ pub(crate) fn declared_rows(
     let constraints = spec.constraints.iter().map(|r| ("constraints", r));
     let properties = spec.properties.iter().map(|r| ("properties", r));
     let states = spec.states.iter().map(|r| ("states", r));
-    constraints.chain(properties).chain(states)
+    // Revision 23 binding rows are rows too — unique_id's same-file
+    // uniqueness, the scaffold scan and the projection see them; the
+    // walk is lazy by construction (a table-less file contributes
+    // none).
+    let bindings = spec
+        .scenario
+        .bindings
+        .iter()
+        .map(|r| ("scenario_bindings", r));
+    constraints.chain(properties).chain(states).chain(bindings)
 }
 
 /// The graph-projection rows (constraints, properties, states — never
@@ -748,6 +757,12 @@ impl TypedEndpoints {
                 rows.insert(
                     format!("{file}.{}", t.id),
                     row_endpoint(NodeKind::Transition),
+                );
+            }
+            for r in &spec.scenario.bindings {
+                rows.insert(
+                    format!("{file}.{}", r.id),
+                    row_endpoint(NodeKind::ScenarioBinding),
                 );
             }
         }

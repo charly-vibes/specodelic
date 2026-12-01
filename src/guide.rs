@@ -22,7 +22,7 @@
 /// hand when the corpus revision bumps; a corpus-lint style drift test
 /// (task 6.1) compares this numerically against the corpus so staleness
 /// fails CI, not consumers.
-pub const FORMAT_REVISION: &str = "specodelic.md Revision 22";
+pub const FORMAT_REVISION: &str = "specodelic.md Revision 23";
 
 /// The closed set of Intent `kind` values (frontmatter). Revision 14
 /// added `profile` — a domain pack file (see `openspec/specs/packs/spec.md`); the set
@@ -776,8 +776,15 @@ mod tests {
         assert_eq!(data["format_revision"], FORMAT_REVISION);
         assert_eq!(
             data["objects"],
-            serde_json::json!(["Constraint", "Intent", "Property", "State", "Transition"]),
-            "objects must be the closed five, sorted"
+            serde_json::json!([
+                "Constraint",
+                "Intent",
+                "Property",
+                "State",
+                "Transition",
+                "scenario_binding"
+            ]),
+            "objects must be the closed six, sorted (Revision 23)"
         );
         let morphs = data["morphisms"].as_array().unwrap_p();
         let canonical = &crate::acset::schema::canonical().morphisms;
@@ -865,7 +872,14 @@ mod tests {
         assert!(!names.contains(&"emits"), "dropped morphism must be gone");
         assert_eq!(
             data["objects"],
-            serde_json::json!(["Constraint", "Intent", "Property", "State", "Transition"])
+            serde_json::json!([
+                "Constraint",
+                "Intent",
+                "Property",
+                "State",
+                "Transition",
+                "scenario_binding"
+            ])
         );
     }
 

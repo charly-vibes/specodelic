@@ -12,7 +12,7 @@
   "expected_claim_ids": [],
   "invariants_checked": [],
   "outcome": "exploration_only",
-  "scope_sha256": "786ee46c9937853d6004bec99cd1d76376a850222eb38b641efa24d653db2050",
+  "scope_sha256": "7adbbced4e5fa162e754d5973464b6661a04268ba74e1c78aaaf86b296461e17",
   "states_explored": 10,
   "trust_base": {
     "assumed": [
@@ -776,6 +776,11 @@
       },
       {
         "id": "property_row_shape",
+        "kind": "prose_only_invariant",
+        "source": "kinds"
+      },
+      {
+        "id": "scenario_binding_row_shape",
         "kind": "prose_only_invariant",
         "source": "kinds"
       },

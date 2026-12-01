@@ -50,6 +50,10 @@ pub mod spec_gen {
                 .into(),
         )
     }
+
+    pub fn advisor_finding_emitted_for_node_N() -> impl Strategy<Value = String> {
+        Just("advisor_finding_emitted_for_node_N".into())
+    }
 }
 
 proptest! {
@@ -98,5 +102,12 @@ proptest! {
     #[test]
     fn threshold_read_from_config(v0 in spec_gen::same_node_same_changeset_under_two_repo_configs_with_different_high_fan_in_values()) {
         todo_predicate!("`flagged(config_A) != flagged(config_B)` — the decision follows the repo's configured threshold, never a constant embedded in this file");
+    }
+    // id: surfaced_finding_never_gates
+    // generator: `advisor_finding_emitted_for_node_N()`
+    // predicate: `exit_code == 0 ∧ no lifecycle transition blocked or delayed — the finding rides the advisory surface`
+    #[test]
+    fn surfaced_finding_never_gates(v0 in spec_gen::advisor_finding_emitted_for_node_N()) {
+        todo_predicate!("`exit_code == 0 ∧ no lifecycle transition blocked or delayed — the finding rides the advisory surface`");
     }
 }

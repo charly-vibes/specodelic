@@ -45,6 +45,7 @@ const BASE_ROW_FIELDS: &[(&str, &[&str])] = &[
     ("Property", &["id", "kind", "generator", "predicate"]),
     ("State", &["id"]),
     ("Transition", &["id"]),
+    ("scenario_binding", &["id"]),
 ];
 
 /// The allowed field set of one schema object: its base fields plus
@@ -96,6 +97,7 @@ fn shape_constraint(object: &str) -> &'static str {
         "Property" => "property_row_shape",
         "State" => "state_row_shape",
         "Transition" => "transition_row_shape",
+        "scenario_binding" => "scenario_binding_row_shape",
         _ => "kind_enum_closed",
     }
 }
@@ -143,6 +145,23 @@ pub(crate) fn lint_row_shape(spec: &Spec, corpus: &[Spec], report: &mut Report) 
         .map(|t| (t.id.clone(), t.cell_spans.keys().cloned().collect()))
         .collect();
     check_kind(&file, "Transition", &transitions, &pack_namespaces, report);
+
+    // Scenario-binding rows (Revision 23): base field {id} (the slug),
+    // the rest the four Reference Typing columns — walked only when the
+    // file carries the table (lazy adoption: no table, no rows, no walk).
+    let bindings: Vec<(String, BTreeSet<String>)> = spec
+        .scenario
+        .bindings
+        .iter()
+        .map(|r| (r.id.clone(), r.cells.keys().cloned().collect()))
+        .collect();
+    check_kind(
+        &file,
+        "scenario_binding",
+        &bindings,
+        &pack_namespaces,
+        report,
+    );
 }
 
 /// Report every field the rows of one kind carry outside its allowed

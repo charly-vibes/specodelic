@@ -80,21 +80,33 @@ is a [typed foreign key](../../theory.md#typed-foreign-keys-generating-morphisms
 | `satisfies`   | Constraint, any file | Constraint, kind == `extension_point` only — one-directional, outbound from a *consumer's* file to a contract published elsewhere, possibly in a file the consumer's author never edits or fully reads. The row carrying `satisfies` still has its own ordinary `traces_to` pointing at its own file's Intent, so `single_root_reachable` needs no carve-out: `satisfies` is an extra outbound pointer, exactly like `guard` or `emits`, not a second reachability edge |
 | `observes`    | Constraint, any file | Constraint, kind == `effect` only — a declared observable: an outbound pointer from the row that consumes/monitors the output to the effect row that publishes it, possibly cross-file. The row carrying `observes` still has its own ordinary `traces_to` pointing at its own file's Intent, so `single_root_reachable` needs no carve-out: `observes` is an extra outbound pointer, exactly like `guard`, `emits`, or `satisfies` — not a second reachability edge, and it joins no acyclic edge set (an observation claim is not a dependency; mutual cross-file observation is well-formed). Checking "every effect is observed" is `linter-observability.md`'s contract — advisory, never gating in this Revision |
 | `uses`        | Constraint, any file | Intent of a `kind: profile` file (the pack's frontmatter id) — set-valued (multiple `[[...]]` targets in one cell, like `traces_to`); declares a file's explicit pack enablement, upgradeable from vocabulary-triggered activation ([[packs]]). An outbound leaf joining no reachability path and no acyclic edge set — nothing targets it, `single_root_reachable` needs no carve-out, and mutual pack use (two files each `uses`-ing the other's pack) is well-formed (Revision 14) |
+| `given`       | scenario_binding | State — the state the scenario starts from ("in state X"); optional, absent when the scenario has no declared start state (Revision 23) |
+| `on`          | scenario_binding | Transition — the transition(s) the scenario exercises; optional and set-valued (multiple `[[...]]` targets in one cell) (Revision 23) |
+| `asserts`     | scenario_binding | State — the resulting state(s) the scenario claims; optional (Revision 23) |
+| `verifies`    | scenario_binding | Constraint — the constraint(s) the scenario claims to check; optional and set-valued (Revision 23) |
 
-**Outbound-leaf carve-out (Revision 22).** A typed reference whose target
-resolves to another file is an *outbound leaf*: it is never an own-file
-reachability path. `single_root_reachable` builds a file's primary linkage
-from its own `traces_to`/`derives_from` chains plus the file's own
-`from`/`to`/`guard`/`emits` links; a cross-file target is dropped from that
-graph. The fields this applies to are cross-file `guard` citations and the
-leaf fields `satisfies`, `observes`, `uses`, and pack reference fields that
-resolve to a declared row of the declaring file (opaque carriers such as
-`kernel.binding` are not references). The acyclic edge set is separate:
-constraint `traces_to` ∪ property `derives_from` ∪ `guard`-as-edge; a
-`guard` edge stays in that set even when its target is another file, while
-`satisfies`, `observes`, `uses`, and pack reference fields never join it.
-`total_refs` still requires every target to resolve; a dangling outbound
-leaf is a labeled finding. This paragraph is the single normative statement
+**Outbound-leaf carve-out (Revision 22).** A typed
+reference whose target resolves to another file is an *outbound leaf*: it
+is never an own-file reachability path. `single_root_reachable` builds a
+file's primary linkage from its own `traces_to`/`derives_from` chains plus
+the file's own `from`/`to`/`guard`/`emits` links; a cross-file target is
+dropped from that graph (Revision 23 adds the scenario bindings' four
+own-file typing columns to the same treatment). The fields this applies to are cross-file `guard`
+citations and the leaf fields `satisfies`, `observes`, `uses`, and pack
+reference fields that resolve to a declared row of the declaring file
+(opaque carriers such as `kernel.binding` are not references). The acyclic
+edge set is separate: constraint `traces_to` ∪ property `derives_from` ∪
+`guard`-as-edge; a `guard` edge stays in that set even when its target is
+another file, while `satisfies`, `observes`, `uses`, and pack reference
+fields never join it. `total_refs` still requires every target to
+resolve; a dangling outbound leaf is a labeled finding. The Revision 23
+binding fields (`given`, `on`, `asserts`, `verifies`) are the strictest
+leaves of all: they are scoped to the binding row's OWN file (a foreign
+frame has no lifeline — `scenario_binding_refs_own_file` fires on a
+cross-file target), join no reachability path and no acyclic edge set,
+and the binding row itself is a claim ABOUT the file's machine, not a
+node of it — `single_root_reachable`'s scope stays the four classic row
+kinds. This paragraph is the single normative statement
 of the rule: other spec files point here instead of restating it.
 
 ## Model
@@ -119,8 +131,9 @@ of the rule: other spec files point here instead of restating it.
 
 ### Checker Ownership
 
-`linted` is not one flat conjunction — it is the join point of eight
-independently-specified checker files, each its own instance of this same
+`linted` is not one flat conjunction — it is the join point of nine
+independently-specified checker files (Revision 23 added
+`linter-scenario_bindings.md`), each its own instance of this same
 format (a spec-of-a-linter-check, verifying a spec). This table replaces
 the constraint-by-constraint guard with a reference to where each
 constraint is actually enforced, and the partial order those checkers run
@@ -136,6 +149,7 @@ in.
 | `linter-ears_syntax.md`           | `ears_statement`, `one_capability_per_row`                                            | `linter-frontmatter.md` (parallel to the above branch) |
 | `linter-schema_shape.md`          | `append_only_variants`, `prose_untouched`, `constraint_kind_closed`, `property_kind_closed`, `kinds.constraint_row_shape`, `kinds.state_row_shape`, `kinds.transition_row_shape`, `kinds.property_row_shape` | `linter-frontmatter.md` (parallel to the referential/graph/model branch) |
 | `linter-coverage.md`              | `coverage`, `law_requires_cases`                                             | `linter-graph_shape.md`, `linter-model_shape.md` |
+| `linter-scenario_bindings.md`     | `scenario_binding_targets_declared_scenario`, `scenario_binding_refs_own_file`, `kinds.scenario_binding_row_shape` | `linter-frontmatter.md`, `linter-referential_integrity.md` (resolution composition — engine-side the rules ride the referential stage) |
 
 Three further checker files exist but sit outside this table on purpose
 (they are instances of the same format, just never gating):
@@ -146,7 +160,7 @@ warnings, exit 0 by the same advisory contract — and
 `linter-external_completeness.md` — runs only when a repo declares an
 external checklist, and its outcome never gates per `orchestrate.md`'s
 `external_completeness_never_gating`. Their absence from the table is a
-membership statement: `linted` is the join over the eight rows above
+membership statement: `linted` is the join over the nine rows above
 only.
 
 `linted` is an [all-must-pass dependency gate](../../theory.md#limit-over-a-dependency-diagram-independent-checks-joined)
@@ -1057,6 +1071,54 @@ Typing; every other file carries at most one pointer naming that section.
 Prose-only consolidation: no id-set, typing, or checker semantics change.
 `FORMAT_REVISION` moves 21 → 22 so a consumer can detect the corpus
 wording change.
+
+## Revision 23
+
+**Scenario bindings** — the scenario→model binding as data
+(`add-scenario-bindings`, ticket specodelic-lksd). 687 scenarios are
+EARS-shaped prose; the Model and Constraints are structured; nothing
+linked them. Revision 23 adds the missing table, not a new vocabulary:
+
+- **New row kind `scenario_binding`** — the closed object set grows five
+  → six under this heading (`append_only_variants`). A binding row lives
+  in an optional per-file `### Scenario bindings` table (placed at the
+  end of `## Requirements`, one table per file — the
+  checklist-manifest precedent: one manifest keyed by item id, the
+  binding layer visually separate from prose). Its base field is
+  exactly `{id}`, where **the id cell IS the scenario slug**; the
+  remaining fields are the four typed reference columns `given` / `on` /
+  `asserts` / `verifies` (see Reference Typing above), each optional and
+  bindable in any subset.
+- **The slug canonicalization is pinned in ONE place, here:** lowercase
+  every alphanumeric character; map every run of non-alphanumeric
+  characters to a single `-`; trim leading and trailing hyphens. This is
+  the algorithm espectacular's `slugify` applies to `#### Scenario:`
+  headings — `#### Scenario:` headings are structural (headings, never
+  prose), and the slug is the stable join key between spec bindings and
+  espectacular contract names. The checker side is
+  `linter-scenario_bindings.md` (`scenario_binding_targets_declared_scenario`:
+  a binding id must slugify-match exactly one own-file heading).
+- **Own-file v1 restriction.** All four binding cells cite own-file rows
+  only (`scenario_binding_refs_own_file`). The scenario view projects
+  one file's machine; a foreign frame has no lifeline. Cross-file
+  bindings stay a named future.
+- **Lazy adoption.** The whole table is optional per file; a file
+  without it parses zero binding rows and reports zero binding findings
+  — adoption is per file, and Revision 23 lands with zero binding
+  tables in the corpus (the 687 scenarios gain bindings one file at a
+  time, draft status first — the adoption engine is
+  `wlkt.1`/`wlkt.2`'s beat, not this revision's).
+- **Leaves, not nodes.** The binding fields join no reachability path
+  and no acyclic edge set (see the outbound-leaf carve-out above, which
+  this revision extends). A binding row is a claim ABOUT the file's
+  machine; `single_root_reachable`'s scope stays the four classic row
+  kinds, and no binding row needs a `traces_to` of its own.
+- **Deliberately out (named, not specced here):** file-scope coverage
+  and the unbound-scenario hint (specodelic-pxjn); the scenario card
+  view (specodelic-a950); SCXML/Turtle projections (specodelic-3x5l);
+  an event/trigger column (multiple transitions sharing one trigger is
+  a semantics change nothing in v1 needs); model-checker trace
+  comparison (a binding is nearly a trace oracle — future).
 
 ## Requirements
 

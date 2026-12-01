@@ -150,7 +150,14 @@ pub struct Endpoint {
 /// The closed object set (`objects_closed`) — shared with the doc-side
 /// reader (`acset::doc`), which extracts exactly these names from the
 /// format doc's Reference Typing cells.
-pub const CLOSED_OBJECTS: [&str; 5] = ["Constraint", "Intent", "Property", "State", "Transition"];
+pub const CLOSED_OBJECTS: [&str; 6] = [
+    "Constraint",
+    "Intent",
+    "Property",
+    "State",
+    "Transition",
+    "scenario_binding",
+];
 
 /// A schema-level failure, named after the invariant it violates.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -178,14 +185,28 @@ pub struct Cycle {
     pub nodes: Vec<String>,
 }
 
+/// The closed six — the objects of the canonical schema, spelled as
+/// the bounding objects of the Schema-as-data (Revision 23 added
+/// `scenario_binding`).
+fn objects_set() -> BTreeSet<ObjectId> {
+    [
+        "Constraint",
+        "Intent",
+        "Property",
+        "State",
+        "Transition",
+        "scenario_binding",
+    ]
+    .iter()
+    .map(|s| ObjectId::new(s))
+    .collect()
+}
+
 /// The canonical schema — the Reference Typing table of
 /// `openspec/specs/specodelic/spec.md` as data. The value `check` accepts and the
 /// `schema_matches_typing_table` lint gate compares against the document.
 pub fn canonical() -> Schema {
-    let objects: BTreeSet<ObjectId> = ["Constraint", "Intent", "Property", "State", "Transition"]
-        .iter()
-        .map(|s| ObjectId::new(s))
-        .collect();
+    let objects = objects_set();
     let o = ObjectId::new;
     // One row per (source object, target object) a column admits — the
     // Reference Typing table read as data. Authored in table order; the
@@ -387,8 +408,71 @@ pub fn canonical() -> Schema {
             endo_acyclic: None,
         },
     ];
+    morphisms.extend(binding_columns(o));
     morphisms.sort_by(|a, b| (&a.source, a.name).cmp(&(&b.source, b.name)));
     Schema { objects, morphisms }
+}
+
+/// The Revision 23 binding columns — scenario_binding rows, own-file
+/// scope (the file-scope rule is the checker's beat, typing is the
+/// table's), all leaves: no acyclic set, no reachability. Split out so
+/// [`canonical`] stays inside the structural ratchet
+/// (pretender `function_lines`); the rows are table data, not logic.
+fn binding_columns(o: fn(&str) -> ObjectId) -> Vec<Morphism> {
+    vec![
+        Morphism {
+            column: "given",
+            name: "given",
+            source: o("scenario_binding"),
+            target: o("State"),
+            refinements: vec![],
+            source_rule: SourceRule::AppearsOn,
+            target_violation: "given must resolve to a State (Reference Typing); target is {tk}",
+            source_violation: Some(
+                "given appears on scenario_binding rows only (Reference Typing); source is {src}",
+            ),
+            endo_acyclic: None,
+        },
+        Morphism {
+            column: "on",
+            name: "on",
+            source: o("scenario_binding"),
+            target: o("Transition"),
+            refinements: vec![],
+            source_rule: SourceRule::AppearsOn,
+            target_violation: "on must resolve to a Transition (Reference Typing); target is {tk}",
+            source_violation: Some(
+                "on appears on scenario_binding rows only (Reference Typing); source is {src}",
+            ),
+            endo_acyclic: None,
+        },
+        Morphism {
+            column: "asserts",
+            name: "asserts",
+            source: o("scenario_binding"),
+            target: o("State"),
+            refinements: vec![],
+            source_rule: SourceRule::AppearsOn,
+            target_violation: "asserts must resolve to a State (Reference Typing); target is {tk}",
+            source_violation: Some(
+                "asserts appears on scenario_binding rows only (Reference Typing); source is {src}",
+            ),
+            endo_acyclic: None,
+        },
+        Morphism {
+            column: "verifies",
+            name: "verifies",
+            source: o("scenario_binding"),
+            target: o("Constraint"),
+            refinements: vec![],
+            source_rule: SourceRule::AppearsOn,
+            target_violation: "verifies must resolve to a Constraint (Reference Typing); target is {tk}",
+            source_violation: Some(
+                "verifies appears on scenario_binding rows only (Reference Typing); source is {src}",
+            ),
+            endo_acyclic: None,
+        },
+    ]
 }
 
 /// The schema-level check: objects closed to the exact five, every morphism
@@ -746,8 +830,15 @@ mod tests {
         let ids: Vec<String> = s.objects.iter().map(|o| o.0.clone()).collect();
         assert_eq!(
             ids,
-            ["Constraint", "Intent", "Property", "State", "Transition"],
-            "the closed five, canonically sorted"
+            [
+                "Constraint",
+                "Intent",
+                "Property",
+                "State",
+                "Transition",
+                "scenario_binding"
+            ],
+            "the closed six, canonically sorted (Revision 23 added scenario_binding)"
         );
     }
 

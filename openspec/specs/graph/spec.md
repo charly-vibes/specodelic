@@ -44,7 +44,7 @@ constraint.
 | id                              | kind      | expr                                                                                                                                                              | traces_to | satisfies |
 |-----------------------------------|-----------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------|
 | graph_is_derived_not_authored     | invariant | `every edge in the graph artifact is produced by extraction from repo files; the artifact contains no information a hand edit to it could add that isn't already present in some file's reference field` | [[graph]] |          |
-| total_extraction                  | invariant | `∀ reference field instance (traces_to/derives_from/guard/from/to/supersedes/emits/satisfies/observes) in any parsed file: exactly one corresponding edge exists in the graph` — a guard's conjunction of several `[[id]]` citations counts as one edge per citation, not one edge per transition; the enumeration restates the Reference Typing table's field set (the authority — `satisfies` joined it in Revision 7) and links in non-reference columns (`expr`, `predicate`, frontmatter) are `total_refs`' beat, never edges | [[graph]] |          |
+| total_extraction                  | invariant | `∀ reference field instance (traces_to/derives_from/guard/from/to/supersedes/emits/satisfies/observes/given/on/asserts/verifies) in any parsed file: exactly one corresponding edge exists in the graph` — a guard's conjunction of several `[[id]]` citations counts as one edge per citation, not one edge per transition; the enumeration restates the Reference Typing table's field set (the authority — `satisfies` joined it in Revision 7, the four `scenario_binding` columns in Revision 23) and links in non-reference columns (`expr`, `predicate`, frontmatter) are `total_refs`' beat, never edges | [[graph]] |          |
 | edge_kind_matches_typing          | invariant | `∀ edge (source, field, target): (source.kind, field, target.kind) ∈ [[specodelic]]'s Reference Typing table — the graph never records an edge the typing table wouldn't allow, whether or not the underlying file is otherwise well-formed` | [[graph]] |          |
 | deterministic_derivation          | invariant | `re-deriving the graph from an unchanged repo produces a byte-identical artifact` | [[graph]] |          |
 | blast_radius_is_transitive_closure | invariant | `blast_radius(id) == the forward and backward transitive closure of edges reachable from id, computed entirely within the derived artifact — never by re-walking source files` | [[graph]] |          |
@@ -103,6 +103,14 @@ well-formed. The external-boundary classification is the same
 derived-not-authored discipline applied to visibility: a file is an
 external boundary because it *published a contract*, and the fact
 disappears when the publication does.
+
+**`given`/`on`/`asserts`/`verifies` (specodelic.md Revision 23) join
+`total_extraction` the same way.** A binding claim is not a dependency
+and not a reachability path: the four columns join no cycle set and —
+being own-file-only, with nothing targeting a binding row — confer no
+`single_root_reachable` linkage either. The binding row is a claim
+ABOUT the file's machine; the machine's own edges were already in the
+graph.
 
 **Scope boundary, `Needs Human Review`:** this file does not replace
 `linter-referential_integrity.md`'s `total_refs`/`unique_id` or

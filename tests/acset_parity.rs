@@ -575,7 +575,7 @@ fn format_doc() -> Spec {
 #[test]
 fn real_doc_typing_table_matches_canonical_schema() {
     let doc = format_doc();
-    let rows = specodelic::acset::doc::parse_typing_table(&doc.reference_typing_body).unwrap_p();
+    let rows = specodelic::acset::doc::parse_typing_table(&doc.bodies.reference_typing).unwrap_p();
     specodelic::acset::doc::matches_typing_table(&specodelic::acset::schema::canonical(), &rows)
         .unwrap_p();
 }
@@ -586,7 +586,7 @@ fn real_doc_typing_table_matches_canonical_schema() {
 #[test]
 fn schema_missing_one_row_of_the_typing_table() {
     let doc = format_doc();
-    let rows = specodelic::acset::doc::parse_typing_table(&doc.reference_typing_body).unwrap_p();
+    let rows = specodelic::acset::doc::parse_typing_table(&doc.bodies.reference_typing).unwrap_p();
     let mut schema = specodelic::acset::schema::canonical();
     schema.morphisms.retain(|m| m.column != "traces_to");
     let drift = specodelic::acset::doc::matches_typing_table(&schema, &rows).unwrap_p_err();

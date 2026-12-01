@@ -30,7 +30,8 @@ pub(crate) use graph::{
 pub(crate) use observability::{lint_coverage, lint_observability};
 pub(crate) use rules::{
     expected_id_from_path, lint_ears_family, lint_failure_shape_family, lint_frontmatter_family,
-    lint_model_family, lint_referential_family, lint_schema_shape_family,
+    lint_model_family, lint_referential_family, lint_scenario_bindings_family,
+    lint_schema_shape_family,
 };
 
 /// One lint finding.
@@ -223,7 +224,15 @@ pub const RULE_TABLE: &[(&str, &str)] = &[
     ),
     (
         "vacuous_invariant",
-        "an invariant constraint's `**rust:**` expr that forbids a state literal (`state != \"<state>\"`, or its mirror, with the binder named exactly `state` — `model.state`/`state.field`/`crate::state` are not judged) must name a state declared in `Model/States`; `//` line comments are skipped, so a commented-out comparison never warns — an undeclared forbidden state cannot exist, so the invariant is structurally vacuous; a DECLARED but unreachable phase state never warns, because a legitimate phase-style model may keep a defensive invariant over a phase its correct runs never enter (citation-versus-declared-ids, never reachability from any seed state — never a nudge off good design pressure); advisory — warned on the warnings channel (exit 0), never a failure (openspec/specs/linter-content_advisories/spec.md, specodelic-h5ks)",
+        "an invariant constraint's `**rust:**` expr that forbids a state literal (`state != \"<state>\"`, or its mirror, with the binder named exactly `state` — `model.state`/`state.field`/`crate::state` are not judged) must name a state declared in `Model/States`; `//` line comments are skipped, so a commented-out comparison never warns — an undeclared forbidden state cannot exist, so the invariant is structurally vacuous; a DECLARED but unreachable phase state never warns, because a legitimate phase-style model may keep a defensive invariant over a phase its correct runs never enter (citation-versus-declared-ids, never reachability from any seed state — never a nudge off good design pressure); advisory — warned on the warnings channel (exit 0), …",
+    ),
+    (
+        "scenario_binding_targets_declared_scenario",
+        "every binding row's id must be the slug of exactly one `#### Scenario:` heading of the same file, under the one pinned canonicalization (specodelic.md Revision 23) — zero matches is a silent no-op binding, two or more is a silent double-bind; both are labeled findings naming the binding row; walked only in files carrying the table (openspec/specs/linter-scenario_bindings/spec.md)",
+    ),
+    (
+        "scenario_binding_refs_own_file",
+        "every [[link]] in a binding row's given/on/asserts/verifies cell must resolve in the binding row's own file — the scenario view projects one file's machine, a foreign frame has no lifeline; resolution and target-kind stay total_refs/ref_kind_compatible's beat (never double-reported); walked only in files carrying the table (openspec/specs/linter-scenario_bindings/spec.md, Revision 23)",
     ),
 ];
 
@@ -353,6 +362,11 @@ pub fn referential_findings(specs: &[Spec]) -> Vec<Issue> {
     let mut report = empty_report(specs.len());
     for spec in specs {
         lint_referential_family(spec, &mut report);
+        // Revision 23: the binding rules ride this stage engine-side
+        // (attribution: linter-scenario_bindings.md owns them) so the
+        // orchestrator's referential gate covers them in dependency
+        // order without a ninth branch.
+        lint_scenario_bindings_family(spec, specs, &mut report);
     }
     lint_references(specs, &mut report);
     lint_ref_kinds(specs, &mut report);
@@ -413,12 +427,12 @@ pub fn schema_drift_findings(specs: &[Spec]) -> Vec<Issue> {
     let mut issues = Vec::new();
     let Some(doc) = specs
         .iter()
-        .find(|s| s.intent.id == "specodelic" && !s.reference_typing_body.trim().is_empty())
+        .find(|s| s.intent.id == "specodelic" && !s.bodies.reference_typing.trim().is_empty())
     else {
         return issues;
     };
     let file = doc.intent.id.clone();
-    let rows = match crate::acset::doc::parse_typing_table(&doc.reference_typing_body) {
+    let rows = match crate::acset::doc::parse_typing_table(&doc.bodies.reference_typing) {
         Ok(rows) => rows,
         Err(errors) => {
             for e in errors {
@@ -622,6 +636,11 @@ fn lint_one(spec: &Spec, corpus: &[Spec], report: &mut Report) {
     lint_ears_family(spec, report);
     lint_failure_shape_family(spec, report);
     lint_schema_shape_family(spec, corpus, report);
+    // Revision 23: the binding rules ride the referential stage
+    // engine-side (attribution: linter-scenario_bindings.md owns them;
+    // they are resolution-scoped and compose with total_refs, which
+    // this stage already orders first).
+    lint_scenario_bindings_family(spec, corpus, report);
 }
 
 #[cfg(test)]
@@ -785,6 +804,22 @@ mod tests {
             spec_at(
                 "---\nid: vi.fixture\nkind: intent\nstatement: \"THE vi SHALL hold\"\n---\n\n## Constraints\n\n| id | kind | expr | traces_to |\n|----|------|------|-----------|\n| holds | invariant | `x` | [[vi.fixture]] |\n| ghost | invariant | `**rust:** state != \"ghost_state\" && holds` | [[vi.fixture]] |\n\n## Model\n\n### States\n\n- s1\n\n### Transitions\n\n| id | from | to | guard |\n|----|------|----|-------|\n| t | s1 | s1 | [[vi.fixture.holds]] |\n\n## Properties\n\n| id | kind | derives_from | generator | predicate |\n|----|------|--------------|-----------|------------|\n| p_holds | unit | [[vi.fixture.holds]] | `g()` | `x` |\n| p_ghost | unit | [[vi.fixture.ghost]] | `g()` | `x` |\n",
                 "vi-fixture.md",
+            ),
+            // fires scenario_binding_targets_declared_scenario AND
+            // scenario_binding_refs_own_file (Revision 23, lksd): the
+            // binding row's id slug-matches NO heading of its file (the
+            // declared heading slugifies to `renders-folded-machines`;
+            // the row says `renders-folded`) and its verifies cell cites
+            // a row that resolves only in the OTHER file. The corpus
+            // carries the second file so the foreign target resolves —
+            // total_refs stays silent and the own-file rule owns it.
+            spec_at(
+                "---\nid: sb.fixture\nkind: intent\nstatement: \"THE sb SHALL bind\"\n---\n\n## Constraints\n\n| id | kind | expr | traces_to |\n|----|------|------|-----------|\n| folded_machines | invariant | `x` | [[sb.fixture]] |\n\n## Requirements\n\n### Requirement: Render\n\nThe system SHALL render.\n\n#### Scenario: renders folded machines\n\n- **WHEN** the artifact parses\n- **THEN** the view renders\n\n### Scenario bindings\n\n| id | given | on | asserts | verifies |\n|----|-------|----|---------|----------|\n| renders-folded |  |  |  | [[demo.sb2.foreign_row]] |\n",
+                "sb-fixture.md",
+            ),
+            spec_at(
+                "---\nid: demo.sb2\nkind: intent\nstatement: \"THE sb2 SHALL hold\"\n---\n\n## Constraints\n\n| id | kind | expr | traces_to |\n|----|------|------|-----------|\n| foreign_row | invariant | `x` | [[demo.sb2]] |\n\n## Model\n\n### States\n\n- s1\n\n### Transitions\n\n| id | from | to | guard |\n|----|------|----|-------|\n| t | s1 | s1 | [[demo.sb2.foreign_row]] |\n\n## Properties\n\n| id | kind | derives_from | generator | predicate |\n|----|------|--------------|-----------|------------|\n| p | unit | [[demo.sb2.foreign_row]] | `g()` | `x` |\n",
+                "sb2-fixture.md",
             ),
         ]
     }

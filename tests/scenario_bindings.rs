@@ -1,0 +1,454 @@
+//! Consumer tests for the scenario bindings layer (add-scenario-bindings,
+//! ticket specodelic-lksd, specodelic.md Revision 23).
+//!
+//! Pins, end to end over the public API: the `### Scenario bindings`
+//! table parses into binding rows whose `id` cell is the scenario slug
+//! (D1), `#### Scenario:` headings record their slugs under the ONE
+//! pinned canonicalization (D2 — espectacular's `slugify`, verbatim),
+//! the Schema-as-data grows the sixth object and the four morphisms
+//! (D6), the format doc and the code cannot drift
+//! (`schema_matches_typing_table`), the two new rules fire on their
+//! exact breaches and never on a table-less corpus (D5), and resolution
+//! + target-kind stay `total_refs`/`ref_kind_compatible`'s beat (D3's
+//! composition arm). Asserts that go through `serde_json::Value` for
+//! fields the IR grows in this change — the assertions fail at runtime
+//! today (the fields do not exist yet), which is the RED evidence, not
+//! a compile failure.
+
+#[path = "common/mod.rs"]
+mod common;
+
+use common::UnwrapPanic;
+use specodelic::acset::doc::{matches_typing_table, parse_typing_table};
+use specodelic::acset::schema::canonical;
+use specodelic::lint::lint_corpus;
+use specodelic::spec::{Spec, parse_str};
+
+/// A minimal four-layer spec plus the Revision 23 bindings table. The
+/// scenario heading's title slugifies to `renders-folded-machines`; the
+/// binding rows bind it (clean row) and carry a typo'd slug (dirty row).
+const WITH_BINDINGS: &str = r#"---
+id: demo.view
+kind: intent
+statement: "WHEN a view is rendered, THE demo SHALL render folded machines."
+---
+
+## Constraints
+
+| id | kind | expr | traces_to |
+|----|------|------|-----------|
+| artifact_ok | invariant | `the artifact parses` | [[demo.view]] |
+| folded_machines | invariant | `states fold to edges` | [[demo.view]] |
+| foreign_row | invariant | `a row another file will cite` | [[demo.view]] |
+
+## Model
+
+### States
+
+- `parsed`
+- `rendered`
+
+### Transitions
+
+| id | from | to | guard |
+|----|------|----|-------|
+| render | parsed | rendered |  |
+
+## Requirements
+
+### Requirement: View rendering
+
+The view SHALL render folded machines.
+
+#### Scenario: renders folded machines
+
+- **WHEN** the artifact parses
+- **THEN** the view renders
+
+### Scenario bindings
+
+| id | given | on | asserts | verifies |
+|----|-------|----|---------|----------|
+| renders-folded-machines | [[demo.view.parsed]] | [[demo.view.render]] | [[demo.view.rendered]] | [[demo.view.folded_machines]] |
+| renders-folded-machines-typo |  | [[demo.view.render]] |  | [[demo.view.artifact_ok]] |
+"#;
+
+/// The foreign-citation variant: `verifies` cites a row that only
+/// exists in ANOTHER file — the own-file rule's breach.
+fn foreign_binding_corpus() -> Vec<Spec> {
+    let own = r#"---
+id: demo.own
+kind: intent
+statement: "THE own capability SHALL hold."
+---
+
+## Constraints
+
+| id | kind | expr | traces_to |
+|----|------|------|-----------|
+| own_row | invariant | `own holds` | [[demo.own]] |
+
+## Requirements
+
+### Requirement: Own behavior
+
+The capability SHALL behave.
+
+#### Scenario: behaves
+
+- **WHEN** it runs
+- **THEN** it holds
+
+### Scenario bindings
+
+| id | given | on | asserts | verifies |
+|----|-------|----|---------|----------|
+| behaves |  |  |  | [[demo.other.foreign_row]] |
+"#;
+    let other = r#"---
+id: demo.other
+kind: intent
+statement: "THE other capability SHALL hold."
+---
+
+## Constraints
+
+| id | kind | expr | traces_to |
+|----|------|------|-----------|
+| foreign_row | invariant | `foreign holds` | [[demo.other]] |
+"#;
+    vec![parse_str(own).unwrap_p(), parse_str(other).unwrap_p()]
+}
+
+fn bindings_json(spec: &Spec) -> serde_json::Value {
+    serde_json::to_value(spec).unwrap_p()["scenario"]["bindings"].clone()
+}
+
+#[test]
+fn parses_binding_rows_with_slug_ids_and_cells() {
+    let spec = parse_str(WITH_BINDINGS).unwrap_p();
+    let rows = bindings_json(&spec);
+    assert_eq!(
+        rows.as_array().map(Vec::len),
+        Some(2),
+        "two binding rows parse: {rows}"
+    );
+    let first = &rows[0];
+    assert_eq!(first["id"], "renders-folded-machines");
+    assert_eq!(first["cells"]["given"], "[[demo.view.parsed]]");
+    assert_eq!(first["cells"]["on"], "[[demo.view.render]]");
+    assert_eq!(first["cells"]["asserts"], "[[demo.view.rendered]]");
+    assert_eq!(first["cells"]["verifies"], "[[demo.view.folded_machines]]");
+}
+
+#[test]
+fn binding_links_carry_the_scenario_bindings_field() {
+    let spec = parse_str(WITH_BINDINGS).unwrap_p();
+    let fields: Vec<&str> = spec
+        .links
+        .iter()
+        .filter(|l| l.source == "renders-folded-machines")
+        .map(|l| l.field.as_str())
+        .collect();
+    assert!(
+        fields.iter().all(|f| *f == "scenario_bindings"),
+        "binding links ride the scenario_bindings field: {fields:?}"
+    );
+    assert_eq!(fields.len(), 4, "the clean row carries four links");
+}
+
+#[test]
+fn scenario_headings_record_their_slugs() {
+    let spec = parse_str(WITH_BINDINGS).unwrap_p();
+    let slugs = &serde_json::to_value(&spec).unwrap_p()["scenario"]["slugs"];
+    assert_eq!(
+        slugs,
+        &serde_json::json!(["renders-folded-machines"]),
+        "the one heading's slug, under the pinned canonicalization"
+    );
+}
+
+#[test]
+fn slug_canonicalization_is_the_pinned_algorithm() {
+    // The algorithm the format pins (specodelic.md Revision 23):
+    // lowercase alphanumerics; every non-alphanumeric run → one `-`;
+    // edge hyphens trimmed. Byte-for-byte espectacular's `slugify`.
+    let spec = parse_str(
+        "---\nid: demo.slug\nkind: intent\nstatement: \"THE demo SHALL slug.\"\n---\n\n#### Scenario: Renders  Folded---machines (v2)!\n",
+    )
+    .unwrap_p();
+    let slugs = &serde_json::to_value(&spec).unwrap_p()["scenario"]["slugs"];
+    assert_eq!(
+        slugs,
+        &serde_json::json!(["renders-folded-machines-v2"]),
+        "runs collapse to one hyphen; punctuation drops; no edge hyphen"
+    );
+}
+
+#[test]
+fn table_less_file_has_no_binding_surface() {
+    let spec =
+        parse_str("---\nid: demo.plain\nkind: intent\nstatement: \"THE plain SHALL hold.\"\n---\n")
+            .unwrap_p();
+    let value = serde_json::to_value(&spec).unwrap_p();
+    assert_eq!(value["scenario"]["bindings"], serde_json::json!([]));
+    assert_eq!(value["scenario"]["slugs"], serde_json::json!([]));
+}
+
+#[test]
+fn canonical_schema_carries_the_sixth_object_and_four_morphisms() {
+    let schema = canonical();
+    assert!(
+        schema
+            .objects
+            .contains(&specodelic::acset::schema::ObjectId::new(
+                "scenario_binding"
+            )),
+        "the closed object set grows to six under Revision 23"
+    );
+    for (column, target) in [
+        ("given", "State"),
+        ("on", "Transition"),
+        ("asserts", "State"),
+        ("verifies", "Constraint"),
+    ] {
+        assert!(
+            schema.morphisms.iter().any(|m| m.column == column
+                && m.source.0 == "scenario_binding"
+                && m.target.0 == target),
+            "typing row `{column}`: scenario_binding → {target} must exist"
+        );
+    }
+}
+
+#[test]
+fn format_doc_and_schema_stay_in_lockstep() {
+    // The RED proof that the doc leads the code: Revision 23's four
+    // typing rows are already in the format corpus; canonical() does
+    // not know them yet.
+    let doc = parse_str(&std::fs::read_to_string("openspec/specs/specodelic/spec.md").unwrap_p())
+        .unwrap_p();
+    let rows = parse_typing_table(&doc.bodies.reference_typing).unwrap_p();
+    match matches_typing_table(&canonical(), &rows) {
+        Ok(()) => {}
+        Err(errors) => panic!("doc and code drifted: {errors:?}"),
+    }
+}
+
+#[test]
+fn slug_rule_fires_on_a_heading_less_binding() {
+    let spec = parse_str(WITH_BINDINGS).unwrap_p();
+    let issues = lint_corpus(std::slice::from_ref(&spec)).issues;
+    let hits: Vec<&str> = issues
+        .iter()
+        .filter(|i| i.rule_id == "linter.scenario_binding_targets_declared_scenario")
+        .map(|i| i.message.as_str())
+        .collect();
+    assert_eq!(
+        hits.len(),
+        1,
+        "exactly the typo'd slug fires: {hits:?} — one file, one heading, one clean row"
+    );
+    assert!(
+        hits[0].contains("renders-folded-machines-typo"),
+        "the finding names the offending binding row"
+    );
+}
+
+#[test]
+fn slug_rule_fires_once_on_an_ambiguous_slug() {
+    let spec = parse_str(
+        r#"---
+id: demo.amb
+kind: intent
+statement: "THE amb SHALL bind."
+---
+
+## Requirements
+
+### Requirement: First
+
+The system SHALL do first things.
+
+#### Scenario: renders folded machines
+
+- **WHEN** a
+- **THEN** b
+
+### Requirement: Second
+
+The system SHALL do second things.
+
+#### Scenario: renders folded machines
+
+- **WHEN** c
+- **THEN** d
+
+### Scenario bindings
+
+| id | given | on | asserts | verifies |
+|----|-------|----|---------|----------|
+| renders-folded-machines |  |  |  |  |
+"#,
+    )
+    .unwrap_p();
+    let issues = lint_corpus(std::slice::from_ref(&spec)).issues;
+    let hits = issues
+        .iter()
+        .filter(|i| i.rule_id == "linter.scenario_binding_targets_declared_scenario")
+        .count();
+    assert_eq!(
+        hits, 1,
+        "two headings sharing one slug fire ONE finding naming both — never a silent double-bind"
+    );
+}
+
+#[test]
+fn own_file_rule_fires_on_a_foreign_frame() {
+    let specs = foreign_binding_corpus();
+    let issues = lint_corpus(&specs).issues;
+    let own_file: Vec<&str> = issues
+        .iter()
+        .filter(|i| i.rule_id == "linter.scenario_binding_refs_own_file")
+        .map(|i| i.message.as_str())
+        .collect();
+    assert_eq!(
+        own_file.len(),
+        1,
+        "exactly the foreign citation fires: {own_file:?}"
+    );
+    assert!(
+        own_file[0].contains("demo.other.foreign_row"),
+        "the finding names the foreign target"
+    );
+}
+
+#[test]
+fn dangling_and_wrong_kind_stay_the_generic_rules_beat() {
+    // D3's composition arm: a binding cell citing an ABSENT row is
+    // total_refs' finding and never the own-file rule's (nothing
+    // resolved anywhere); a wrong-KIND own row is ref_kind_compatible's.
+    let spec = parse_str(
+        r#"---
+id: demo.comp
+kind: intent
+statement: "THE comp SHALL compose."
+---
+
+## Constraints
+
+| id | kind | expr | traces_to |
+|----|------|------|-----------|
+| effect_row | effect | `an output` | [[demo.comp]] |
+
+## Model
+
+### States
+
+- `s1`
+
+### Transitions
+
+| id | from | to | guard |
+|----|------|----|-------|
+| t1 | s1 | s1 |  |
+
+## Requirements
+
+### Requirement: Compose
+
+The system SHALL compose.
+
+#### Scenario: composes
+
+- **WHEN** x
+- **THEN** y
+
+### Scenario bindings
+
+| id | given | on | asserts | verifies |
+|----|-------|----|---------|----------|
+| composes | [[demo.comp.absent_row]] | [[demo.comp.s1]] |  | [[demo.comp.effect_row]] |
+"#,
+    )
+    .unwrap_p();
+    let issues = lint_corpus(std::slice::from_ref(&spec)).issues;
+    let rule = |name: &str| issues.iter().filter(|i| i.rule_id == name).count();
+    assert_eq!(
+        rule("linter.total_refs"),
+        1,
+        "the absent row is total_refs' beat"
+    );
+    assert_eq!(
+        rule("scenario_binding_refs_own_file"),
+        0,
+        "a target that resolves NOWHERE is never an own-file breach"
+    );
+    assert_eq!(
+        rule("linter.ref_kind_compatible"),
+        1,
+        "verifies citing an effect Constraint is the typing table's beat"
+    );
+    assert_eq!(
+        rule("scenario_binding_refs_own_file"),
+        0,
+        "typing never double-reports as a file-scope breach"
+    );
+}
+
+#[test]
+fn row_shape_rule_fires_on_an_undeclared_column() {
+    let spec = parse_str(
+        r#"---
+id: demo.shape
+kind: intent
+statement: "THE shape SHALL hold."
+---
+
+## Requirements
+
+### Requirement: Shaped
+
+The system SHALL be shaped.
+
+#### Scenario: shaped
+
+- **WHEN** x
+- **THEN** y
+
+### Scenario bindings
+
+| id | given | on | asserts | verifies | status |
+|----|-------|----|---------|----------|--------|
+| shaped |  |  |  |  | draft |
+"#,
+    )
+    .unwrap_p();
+    let issues = lint_corpus(std::slice::from_ref(&spec)).issues;
+    assert!(
+        issues
+            .iter()
+            .any(|i| i.rule_id == "linter.row_shape_closed" && i.message.contains("status")),
+        "an undeclared binding column fires row_shape_closed: {issues:?}"
+    );
+}
+
+#[test]
+fn table_less_corpus_produces_zero_binding_findings() {
+    // D5: lazy walking is inherent — the corpus's table-less files stay
+    // silent. Regression guard: also passes today (vacuously), and must
+    // keep passing after GREEN.
+    let specs = vec![
+        parse_str("---\nid: demo.plain1\nkind: intent\nstatement: \"THE p1 SHALL hold.\"\n---\n")
+            .unwrap_p(),
+        parse_str("---\nid: demo.plain2\nkind: intent\nstatement: \"THE p2 SHALL hold.\"\n---\n")
+            .unwrap_p(),
+    ];
+    let issues = lint_corpus(&specs).issues;
+    assert!(
+        !issues
+            .iter()
+            .any(|i| i.rule_id.starts_with("linter.scenario_binding")),
+        "table-less files produce zero binding findings: {issues:?}"
+    );
+}

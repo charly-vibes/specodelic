@@ -738,6 +738,42 @@ fn undeclared_target() -> String {
     )
 }
 
+/// The fixture whose Scenario bindings table carries an UNDECLARED
+/// column (`kind`) — the row-shape failure on a scenario_binding row
+/// (kinds.md scenario_binding_row_shape, Revision 23).
+fn scenario_binding_row_with_extra_field_kind() -> String {
+    let mut spec = spec_text(
+        "fx",
+        "THE fx SHALL bind",
+        &["| c1 | invariant | `the fixture holds` | [[fx]] |"],
+        &["- s1"],
+        &[("t1", "s1", "s1", "[[fx.c1]]")],
+        &[("p1", "unit", "[[fx.c1]]", "`fx()`", "`the fixture holds`")],
+        "",
+    );
+    let table = "\n## Requirements\n\n### Requirement: Binds\n\nThe system SHALL bind.\n\n#### Scenario: binds\n\n- **WHEN** x\n- **THEN** y\n\n### Scenario bindings\n\n| id | given | on | asserts | verifies | kind |\n|----|-------|----|---------|----------|------|\n| binds |  | [[fx.t1]] |  | [[fx.c1]] | draft |\n";
+    spec.push_str(table);
+    spec
+}
+
+/// The fixture whose Scenario bindings row cites own-file rows in
+/// declared reference cells — the well-formed binding (Revision 23),
+/// lints clean.
+fn scenario_binding_row_with_given_and_verifies() -> String {
+    let mut spec = spec_text(
+        "fx",
+        "THE fx SHALL bind",
+        &["| c1 | invariant | `the fixture holds` | [[fx]] |"],
+        &["- s1", "- s2"],
+        &[("t1", "s1", "s2", "[[fx.c1]]")],
+        &[("p1", "unit", "[[fx.c1]]", "`fx()`", "`the fixture holds`")],
+        "",
+    );
+    let table = "\n## Requirements\n\n### Requirement: Binds\n\nThe system SHALL bind.\n\n#### Scenario: binds\n\n- **WHEN** x\n- **THEN** y\n\n### Scenario bindings\n\n| id | given | on | asserts | verifies |\n|----|-------|----|---------|----------|\n| binds | [[fx.s1]] | [[fx.t1]] | [[fx.s2]] | [[fx.c1]] |\n";
+    spec.push_str(table);
+    spec
+}
+
 /// The fixture whose frontmatter is MISSING the `statement` field —
 /// a text the real parser rejects.
 fn missing_statement() -> String {
@@ -1080,6 +1116,14 @@ const REGISTRY: &[Entry] = &[
     ("compiled_proptest_block_that_fails", failing_block),
     ("two_specs_identical_except_rationale_prose", with_rationale),
     ("property_row_with_kind_audit", made_up_property_kind),
+    (
+        "scenario_binding_row_with_extra_field",
+        scenario_binding_row_with_extra_field_kind,
+    ),
+    (
+        "scenario_binding_row_with_given_and_verifies",
+        scenario_binding_row_with_given_and_verifies,
+    ),
     ("row_belonging_to_a_sixth_section", sixth_section),
     (
         "constraint_row_with_extra_field",

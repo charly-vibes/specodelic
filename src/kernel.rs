@@ -168,8 +168,16 @@ pub const CLOSED_ATOMIC_SET: &str =
 const REFERENCE_ATOMICS: &[&str] = &["resolves", "unique", "acyclic", "reachable"];
 
 /// The objects of the canonical schema, spelled — the bounding objects a
-/// quantifier may name (Schema-as-data; the closed five).
-const OBJECTS: &[&str] = &["Constraint", "Intent", "Property", "State", "Transition"];
+/// quantifier may name (Schema-as-data; the closed six — Revision 23
+/// added `scenario_binding`).
+const OBJECTS: &[&str] = &[
+    "Constraint",
+    "Intent",
+    "Property",
+    "State",
+    "Transition",
+    "scenario_binding",
+];
 
 // ---------------------------------------------------------------------------
 // Parsing — row-typed against the canonical schema (Schema-as-data)
@@ -734,6 +742,7 @@ impl KernelEnv {
                 crate::graph::NodeKind::Property(_) => "Property",
                 crate::graph::NodeKind::State => "State",
                 crate::graph::NodeKind::Transition => "Transition",
+                crate::graph::NodeKind::ScenarioBinding => "scenario_binding",
             };
             members
                 .entry(object.to_string())

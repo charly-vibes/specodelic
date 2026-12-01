@@ -120,6 +120,8 @@ pub(crate) enum NodeKind {
     Property(String),
     State,
     Transition,
+    /// A Revision 23 scenario_binding row — no kind column of its own.
+    ScenarioBinding,
 }
 
 impl NodeKind {
@@ -133,6 +135,7 @@ impl NodeKind {
             NodeKind::Property(k) => format!("a Property (kind `{k}`)"),
             NodeKind::State => "a State".into(),
             NodeKind::Transition => "a Transition".into(),
+            NodeKind::ScenarioBinding => "a scenario_binding".into(),
         }
     }
 
@@ -145,6 +148,7 @@ impl NodeKind {
             NodeKind::Property(_) => "Property",
             NodeKind::State => "State",
             NodeKind::Transition => "Transition",
+            NodeKind::ScenarioBinding => "scenario_binding",
         }
     }
 
@@ -153,7 +157,10 @@ impl NodeKind {
     pub(crate) fn kind_cell(&self) -> &str {
         match self {
             NodeKind::Constraint(k) | NodeKind::Property(k) => k,
-            NodeKind::Intent | NodeKind::State | NodeKind::Transition => "",
+            NodeKind::Intent
+            | NodeKind::State
+            | NodeKind::Transition
+            | NodeKind::ScenarioBinding => "",
         }
     }
 }
@@ -180,6 +187,10 @@ pub(crate) fn kind_index(specs: &[Spec]) -> BTreeMap<String, NodeKind> {
         for t in &spec.transitions {
             idx.entry(format!("{file}.{}", t.id))
                 .or_insert(NodeKind::Transition);
+        }
+        for r in &spec.scenario.bindings {
+            idx.entry(format!("{file}.{}", r.id))
+                .or_insert(NodeKind::ScenarioBinding);
         }
     }
     idx
@@ -340,7 +351,11 @@ pub(crate) fn resolve_link(
                 format!("{}.{}", link.field, link.column)
             };
             let source_kind = match (link.field.as_str(), link.source.as_str()) {
-                ("constraints", _) | ("properties", _) | ("transitions", _) | ("states", _) => {
+                ("constraints", _)
+                | ("properties", _)
+                | ("transitions", _)
+                | ("states", _)
+                | ("scenario_bindings", _) => {
                     let own = format!("{file_id}.{}", link.source);
                     kinds.get(&own)
                 }
@@ -2247,6 +2262,10 @@ mod tests {
                 "emits",
                 "satisfies",
                 "observes",
+                "given",
+                "on",
+                "asserts",
+                "verifies",
             ]),
             "the derived set is the graph's typed-reference surface"
         );

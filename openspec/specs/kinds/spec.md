@@ -1,7 +1,7 @@
 ---
 id: kinds
 kind: intent
-statement: "THE kinds spec SHALL define the field set, sub-kind values, and shape-validity rule for each of the five schema objects (Intent, Constraint, State, Transition, Property) that every specodelic file instantiates."
+statement: "THE kinds spec SHALL define the field set, sub-kind values, and shape-validity rule for each of the six schema objects (Intent, Constraint, State, Transition, Property, scenario_binding) that every specodelic file instantiates."
 ---
 
 # Kinds
@@ -38,6 +38,7 @@ checkable fact instead of an unstated assumption.
 | state_row_shape         | invariant | `a State row is one bullet under Model/States; its fields are exactly {id, emits?} and it has no kind column of its own — states are named variants, never a typed column; `emits` is optional and, when present, must resolve to a Constraint with kind == "effect" (see `specodelic.md`'s Reference Typing table) — a state with no `emits` is a bare automaton state, not a Moore state, and both are well-formed` | [[kinds]] |          |
 | transition_row_shape    | invariant | `a Transition row is one row of the Model/Transitions table; its fields are exactly {id, from, to, guard}, with no kind column of its own`              | [[kinds]] |          |
 | property_row_shape      | invariant | `a Property row is one row of the Properties table; its fields are exactly {id, kind, derives_from, generator, predicate}, with kind ∈ {unit, law}, extended per-file by the active packs' declared kinds (openspec/specs/packs/spec.md fiber kinds — never narrower, see linter-schema_shape Notes)`     | [[kinds]] |          |
+| scenario_binding_row_shape | invariant | `a scenario_binding row is one row of the file's `### Scenario bindings` table (Revision 23); its base field is exactly {id}, where the id cell IS the scenario slug — the slug of exactly one `#### Scenario:` heading of the same file under the one pinned canonicalization (specodelic.md Revision 23) — optionally followed by the four typed reference columns the Reference Typing table declares for it (given, on, asserts, verifies), each citing own-file rows only; a binding row carries no kind column of its own` | [[kinds]] |          |
 | kind_field_extensible   | invariant | `a Constraint or Property row's own kind value-set is one instance of [[specodelic.append_only_variants]] — it grows only under a new Revision heading in this file, never silently` | [[kinds]] |          |
 | kind_assignment_failure | effect | `kinds.kind_assignment_failure(detail)` | [[kinds]] | [[errors.envelope_error_kind]] ∧ [[errors.exit_code_mapping]] ∧ [[errors.remediation_hint_present]] |
 | shape_check_failure | effect | `kinds.shape_check_failure(detail)` | [[kinds]] | [[errors.envelope_error_kind]] ∧ [[errors.exit_code_mapping]] ∧ [[errors.remediation_hint_present]] |
@@ -59,8 +60,8 @@ checkable fact instead of an unstated assumption.
 | begin        | unclassified   | kind_assigned  | `row belongs to exactly one of the five sections (frontmatter / Constraints table / Model States / Model Transitions / Properties table)`                                                                                                                                    |
 | assign_ok    | kind_assigned  | shape_checked  | [[kinds.kind_enum_closed]]                                                                                                                                                                                                                                                    |
 | assign_fail | kind_assigned | kind_failed | `¬([[kinds.kind_enum_closed]])` |
-| accept       | shape_checked  | passed         | `(row.kind==Intent ∧ [[kinds.intent_row_shape]]) ∨ (row.kind==Constraint ∧ [[kinds.constraint_row_shape]]) ∨ (row.kind==State ∧ [[kinds.state_row_shape]]) ∨ (row.kind==Transition ∧ [[kinds.transition_row_shape]]) ∨ (row.kind==Property ∧ [[kinds.property_row_shape]])` |
-| reject | shape_checked | shape_failed | `¬((row.kind==Intent ∧ [[kinds.intent_row_shape]]) ∨ (row.kind==Constraint ∧ [[kinds.constraint_row_shape]]) ∨ (row.kind==State ∧ [[kinds.state_row_shape]]) ∨ (row.kind==Transition ∧ [[kinds.transition_row_shape]]) ∨ (row.kind==Property ∧ [[kinds.property_row_shape]]))` |
+| accept       | shape_checked  | passed         | `(row.kind==Intent ∧ [[kinds.intent_row_shape]]) ∨ (row.kind==Constraint ∧ [[kinds.constraint_row_shape]]) ∨ (row.kind==State ∧ [[kinds.state_row_shape]]) ∨ (row.kind==Transition ∧ [[kinds.transition_row_shape]]) ∨ (row.kind==Property ∧ [[kinds.property_row_shape]]) ∨ (row.is_scenario_binding ∧ [[kinds.scenario_binding_row_shape]])` |
+| reject | shape_checked | shape_failed | `¬((row.kind==Intent ∧ [[kinds.intent_row_shape]]) ∨ (row.kind==Constraint ∧ [[kinds.constraint_row_shape]]) ∨ (row.kind==State ∧ [[kinds.state_row_shape]]) ∨ (row.kind==Transition ∧ [[kinds.transition_row_shape]]) ∨ (row.kind==Property ∧ [[kinds.property_row_shape]]) ∨ (row.is_scenario_binding ∧ [[kinds.scenario_binding_row_shape]]))` |
 
 
 ## Properties
@@ -80,6 +81,8 @@ checkable fact instead of an unstated assumption.
 | state_row_without_emits_still_passes     | unit | [[kinds.state_row_shape]]              | `state_row_without_emits()` | `**rust:** { let spec = specodelic::spec::parse_str(&v0).expect("the materialized fixture parses"); specodelic::fixtures::specs::lint_clean(&spec) }` — `check(row) == passed` — `emits` is optional, not a second required field |
 | state_row_emits_wrong_kind_rejected      | unit | [[kinds.state_row_shape]]              | `state_row_with_invariant_emits()` | `**rust:** { let spec = specodelic::spec::parse_str(&v0).expect("the materialized fixture parses"); specodelic::fixtures::specs::rule_fired(&spec, "linter.ref_kind_compatible") }` — `check(row) == failed` |
 | constraint_row_extension_point_accepted  | unit | [[kinds.constraint_row_shape]]         | `constraint_row_with_kind_extension_point()` | `**rust:** { let spec = specodelic::spec::parse_str(&v0).expect("the materialized fixture parses"); specodelic::fixtures::specs::lint_clean(&spec) }` — `check(row) == passed` |
+| scenario_binding_extra_field_rejected    | unit | [[kinds.scenario_binding_row_shape]]   | `scenario_binding_row_with_extra_field(extra_field: "kind")` | `**rust:** { let spec = specodelic::spec::parse_str(&v0).expect("the materialized fixture parses"); specodelic::fixtures::specs::rule_fired(&spec, "linter.row_shape_closed") }` — `check(row) == failed` |
+| scenario_binding_typed_cells_accepted    | unit | [[kinds.scenario_binding_row_shape]]   | `scenario_binding_row_with_given_and_verifies()` | `**rust:** { let spec = specodelic::spec::parse_str(&v0).expect("the materialized fixture parses"); specodelic::fixtures::specs::lint_clean(&spec) }` — `check(row) == passed` — the four reference cells are optional in any subset |
 | well_formed_row_passes                   | unit | [[kinds.kind_enum_closed]]             | `arbitrary_well_formed_row_of_one_kind()` | `**rust:** { let spec = specodelic::spec::parse_str(&v0).expect("the materialized fixture parses"); specodelic::fixtures::specs::lint_clean(&spec) }` — `check(row) == passed` |
 | kind_shape_naturality                    | law  | [[kinds.kind_enum_closed]]             | `arbitrary_row_of_one_kind(), kinds_rename_id()` | **identity:** `assigned_kind(rename(row,a,a)) == assigned_kind(row)`  **associativity:** `assigned_kind(rename(rename(row,a,b),b,c)) == assigned_kind(rename(row,a,c))` — renaming a row's id never changes which of the five kinds it belongs to  **identity::** `**rust:** { let spec = specodelic::spec::parse_str(&v0).expect("the materialized fixture parses"); let files = vec![(std::path::PathBuf::from("fx.md"), v0.as_str().to_string())]; let outcome = specodelic::rename::run(&files, &v1, &v1).expect("the identity rename succeeds"); let kind = spec.properties.first().expect("the fixture carries a Property row").kind.clone().unwrap_or_default(); outcome.writes.is_empty() && kind == "unit" }` **associativity::** `**rust:** { let files = vec![(std::path::PathBuf::from("fx.md"), v0.as_str().to_string())]; let first = specodelic::rename::run(&files, &v1, "fx.p_mid").expect("the first rename succeeds"); let mid_files = vec![(std::path::PathBuf::from("fx.md"), first.writes[0].1.clone())]; let second = specodelic::rename::run(&mid_files, "fx.p_mid", "fx.p_final").expect("the second rename succeeds"); let chained = specodelic::spec::parse_str(&second.writes[0].1).expect("the renamed fixture parses"); let direct = specodelic::rename::run(&files, &v1, "fx.p_final").expect("the direct rename succeeds"); let direct_spec = specodelic::spec::parse_str(&direct.writes[0].1).expect("the renamed fixture parses"); let kind_of = |s: &specodelic::spec::Spec| s.properties.iter().find(|r| r.id == "p_final").and_then(|r| r.kind.clone()).unwrap_or_default(); kind_of(&chained) == kind_of(&direct_spec) && kind_of(&chained) == "unit" }` |
 | kind_assignment_failure_label_asserted | unit | [[kinds.kind_assignment_failure]] | `kind_assignment_failure_raised()` | `**rust:** { let spec = specodelic::spec::parse_str(&v0).expect("the materialized fixture parses"); let fired = specodelic::fixtures::specs::rule_fired(&spec, "linter.property_kind_closed"); let sites = specodelic::fixtures::specs::label_sites("kinds", "kinds.kind_assignment_failure").expect("the corpus text is readable"); fired && sites.constraint_row && sites.property_row && sites.note }` — `error_label == "kinds.kind_assignment_failure"` — renaming the label touches the error Constraint, this property, and its note together (EDGE-002) |
@@ -304,6 +307,32 @@ narrow nothing, folded under one Revision heading:
   (`extra_frontmatter_key_lints_clean`, tests/cli.rs) asserts the
   tool-level reading: a spec carrying the key lints clean, and the
   parser captures it as an extra field rather than dropping it.
+
+## Revision 8
+
+**The sixth object: `scenario_binding`** (`add-scenario-bindings`,
+ticket specodelic-lksd, specodelic.md Revision 23). The statement's
+object set grows five → six (Intent, Constraint, State, Transition,
+Property, scenario_binding — the append-only growth
+`append_only_variants` governs). New in this revision:
+
+- **`scenario_binding_row_shape`** — base field exactly `{id}` (the id
+  cell IS the scenario slug, pinned to the one slugify algorithm in
+  specodelic.md Revision 23), plus the four Reference Typing columns
+  `given`/`on`/`asserts`/`verifies` (own-file, State/Transition/State/
+  Constraint). No kind column of its own — like State and Transition,
+  the row is a structural fact, not a classified claim.
+- **The shape guards grow a disjunct** (`accept`/`reject`): a binding
+  row is shape-checked by its own constraint, exactly like the other
+  five — one disjunct applies per row, keeping the model
+  deterministic (Revision 7's tautology lesson).
+- **Deriving properties** — `scenario_binding_extra_field_rejected`
+  (the undeclared-column case `row_shape_closed` fires on) and
+  `scenario_binding_typed_cells_accepted` (the reference cells are
+  optional in any subset). The prose of `kind_shape_naturality` still
+  says "five kinds" — its identity/associativity claims are unchanged
+  by a sixth member, and renaming discipline treats a binding id like
+  any other id.
 
 ## Requirements
 

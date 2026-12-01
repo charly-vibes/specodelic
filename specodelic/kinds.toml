@@ -37,6 +37,12 @@ expr = "`a Property row is one row of the Properties table; its fields are exact
 traces_to = "[[kinds]]"
 
 [[constraints]]
+id = "scenario_binding_row_shape"
+kind = "invariant"
+expr = "`a scenario_binding row is one row of the file's `### Scenario bindings` table (Revision 23); its base field is exactly {id}, where the id cell IS the scenario slug — the slug of exactly one `#### Scenario:` heading of the same file under the one pinned canonicalization (specodelic.md Revision 23) — optionally followed by the four typed reference columns the Reference Typing table declares for it (given, on, asserts, verifies), each citing own-file rows only; a binding row carries no kind column of its own`"
+traces_to = "[[kinds]]"
+
+[[constraints]]
 id = "kind_field_extensible"
 kind = "invariant"
 expr = "`a Constraint or Property row's own kind value-set is one instance of [[specodelic.append_only_variants]] — it grows only under a new Revision heading in this file, never silently`"

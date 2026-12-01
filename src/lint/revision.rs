@@ -82,10 +82,10 @@ pub fn governed_id_sets(spec: &Spec) -> BTreeMap<String, BTreeSet<String>> {
 /// has one; `None` for every other file (an absent table is an empty
 /// set, not an unreadable one).
 pub fn reference_typing_fields(spec: &Spec) -> Result<Option<BTreeSet<String>>, String> {
-    if spec.reference_typing_body.trim().is_empty() {
+    if spec.bodies.reference_typing.trim().is_empty() {
         return Ok(None);
     }
-    let rows = crate::acset::doc::parse_typing_table(&spec.reference_typing_body)
+    let rows = crate::acset::doc::parse_typing_table(&spec.bodies.reference_typing)
         .map_err(|errors| format!("the Reference Typing table does not parse: {errors:?}"))?;
     Ok(Some(rows.into_iter().map(|r| r.column).collect()))
 }

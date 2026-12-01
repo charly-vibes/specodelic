@@ -640,7 +640,7 @@ fn is_ident_char(c: char) -> bool {
 /// opaque prose (the linter's discipline — never parsed). Malformed defs
 /// (bad name shape, missing fence or body, duplicate name) fail labeled.
 fn fragment_defs(spec: &Spec) -> Result<Vec<FragmentDef>, CompileError> {
-    let text = &spec.fragments_body;
+    let text = &spec.bodies.fragments;
     if text.trim().is_empty() {
         return Ok(Vec::new());
     }

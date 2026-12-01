@@ -29,3 +29,9 @@ id = "advisory_finding_emitted"
 kind = "effect"
 expr = "`output == {node_id, dependent_count, unrelated_namespace_count, suggested_split: bool}`"
 traces_to = "[[refactor]]"
+
+[[constraints]]
+id = "finding_surfaced_as_advisory"
+kind = "advisory"
+expr = "`the emitted finding surfaces in the advisor's report — naming node_id, dependent_count, unrelated_namespace_count, and suggested_split — as a suggestion on the advisory surface, and never blocks or delays a transition in [[specodelic]]'s or [[orchestrate]]'s lifecycle`"
+traces_to = "[[refactor]]"

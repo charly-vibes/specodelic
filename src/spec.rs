@@ -94,6 +94,38 @@ pub struct Intent {
     pub id_span: Option<Span>,
 }
 
+/// The scenario layer (Revision 23): the structural `#### Scenario:`
+/// heading facts plus the optional `### Scenario bindings` rows, one
+/// struct so the layer reads as one unit off [`Spec`].
+#[derive(Debug, Clone, Serialize)]
+pub struct ScenarioLayer {
+    /// Every `#### Scenario:` heading's slug, in document order — the
+    /// structural heading fact the slug rule joins on. Headings are
+    /// structure, never prose; the slug algorithm is the ONE pinned in
+    /// specodelic.md Revision 23 ([`slugify`]).
+    pub slugs: Vec<String>,
+    /// The `### Scenario bindings` rows (Revision 23): one row per
+    /// bound scenario, the `id` cell IS the scenario slug, the
+    /// remaining cells are the four typed reference columns
+    /// (given/on/asserts/verifies).
+    pub bindings: Vec<Row>,
+}
+
+/// Verbatim captured section bodies: the `### Reference Typing`
+/// section (add-acset-core task 2.4 — the `schema_matches_typing_table`
+/// lint gate compares it against [`crate::acset::schema::canonical`], so
+/// the format doc and the code cannot drift; empty when the file has no
+/// such section — only the format doc itself carries one) and the
+/// `## Fragments` section (add-shared-fragment-helpers, specodelic-ez9a.1
+/// — the optional per-file shared-helper section: `def <name>:` lines
+/// plus fenced rust bodies; the linter never parses it, compile's
+/// extraction is the only consumer; empty when absent).
+#[derive(Debug, Clone, Serialize)]
+pub struct SectionBodies {
+    pub reference_typing: String,
+    pub fragments: String,
+}
+
 /// A parsed spec file.
 #[derive(Debug, Clone, Serialize)]
 pub struct Spec {
@@ -108,19 +140,16 @@ pub struct Spec {
     pub transitions: Vec<Transition>,
     /// `## Properties` rows.
     pub properties: Vec<Row>,
-    /// Body of `### Reference Typing` captured verbatim (add-acset-core
-    /// task 2.4) — the `schema_matches_typing_table` lint gate compares
-    /// this section against [`crate::acset::schema::canonical`], so the
-    /// format doc and the code cannot drift. Empty when the file has no
-    /// such section (only the format doc itself carries one).
-    pub reference_typing_body: String,
-    /// Body of `## Fragments` captured verbatim (add-shared-fragment-
-    /// helpers, specodelic-ez9a.1): the optional per-file shared-helper
-    /// section — `def <name>:` lines plus fenced rust bodies. The linter
-    /// never parses it (opaque prose: no frontmatter, tables, or typed
-    /// references); compile's extraction is the only consumer. Empty
-    /// when the file carries no such section.
-    pub fragments_body: String,
+    /// The scenario layer (Revision 23): the file's `#### Scenario:`
+    /// slugs in document order plus the optional `### Scenario bindings`
+    /// rows — one row per bound scenario, the `id` cell IS the scenario
+    /// slug, the remaining cells are the four typed reference columns
+    /// (given/on/asserts/verifies). Both empty when the file carries
+    /// neither — a table-less file has opted out (lazy adoption).
+    pub scenario: ScenarioLayer,
+    /// The verbatim captured section bodies (add-acset-core task 2.4,
+    /// add-shared-fragment-helpers specodelic-ez9a.1).
+    pub bodies: SectionBodies,
     /// The revision numbers of the file's `## Revision N` headings, in
     /// document order — the revision-pair seam's record of which
     /// revisions a file has been amended under (openspec/specs/specodelic/spec.md
@@ -252,8 +281,14 @@ pub fn parse_str(text: &str) -> Result<Spec, ParseError> {
         states: vec![],
         transitions: vec![],
         properties: vec![],
-        reference_typing_body: String::new(),
-        fragments_body: String::new(),
+        scenario: ScenarioLayer {
+            slugs: vec![],
+            bindings: vec![],
+        },
+        bodies: SectionBodies {
+            reference_typing: String::new(),
+            fragments: String::new(),
+        },
         revision_headings: vec![],
         links: vec![],
     };
@@ -278,20 +313,28 @@ pub fn parse_str(text: &str) -> Result<Spec, ParseError> {
             headers = vec![];
             continue;
         }
+        if let Some(title) = t.strip_prefix("#### Scenario: ") {
+            // `#### Scenario:` headings are structural (headings, never
+            // prose): the slug is the pinned join key between binding
+            // rows and the scenario corpus (Revision 23).
+            spec.scenario.slugs.push(slugify(title.trim()));
+            headers = vec![];
+            continue;
+        }
 
         // Reference Typing capture: headings above already `continue`d, so
         // every line reaching here is section body — kept verbatim
         // (rstripped, one line per newline).
         if ctx.in_reference_typing {
-            spec.reference_typing_body.push_str(line.trim_end());
-            spec.reference_typing_body.push('\n');
+            spec.bodies.reference_typing.push_str(line.trim_end());
+            spec.bodies.reference_typing.push('\n');
         }
         // Fragments capture: same verbatim discipline — the section is
         // opaque prose to every consumer except compile's helper
         // extraction (add-shared-fragment-helpers).
         if ctx.in_fragments {
-            spec.fragments_body.push_str(line.trim_end());
-            spec.fragments_body.push('\n');
+            spec.bodies.fragments.push_str(line.trim_end());
+            spec.bodies.fragments.push('\n');
         }
 
         match ctx.current_table {
@@ -301,7 +344,10 @@ pub fn parse_str(text: &str) -> Result<Spec, ParseError> {
                     push_state_row(&mut spec, line, line_starts[n]);
                 }
             }
-            TableKind::Constraints | TableKind::Properties | TableKind::Transitions => {
+            TableKind::Constraints
+            | TableKind::Properties
+            | TableKind::Transitions
+            | TableKind::ScenarioBindings => {
                 if t.starts_with('|') && !is_separator(t) {
                     if headers.is_empty() {
                         headers = parse_row(t)
@@ -470,9 +516,36 @@ fn push_table_row(
             to_span: cell_span("to"),
             cell_spans,
         }),
+        TableKind::ScenarioBindings => spec.scenario.bindings.push(Row {
+            id,
+            kind,
+            cells,
+            id_span,
+            cell_spans,
+        }),
         _ => unreachable!(),
     }
     Ok(())
+}
+
+/// THE scenario-slug canonicalization (specodelic.md Revision 23, pinned
+/// in one place): lowercase every alphanumeric character; map every run
+/// of non-alphanumeric characters to a single `-`; trim edge hyphens.
+/// Byte-for-byte the algorithm espectacular's `slugify` applies to
+/// `#### Scenario:` headings — spk and espectacular cannot drift.
+pub fn slugify(title: &str) -> String {
+    let mut slug = String::new();
+    let mut last_was_sep = true;
+    for ch in title.chars() {
+        if ch.is_alphanumeric() {
+            slug.push(ch.to_ascii_lowercase());
+            last_was_sep = false;
+        } else if !last_was_sep {
+            slug.push('-');
+            last_was_sep = true;
+        }
+    }
+    slug.trim_end_matches('-').to_string()
 }
 
 /// The parsed frontmatter block: the YAML fields plus how many raw lines
@@ -590,6 +663,13 @@ impl SectionCtx {
     fn on_h3(&mut self, h: &str) {
         self.in_states = h == "States";
         self.in_reference_typing = h == "Reference Typing";
+        if h == "Scenario bindings" {
+            // Revision 23: the optional per-file bindings table lives
+            // under `## Requirements` (or any H2) — recognized by its
+            // own heading, never by its parent.
+            self.current_table = TableKind::ScenarioBindings;
+            return;
+        }
         self.current_table = match (self.current_table, h) {
             (TableKind::Model, "Transitions") => TableKind::Transitions,
             (TableKind::Model, "States") | (TableKind::Transitions, "States") => TableKind::Model,
@@ -621,6 +701,7 @@ enum TableKind {
     Properties,
     Transitions,
     Model,
+    ScenarioBindings,
 }
 
 fn table_field(k: TableKind) -> &'static str {
@@ -628,6 +709,7 @@ fn table_field(k: TableKind) -> &'static str {
         TableKind::Constraints => "constraints",
         TableKind::Properties => "properties",
         TableKind::Transitions => "transitions",
+        TableKind::ScenarioBindings => "scenario_bindings",
         _ => "",
     }
 }

@@ -500,3 +500,88 @@ pub(crate) fn lint_ears_family(spec: &Spec, report: &mut Report) {
         }
     }
 }
+
+/// Checker-family slice: `linter-scenario_bindings.md`'s per-file rules
+/// (Revision 23, ticket specodelic-lksd). Both rules walk binding rows
+/// only in files carrying the table (lazy adoption: no table, no rows,
+/// no findings); resolution and target-kind stay `total_refs` /
+/// `ref_kind_compatible`'s beat — this family never re-reports them.
+pub(crate) fn lint_scenario_bindings_family(spec: &Spec, corpus: &[Spec], report: &mut Report) {
+    if spec.scenario.bindings.is_empty() {
+        return;
+    }
+    let file = file_label(spec);
+
+    // scenario_binding_targets_declared_scenario — every binding row's
+    // id is the slug of exactly one own `#### Scenario:` heading (the
+    // slugs the parser recorded under the ONE pinned canonicalization).
+    for row in &spec.scenario.bindings {
+        let matches: Vec<&String> = spec
+            .scenario
+            .slugs
+            .iter()
+            .filter(|s| **s == row.id)
+            .collect();
+        match matches.len() {
+            1 => {}
+            0 => report.issues.push(Issue::new(
+                "scenario_binding_targets_declared_scenario",
+                file.clone(),
+                format!(
+                    "binding row `{}` matches no `#### Scenario:` heading of this file ({} declared) — a binding that names no declared scenario is a silent no-op (Revision 23)",
+                    row.id,
+                    spec.scenario.slugs.len()
+                ),
+            )),
+            _ => report.issues.push(Issue::new(
+                "scenario_binding_targets_declared_scenario",
+                file.clone(),
+                format!(
+                    "binding row `{}` matches {} `#### Scenario:` headings sharing the slug — name the headings apart; a silent double-bind is ambiguous (Revision 23)",
+                    row.id,
+                    matches.len()
+                ),
+            )),
+        }
+    }
+
+    // scenario_binding_refs_own_file — every binding-cell link resolves
+    // in the binding row's OWN file. A target that resolves nowhere is
+    // total_refs' beat (dangling) or metasyntactic; a wrong-kind target
+    // is ref_kind_compatible's. One finding per distinct breach.
+    let mut reported: BTreeSet<(String, String, String)> = BTreeSet::new();
+    for link in &spec.links {
+        if link.field != "scenario_bindings" {
+            continue;
+        }
+        if spec.resolves_locally(&link.target) {
+            continue;
+        }
+        let defined_elsewhere = corpus.iter().any(|other| {
+            !std::ptr::eq(other, spec)
+                && other
+                    .defined_ids()
+                    .iter()
+                    .any(|id| *id == link.target || link.target.starts_with(&format!("{id}.")))
+        });
+        if !defined_elsewhere {
+            continue;
+        }
+        let key = (
+            link.source.clone(),
+            link.column.clone(),
+            link.target.clone(),
+        );
+        if !reported.insert(key) {
+            continue;
+        }
+        report.issues.push(Issue::new(
+            "scenario_binding_refs_own_file",
+            file.clone(),
+            format!(
+                "binding row `{}` cites `[[{}]]` in its `{}` cell — the target resolves only in another file; binding cells are own-file scoped (Revision 23): cite the file-qualified row of THIS file",
+                link.source, link.target, link.column
+            ),
+        ));
+    }
+}

@@ -120,6 +120,20 @@ pub mod spec_gen {
         )
     }
 
+    pub fn scenario_binding_row_with_extra_field() -> impl Strategy<Value = String> {
+        Just(
+            specodelic::fixtures::materialize("scenario_binding_row_with_extra_field")
+                .expect("the scenario_binding_row_with_extra_field fixture materializes"),
+        )
+    }
+
+    pub fn scenario_binding_row_with_given_and_verifies() -> impl Strategy<Value = String> {
+        Just(
+            specodelic::fixtures::materialize("scenario_binding_row_with_given_and_verifies")
+                .expect("the scenario_binding_row_with_given_and_verifies fixture materializes"),
+        )
+    }
+
     pub fn arbitrary_well_formed_row_of_one_kind() -> impl Strategy<Value = String> {
         Just(
             specodelic::fixtures::materialize("arbitrary_well_formed_row_of_one_kind")
@@ -285,6 +299,26 @@ proptest! {
         assert!(
             { let spec = specodelic::spec::parse_str(&v0).expect("the materialized fixture parses"); specodelic::fixtures::specs::lint_clean(&spec) },
             "predicate `constraint_row_extension_point_accepted` violated (executable fragment)",
+        );
+    }
+    // id: scenario_binding_extra_field_rejected
+    // generator: `scenario_binding_row_with_extra_field(extra_field: "kind")`
+    // predicate: `**rust:** { let spec = specodelic::spec::parse_str(&v0).expect("the materialized fixture parses"); specodelic::fixtures::specs::rule_fired(&spec, "linter.row_shape_closed") }` — `check(row) == failed`
+    #[test]
+    fn scenario_binding_extra_field_rejected(v0 in spec_gen::scenario_binding_row_with_extra_field()) {
+        assert!(
+            { let spec = specodelic::spec::parse_str(&v0).expect("the materialized fixture parses"); specodelic::fixtures::specs::rule_fired(&spec, "linter.row_shape_closed") },
+            "predicate `scenario_binding_extra_field_rejected` violated (executable fragment)",
+        );
+    }
+    // id: scenario_binding_typed_cells_accepted
+    // generator: `scenario_binding_row_with_given_and_verifies()`
+    // predicate: `**rust:** { let spec = specodelic::spec::parse_str(&v0).expect("the materialized fixture parses"); specodelic::fixtures::specs::lint_clean(&spec) }` — `check(row) == passed` — the four reference cells are optional in any subset
+    #[test]
+    fn scenario_binding_typed_cells_accepted(v0 in spec_gen::scenario_binding_row_with_given_and_verifies()) {
+        assert!(
+            { let spec = specodelic::spec::parse_str(&v0).expect("the materialized fixture parses"); specodelic::fixtures::specs::lint_clean(&spec) },
+            "predicate `scenario_binding_typed_cells_accepted` violated (executable fragment)",
         );
     }
     // id: well_formed_row_passes
