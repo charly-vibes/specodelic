@@ -171,6 +171,44 @@ derived view (`derived_views_only` respected).
 - NEW (review): requirement-ids ticket — the format revision that unlocks
   requirement-scoped coverage.
 
+## Revision 2 — post-adversarial-evaluation (2026-12-01)
+
+Adversarial stakeholder evaluation (three-tier) ran against this design;
+survivability BRITTLE, three kill risks. Fixes applied to the ticket set:
+
+1. **Provenance grading** (Tiger 1 / View-Truster): binding rows gain an
+   optional `status` cell (draft | confirmed, default draft) IN V1 — cheap
+   now, a 687-row migration later. The scenario card renders drafts hatched
+   + badged; the view visibly grades its own confidence. (lksd + a950)
+2. **Conform reconciliation** (Tiger 2 / divergent ledgers): bindings are
+   the CLAIM, conform verdict records are the EVIDENCE (verification-claims
+   pattern); divergence = advisory naming both. Deliberately NO
+   prose-similarity checking — drift is detected via evidence, not NLP.
+   New ticket specodelic-vkxv. ALSO: the nearest prior art was `conform`
+   (structured oracle scenario records vs executable Model claims) — found
+   by the evaluation, now reconciled instead of duplicated.
+3. **Saturation guard** (Green-Washer): verifies citing >~40% of the
+   file's constraints (constant pinned in proposal) or on citing every
+   transition ⇒ advisory 'uninformative binding'. (pxjn)
+4. **Binding-on-touch policy** (Elephant / stalled corpus): adoption
+   engine changes from waves to 'a Model-touching change annotates the
+   scenarios it touches, same change, draft status OK'. Wave 1 re-scoped
+   to hub scenarios (≥10 of 29, selected by Model-traced requirements +
+   top fan-in). (wlkt.1 + wlkt.2)
+5. **Lazy resolution** (lint hot path): bindings lint-walked only in
+   table-carrying files. (lksd design constraint)
+6. **Scenario card unification** (Council consensus / 7th mechanism): the
+   view joins bindings (claim) + archetype (class) + conform verdict
+   (evidence) + contract tests (test truth) — bindings become a join key
+   over existing mechanisms, not a parallel registry. (a950 re-scope)
+
+Prior-art investigation inputs (verified in-repo): conform (nearest
+neighbor), Properties derives_from+generators, espectacular archetypes
+(PF/SA/BP/CE/NR — SA overlaps on/asserts semantics), ah sync (machine-
+derived contracts from Properties rows), kernel bindings, graph views.
+External (unverified, from knowledge): Gherkin/Cucumber, ReqIF/DOORS,
+SysML v2 verify/satisfy, GSN, SCXML/SHACL/RDF (adopted as anchors).
+
 ## Open questions (for the human) — each with the author's lean
 
 1. Bindings table placement: one table at end of Requirements vs inline
