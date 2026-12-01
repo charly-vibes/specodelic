@@ -35,20 +35,39 @@ phase: design
 ### git_status
 
 ```
- M .wai/pipeline-runs/tdd-ro5-2026-12-01-scenario-bindings-lksd.yml
+?? .wai/pipeline-runs/tdd-ro5-2026-12-01-scenario-coverage-gate-specodelic-pxjn-three-advisory-rules-in-the-scenario-bindings-family.yml
+?? .wai/projects/specodelic/designs/2026-12-01-a950-cross-note-graph-scenario-rs-graph-rs-visi.md
+?? .wai/projects/specodelic/designs/2026-12-01-clippy-d-warnings-fix-ups-across-the-union-of-lan.md
+?? .wai/projects/specodelic/designs/2026-12-01-green-adjacent-enabling-edit-in-current-green-step.md
+?? .wai/projects/specodelic/designs/2026-12-01-green-final-full-tree-cargo-test-1387-passed-0.md
+?? .wai/projects/specodelic/designs/2026-12-01-green-scenario-coverage-8-8-lib-481-481-tes.md
+?? .wai/projects/specodelic/designs/2026-12-01-green-step-1-edit-src-lint-rules-rs-pxjn-consts.md
+?? .wai/projects/specodelic/designs/2026-12-01-refactor-none-required-green-surface-landed-cli.md
+?? .wai/projects/specodelic/designs/2026-12-01-vkxv-conform-reconciliation-production-edit-reco.md
+?? .wai/projects/specodelic/plans/2026-12-01-plan-pxjn-red-first-new-test-module-src-lint-te.md
+?? .wai/projects/specodelic/research/2026-12-01-green-evidence-narrow-cargo-test-lib-lint-test.md
+?? .wai/projects/specodelic/research/2026-12-01-orient-specodelic-pxjn-scenario-coverage-gate-t.md
+?? .wai/projects/specodelic/research/2026-12-01-quality-ledger-scenario-coverage-gate-pxjn-202.md
+?? .wai/projects/specodelic/research/2026-12-01-red-command-cargo-test-lib-lint-tests-scenari.md
+?? .wai/projects/specodelic/research/2026-12-01-ro5u-fixes-medium-1-fixed-conformrecordsguard.md
+?? .wai/projects/specodelic/research/2026-12-01-ro5u-fixes-pxjn-high-1-fixed-new-pub-fn-lint-r.md
+?? .wai/projects/specodelic/research/2026-12-01-ro5u-review-of-specodelic-pxjn-scenario-coverage-2.md
+?? .wai/projects/specodelic/research/2026-12-01-ro5u-review-of-specodelic-pxjn-scenario-coverage.md
+?? .wai/projects/specodelic/reviews/2026-12-01-ro5u-orchestrator-scenario-coverage-card-reconciliation.md
+?? .wai/projects/specodelic/reviews/2026-12-01-ro5u-review-of-specodelic-pxjn-scenario-coverage.md
+?? .wai/projects/specodelic/reviews/2026-12-01-test-review-body.md
+?? .wai/resources/pipelines/.last-run
 ```
 
 ### open_issues
 
 ```
 ○ specodelic-an79 P1 Research: shift-left ledger — does spec-first discipline reduce back/forth?
-○ specodelic-a950 P2 Scenario card — projected state machine + claim/class/evidence/test layers for one scenario
 ○ specodelic-i9th P2 [change] add-kani-proof-harnesses: Kani proof harnesses for verdict-deciding internals
 ○ specodelic-iao8 P2 [bug] wai binary reinstalls pretender UNPINNED (cargo install pretender), clobbering the repo's 0.10.0 pin
-○ specodelic-pxjn P2 Scenario coverage gate — exercised-set must intersect the constraints its requirement traces to
+○ specodelic-ibbx P2 [bug] verify/model-check scratch accumulates ~10G per full-suite run in /tmp/specodelic-verify
 ○ specodelic-tf84 P2 decide: corpus-lint cache design for the artifact gate — a check run now costs a corpus-wide lint
 ○ specodelic-v64i P2 Fleet compliance: bd-hooks chaining in lefthook + root CHANGELOG.md
-○ specodelic-vkxv P2 Conform reconciliation — binding claims vs recorded traces (claim-vs-evidence pattern)
 ○ specodelic-xoz7 P2 pretender 0.12.0 gate: a new linted-language file makes the gate summary attribute the NEW verdict to an unrelated fingerprint
 ○ specodelic-xw6j P2 Trim the update-check TLS stack from the release binary (~-2.9 MB)
 ○ specodelic-0xnd P3 import acset.generic as openspec change — schema-parametric incidence core, benchmark-first (external handoff, at/arltificial/renzi)
@@ -90,7 +109,7 @@ phase: design
 ○ specodelic-mngq P4 [bug] investigate ah auto-report issue #12: exit-1 error report with no error text (gh-12)
 
 --------------------------------------------------------------------------------
-Total: 47 issues (47 open, 0 in progress)
+Total: 45 issues (45 open, 0 in progress)
 
 Status: ○ open  ◐ in_progress  ● blocked  ✓ closed  ❄ deferred
 Priority: P0–P4 (label only; not a status icon)

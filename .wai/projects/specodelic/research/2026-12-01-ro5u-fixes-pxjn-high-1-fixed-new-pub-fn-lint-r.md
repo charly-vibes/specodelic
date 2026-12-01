@@ -1,0 +1,5 @@
+---
+tags: [pipeline-run:tdd-ro5-2026-12-01-scenario-coverage-gate-specodelic-pxjn-three-advisory-rules-in-the-scenario-bindings-family, pipeline-step:fix-review]
+---
+
+RO5U-FIXES pxjn: HIGH#1 fixed — new pub fn lint::referential_stage(specs) -> Report (warnings-bearing stage) added in src/lint/mod.rs; referential_findings now delegates to it (.issues), behavior unchanged; new test referential_stage_surfaces_pxjn_warnings (scenario_coverage 10/10 green) asserts the stage carries the table_absent hint, issues stay advisory-free, and the issues-only view matches. MEDIUM#2 (O(links x rows) citation scans) deferred: file-scale inputs are hundreds of rows; precomputing prefix sets is a pure optimization with no behavior impact — tracked in this review artifact. MEDIUM#3 (files_linted pin drift) deferred: the count pin is the archive companion's own convention (each archive bumps it); deriving it from the tree would change the test's contract — owned by the archive flow, not pxjn. LOW#4 peer-diff item: owned by its author. LOW#5 no action. Full cargo test re-run after fixes: green.

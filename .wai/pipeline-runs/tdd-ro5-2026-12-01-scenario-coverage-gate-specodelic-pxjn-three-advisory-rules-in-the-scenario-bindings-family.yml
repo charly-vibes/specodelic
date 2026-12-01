@@ -1,0 +1,11 @@
+run_id: tdd-ro5-2026-12-01-scenario-coverage-gate-specodelic-pxjn-three-advisory-rules-in-the-scenario-bindings-family
+pipeline: tdd-ro5
+topic: 'scenario-coverage-gate (specodelic-pxjn): three advisory rules in the scenario-bindings family'
+created_at: '2026-12-01T19:22:47.237321481+00:00'
+current_step: 9
+approvals: {}
+epic: null
+child_issues: []
+child_runs: []
+handoff_artifact: null
+bypasses: []

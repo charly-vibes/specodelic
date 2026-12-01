@@ -1,0 +1,5 @@
+---
+tags: [pipeline-run:tdd-ro5-2026-12-01-scenario-coverage-gate-specodelic-pxjn-three-advisory-rules-in-the-scenario-bindings-family, pipeline-step:plan]
+---
+
+PLAN pxjn: RED first — new test module src/lint/tests/scenario_coverage.rs (written) with fixtures: states-only binding → coverage advisory; verifies cites own constraint → clean; 1 row for 2 headings → 1 per-scenario hint; table-less → 1 file-level hint; >40% verifies or all-transitions on → uninformative; proportionate → clean; channel test issues-empty. GREEN: lint_scenario_bindings_family gains scenario_binding_covers_constraint / scenario_binding_unbound_scenario / scenario_binding_table_absent / scenario_binding_uninformative (warnings channel, shared own-row citation walk, const-pinned 5/2 integer comparison), RULE_TABLE entries, fixture_corpus sb3, update tests/scenario_bindings.rs table-less test + hint-tolerant assertions in conformance_matrix/differential_reach/fuzz/skill_pack/reference_oracle. Openspec change openspec/changes/add-scenario-coverage-gate. Narrow: cargo test --lib lint::tests::scenario_coverage. Full: just lint-baseline + cargo test.
