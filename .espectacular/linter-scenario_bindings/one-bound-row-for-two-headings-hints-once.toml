@@ -1,0 +1,9 @@
+id = "one-bound-row-for-two-headings-hints-once"
+description = "scenario coverage gate: per-scenario unbound hint (pxjn)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "table_with_one_unbound_scenario_hints_once_per_scenario_never_per_file"

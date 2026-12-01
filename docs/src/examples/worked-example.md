@@ -4,7 +4,7 @@ This page builds one small spec from nothing: a reservation service for a
 web shop. You will see the whole four-layer journey — **Intent →
 Constraints → Model → Properties** — and then the part most tutorials
 skip: the mistakes. Every lint finding below is real output from
-`specodelic 0.14.0` on the file as it stands now; the fixes are
+`specodelic 0.15.0` on the file as it stands now; the fixes are
 the fixes that were actually made. The finished spec lives at
 [`examples/reservation-order.md`](reservation-order.md) and lints clean —
 you can check that yourself with `spk lint docs/src/examples/reservation-order.md`
@@ -63,8 +63,9 @@ spk lint reservation-order.md
 ```
 
 ```text
-lint: 1 file(s) linted, 1 finding(s), 0 advisory warning(s)
+lint: 1 file(s) linted, 1 finding(s), 1 advisory warning(s)
   reservation-order.md [linter.model_present] Model section incomplete: 0 states, 0 transitions — both a States list and a Transitions table must exist
+  advisory reservation-order.md [linter.scenario_binding_table_absent] file declares no `### Scenario bindings` table — its scenarios are unbound prose; declare the table and bind each `#### Scenario:` heading to the model rows it exercises (advisory rollout hint — the scenario coverage gate, ticket specodelic-pxjn)
 → Run: fix the reported invariants — each rule's semantics: spk explain lint-rules
 ```
 
@@ -98,7 +99,7 @@ spk lint reservation-order.md
 ```
 
 ```text
-lint: 1 file(s) linted, 9 finding(s), 0 advisory warning(s)
+lint: 1 file(s) linted, 9 finding(s), 1 advisory warning(s)
   reservation-order.md [linter.model_present] Model section incomplete: 0 states, 0 transitions — both a States list and a Transitions table must exist
   reservation-order.md [linter.total_refs] dangling reference `[[reservation.orders]]` from constraints.traces_to — target not defined in any spec file
   reservation.order [linter.coverage] constraint `all_or_nothing` has no deriving property — ∃ property.derives_from == `reservation.order.all_or_nothing` is required — write `[[reservation.order.all_or_nothing]]` in the property's derives_from cell
@@ -108,6 +109,7 @@ lint: 1 file(s) linted, 9 finding(s), 0 advisory warning(s)
   reservation.order [linter.coverage] constraint `held_or_converted` has no deriving property — ∃ property.derives_from == `reservation.order.held_or_converted` is required — write `[[reservation.order.held_or_converted]]` in the property's derives_from cell
   reservation.order [linter.coverage] constraint `release_is_total` has no deriving property — ∃ property.derives_from == `reservation.order.release_is_total` is required — write `[[reservation.order.release_is_total]]` in the property's derives_from cell
   reservation.order [linter.single_root_reachable] 1 row(s) unreachable from any intent row — an orphaned island (traces_to/derives_from/guard/from-to/emits): reservation.order.all_or_nothing
+  advisory reservation-order.md [linter.scenario_binding_table_absent] file declares no `### Scenario bindings` table — its scenarios are unbound prose; declare the table and bind each `#### Scenario:` heading to the model rows it exercises (advisory rollout hint — the scenario coverage gate, ticket specodelic-pxjn)
 → Run: fix the reported invariants — each rule's semantics: spk explain lint-rules; `total_refs` resolves against the linted set only, so lint the containing corpus tree (e.g. specodelic lint openspec/specs) to resolve cross-file references
 ```
 
@@ -136,7 +138,7 @@ What remains is `linter.model_present` plus the six coverage rows; those
 are next — the count dropped from 9 to 7, all of it the typo's:
 
 ```text
-lint: 1 file(s) linted, 7 finding(s), 0 advisory warning(s)
+lint: 1 file(s) linted, 7 finding(s), 1 advisory warning(s)
   reservation-order.md [linter.model_present] Model section incomplete: 0 states, 0 transitions — both a States list and a Transitions table must exist
   reservation.order [linter.coverage] constraint `all_or_nothing` has no deriving property — ∃ property.derives_from == `reservation.order.all_or_nothing` is required — write `[[reservation.order.all_or_nothing]]` in the property's derives_from cell
   reservation.order [linter.coverage] constraint `cancel_refunds_exactly_charged` has no deriving property — ∃ property.derives_from == `reservation.order.cancel_refunds_exactly_charged` is required — write `[[reservation.order.cancel_refunds_exactly_charged]]` in the property's derives_from cell
@@ -144,6 +146,7 @@ lint: 1 file(s) linted, 7 finding(s), 0 advisory warning(s)
   reservation.order [linter.coverage] constraint `expiry_releases_holds` has no deriving property — ∃ property.derives_from == `reservation.order.expiry_releases_holds` is required — write `[[reservation.order.expiry_releases_holds]]` in the property's derives_from cell
   reservation.order [linter.coverage] constraint `held_or_converted` has no deriving property — ∃ property.derives_from == `reservation.order.held_or_converted` is required — write `[[reservation.order.held_or_converted]]` in the property's derives_from cell
   reservation.order [linter.coverage] constraint `release_is_total` has no deriving property — ∃ property.derives_from == `reservation.order.release_is_total` is required — write `[[reservation.order.release_is_total]]` in the property's derives_from cell
+  advisory reservation-order.md [linter.scenario_binding_table_absent] file declares no `### Scenario bindings` table — its scenarios are unbound prose; declare the table and bind each `#### Scenario:` heading to the model rows it exercises (advisory rollout hint — the scenario coverage gate, ticket specodelic-pxjn)
 → Run: fix the reported invariants — each rule's semantics: spk explain lint-rules
 ```
 
@@ -185,7 +188,7 @@ spk lint reservation-order.md
 ```
 
 ```text
-lint: 1 file(s) linted, 13 finding(s), 0 advisory warning(s)
+lint: 1 file(s) linted, 13 finding(s), 1 advisory warning(s)
   reservation-order.md [linter.guard_required] transition `charge` has an empty guard — every guard must be non-null
   reservation-order.md [linter.every_state_used] state `fulfilled` is declared but no transition enters or leaves it — every state must appear as from or to in at least one transition
   reservation-order.md [linter.every_state_used] state `expired` is declared but no transition enters or leaves it — every state must appear as from or to in at least one transition
@@ -199,6 +202,7 @@ lint: 1 file(s) linted, 13 finding(s), 0 advisory warning(s)
   reservation.order [linter.coverage] constraint `held_or_converted` has no deriving property — ∃ property.derives_from == `reservation.order.held_or_converted` is required — write `[[reservation.order.held_or_converted]]` in the property's derives_from cell
   reservation.order [linter.coverage] constraint `release_is_total` has no deriving property — ∃ property.derives_from == `reservation.order.release_is_total` is required — write `[[reservation.order.release_is_total]]` in the property's derives_from cell
   reservation.order [linter.single_root_reachable] 2 row(s) unreachable from any intent row — an orphaned island (traces_to/derives_from/guard/from-to/emits): reservation.order.expired, reservation.order.fulfilled
+  advisory reservation-order.md [linter.scenario_binding_table_absent] file declares no `### Scenario bindings` table — its scenarios are unbound prose; declare the table and bind each `#### Scenario:` heading to the model rows it exercises (advisory rollout hint — the scenario coverage gate, ticket specodelic-pxjn)
 → Run: fix the reported invariants — each rule's semantics: spk explain lint-rules
 ```
 
@@ -267,7 +271,7 @@ spk lint reservation-order.md
 ```
 
 ```text
-lint: 1 file(s) linted, 7 finding(s), 1 advisory warning(s)
+lint: 1 file(s) linted, 7 finding(s), 2 advisory warning(s)
   reservation.order [linter.coverage] constraint `all_or_nothing` has no deriving property — ∃ property.derives_from == `reservation.order.all_or_nothing` is required — write `[[reservation.order.all_or_nothing]]` in the property's derives_from cell
   reservation.order [linter.coverage] constraint `cancel_refunds_exactly_charged` has no deriving property — ∃ property.derives_from == `reservation.order.cancel_refunds_exactly_charged` is required — write `[[reservation.order.cancel_refunds_exactly_charged]]` in the property's derives_from cell
   reservation.order [linter.coverage] constraint `charge_iff_fulfilled` has no deriving property — ∃ property.derives_from == `reservation.order.charge_iff_fulfilled` is required — write `[[reservation.order.charge_iff_fulfilled]]` in the property's derives_from cell
@@ -275,6 +279,7 @@ lint: 1 file(s) linted, 7 finding(s), 1 advisory warning(s)
   reservation.order [linter.coverage] constraint `held_or_converted` has no deriving property — ∃ property.derives_from == `reservation.order.held_or_converted` is required — write `[[reservation.order.held_or_converted]]` in the property's derives_from cell
   reservation.order [linter.coverage] constraint `release_is_total` has no deriving property — ∃ property.derives_from == `reservation.order.release_is_total` is required — write `[[reservation.order.release_is_total]]` in the property's derives_from cell
   reservation.order [linter.coverage] constraint `stock_exhausted` has no deriving property — ∃ property.derives_from == `reservation.order.stock_exhausted` is required — write `[[reservation.order.stock_exhausted]]` in the property's derives_from cell
+  advisory reservation-order.md [linter.scenario_binding_table_absent] file declares no `### Scenario bindings` table — its scenarios are unbound prose; declare the table and bind each `#### Scenario:` heading to the model rows it exercises (advisory rollout hint — the scenario coverage gate, ticket specodelic-pxjn)
   advisory reservation.order [linter.observability] effect `reservation.order.stock_exhausted` has no `observes` reference targeting it — a declared output nobody observes (advisory, exit 0) [hint: add an `observes` column on the row that consumes this output, or remove the effect if it is unintentional]
 → Run: fix the reported invariants — each rule's semantics: spk explain lint-rules
 ```
@@ -320,7 +325,8 @@ spk lint reservation-order.md
 ```
 
 ```text
-lint: 1 file(s) linted, 0 finding(s), 0 advisory warning(s)
+lint: 1 file(s) linted, 0 finding(s), 1 advisory warning(s)
+  advisory reservation-order.md [linter.scenario_binding_table_absent] file declares no `### Scenario bindings` table — its scenarios are unbound prose; declare the table and bind each `#### Scenario:` heading to the model rows it exercises (advisory rollout hint — the scenario coverage gate, ticket specodelic-pxjn)
 → Run: specodelic graph
 ```
 
@@ -409,7 +415,8 @@ spk lint reservation-order.md
 ```
 
 ```text
-lint: 1 file(s) linted, 0 finding(s), 0 advisory warning(s)
+lint: 1 file(s) linted, 0 finding(s), 1 advisory warning(s)
+  advisory reservation-order.md [linter.scenario_binding_table_absent] file declares no `### Scenario bindings` table — its scenarios are unbound prose; declare the table and bind each `#### Scenario:` heading to the model rows it exercises (advisory rollout hint — the scenario coverage gate, ticket specodelic-pxjn)
 → Run: specodelic graph
 ```
 

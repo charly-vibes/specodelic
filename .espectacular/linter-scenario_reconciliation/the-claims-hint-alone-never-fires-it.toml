@@ -1,0 +1,9 @@
+id = "the-claims-hint-alone-never-fires-it"
+description = "conform reconciliation: the unbound hint never drags the family (vkxv)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "the_claims_hint_alone_never_fires_it"

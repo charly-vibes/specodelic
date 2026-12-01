@@ -435,9 +435,18 @@ fn skeleton_parses_and_lints_clean() {
     }
     let report = lint::lint_all(&specs, &[]);
     assert!(
-        report.issues.is_empty() && report.warnings.is_empty(),
+        report.issues.is_empty(),
         "skeleton must lint clean: {:?}",
         report.issues
+    );
+    // pxjn rollout-meter hints warn on every table-less file — exempt.
+    assert!(
+        report
+            .warnings
+            .iter()
+            .all(|w| lint::is_scenario_coverage_hint(&w.rule_id)),
+        "skeleton must lint clean beyond the rollout hints: {:?}",
+        report.warnings
     );
     let g = graph::build(&specs);
     assert!(

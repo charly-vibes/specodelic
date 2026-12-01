@@ -1,0 +1,9 @@
+id = "the-advisories-stay-on-the-warnings-channel"
+description = "scenario coverage gate: warnings-channel discipline (pxjn)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "scenario_coverage_findings_never_land_in_issues"

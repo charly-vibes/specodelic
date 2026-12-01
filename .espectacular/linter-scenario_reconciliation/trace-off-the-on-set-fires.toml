@@ -1,0 +1,9 @@
+id = "trace-off-the-on-set-fires"
+description = "conform reconciliation: divergence names both ledgers (vkxv)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "trace_touching_a_transition_off_the_on_set_fires_divergence_naming_all_three"

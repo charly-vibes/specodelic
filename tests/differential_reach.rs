@@ -180,9 +180,18 @@ fn native_report(model: &GeneratedModel) -> model_check::RunReport {
     spec.path = Some(PathBuf::from("f0.md"));
     let report = lint::lint_all(&[spec.clone()], &[]);
     assert!(
-        report.issues.is_empty() && report.warnings.is_empty(),
+        report.issues.is_empty(),
         "generated model must lint clean: {:?}",
         report.issues
+    );
+    // pxjn rollout-meter hints warn on every table-less file — exempt.
+    assert!(
+        report
+            .warnings
+            .iter()
+            .all(|w| lint::is_scenario_coverage_hint(&w.rule_id)),
+        "generated model must lint clean beyond the rollout hints: {:?}",
+        report.warnings
     );
     let compiled = compile::compile_spec(&spec).unwrap_p();
     let tla = compiled.tla.clone().into_bytes();

@@ -1,0 +1,9 @@
+id = "orphan-record-fires"
+description = "conform reconciliation: orphan oracle records are named (vkxv)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "record_matching_no_declared_slug_is_an_orphan_naming_the_id"

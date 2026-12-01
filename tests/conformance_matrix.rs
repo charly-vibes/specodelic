@@ -1075,6 +1075,12 @@ fn run_case(c: &Case) -> Result<(), String> {
         got.insert(format!("find:{}", i.rule_id));
     }
     for w in &report.warnings {
+        // pxjn rollout-meter hints warn on EVERY table-less fixture, so
+        // they are not part of any case's expectation surface — the
+        // scenario_coverage module pins them (ticket specodelic-pxjn).
+        if lint::is_scenario_coverage_hint(&w.rule_id) {
+            continue;
+        }
         got.insert(format!("warn:{}", w.rule_id));
     }
     if !graph.dangling.is_empty() {

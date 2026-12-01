@@ -1,0 +1,9 @@
+id = "an-unbound-slug-is-labeled-not-clean"
+description = "scenario card: unbound slug is the labeled no_projection element (a950)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "scenario_card_unbound_slug_is_labeled_and_exits_zero"

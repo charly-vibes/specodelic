@@ -1,0 +1,9 @@
+id = "saturated-verifies-warns"
+description = "scenario coverage gate: the saturation guard's verifies arm (pxjn)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "verifies_citing_more_than_forty_percent_fires_the_saturation_guard"

@@ -158,6 +158,44 @@ mod oracle {
             .collect()
     }
 
+    /// Frontmatter `---` fence: `id`/`kind`/`statement` keys, verbatim
+    /// (reference_oracle's own reading, not the binary's parser).
+    fn parse_frontmatter(lines: &mut std::iter::Peekable<std::str::Lines<'_>>) -> Option<Fm> {
+        lines.next(); // opening ---
+        let mut id = None;
+        let mut kind = None;
+        let mut statement = None;
+        for l in lines.by_ref() {
+            if l.trim() == "---" {
+                break;
+            }
+            if let Some((k, v)) = l.split_once(':') {
+                let v = cell(v);
+                match k.trim() {
+                    "id" => id = Some(v),
+                    "kind" => kind = Some(v),
+                    "statement" => statement = Some(v),
+                    _ => {}
+                }
+            }
+        }
+        Some(Fm {
+            id,
+            kind,
+            statement,
+        })
+    }
+
+    /// Route one layer table by its (h2, h3) heading pair.
+    fn assign_layer_table(file: &mut File, h2: &str, h3: &str, rows: Vec<Row>) {
+        match (h2, h3) {
+            ("Constraints", _) => file.constraints = rows,
+            ("Properties", _) => file.properties = rows,
+            ("Model", "Transitions") => file.transitions = rows,
+            _ => {}
+        }
+    }
+
     /// Naive parse of one file: frontmatter (leading `---` block), the three
     /// layer tables (`## Constraints`, `## Properties`), and the model
     /// (`## Model` → `### States` bullets + `### Transitions` table).
@@ -172,29 +210,7 @@ mod oracle {
 
         // Frontmatter: leading `---` fenced block with `key: value` lines.
         if text.starts_with("---") {
-            lines.next(); // opening ---
-            let mut id = None;
-            let mut kind = None;
-            let mut statement = None;
-            for l in lines.by_ref() {
-                if l.trim() == "---" {
-                    break;
-                }
-                if let Some((k, v)) = l.split_once(':') {
-                    let v = cell(v);
-                    match k.trim() {
-                        "id" => id = Some(v),
-                        "kind" => kind = Some(v),
-                        "statement" => statement = Some(v),
-                        _ => {}
-                    }
-                }
-            }
-            file.fm = Some(Fm {
-                id,
-                kind,
-                statement,
-            });
+            file.fm = parse_frontmatter(&mut lines);
         }
 
         // Body sections. `## X` switches the h2; `### Y` switches the h3.
@@ -224,12 +240,7 @@ mod oracle {
                     // Typing` table lives inside the `## Constraints`
                     // section but is meta-documentation, not constraints.
                     if !rows.is_empty() {
-                        match (h2.as_str(), h3.as_str()) {
-                            ("Constraints", _) => file.constraints = rows,
-                            ("Properties", _) => file.properties = rows,
-                            ("Model", "Transitions") => file.transitions = rows,
-                            _ => {}
-                        }
+                        assign_layer_table(&mut file, &h2, &h3, rows);
                     }
                 }
                 // Skip past the consumed table lines.
@@ -535,16 +546,14 @@ mod oracle {
 
     /// The Reference Typing table (`openspec/specs/specodelic/spec.md`) read as a
     /// constraint, plus `ref_resolves` and `every_transition_valid`.
-    fn reference_findings(
+    fn typed_cells(
         file: &File,
-        file_ids: &BTreeSet<String>,
-        files: &BTreeMap<String, &File>,
-        out: &mut Vec<Finding>,
+    ) -> (
+        Vec<(&'static str, String, String, &'static str)>,
+        BTreeSet<String>,
     ) {
         // Typed cells per carrier row: (field, cell, carrier id, carrier
-        // schema kind). `supersedes` appears on Constraint and Property
-        // rows only (Reference Typing, `supersedes` row); `guard` only on
-        // Transitions.
+        // schema kind), plus the file's law-kind property ids.
         let mut typed: Vec<(&str, String, String, &'static str)> = Vec::new();
         let mut law_rows: BTreeSet<String> = BTreeSet::new();
         for p in &file.properties {
@@ -552,7 +561,6 @@ mod oracle {
                 law_rows.insert(p.id.clone());
             }
         }
-
         for c in &file.constraints {
             for f in ["traces_to", "supersedes", "satisfies", "observes"] {
                 if let Some(v) = c.cells.get(f) {
@@ -578,6 +586,22 @@ mod oracle {
                 typed.push(("emits", v.clone(), id.clone(), "State"));
             }
         }
+        (typed, law_rows)
+    }
+
+    /// The Reference Typing table (`openspec/specs/specodelic/spec.md`) read as a
+    /// constraint, plus `ref_resolves` and `every_transition_valid`.
+    fn reference_findings(
+        file: &File,
+        file_ids: &BTreeSet<String>,
+        files: &BTreeMap<String, &File>,
+        out: &mut Vec<Finding>,
+    ) {
+        // Typed cells per carrier row: (field, cell, carrier id, carrier
+        // schema kind). `supersedes` appears on Constraint and Property
+        // rows only (Reference Typing, `supersedes` row); `guard` only on
+        // Transitions.
+        let (typed, law_rows) = typed_cells(file);
 
         for (field, cellv, label, carrier_kind) in &typed {
             for target in links(cellv) {
@@ -865,7 +889,14 @@ fn oracle_agrees_with_spk_on_fixtures() {
             let checklists: Vec<Checklist> = Vec::new();
             let report = lint::lint_all(&specs, &checklists);
             let g = graph::build(&specs);
-            (report.issues.len(), report.warnings.len(), g)
+            // pxjn rollout-meter hints warn on every table-less file — not
+            // part of this oracle's spk-fires surface.
+            let warnings_n = report
+                .warnings
+                .iter()
+                .filter(|w| !lint::is_scenario_coverage_hint(&w.rule_id))
+                .count();
+            (report.issues.len(), warnings_n, g)
         };
         let spk_fires = spk_rejected_parse
             || issues_n > 0

@@ -25,6 +25,7 @@ pub mod conform;
 pub mod doctor;
 pub mod ears;
 pub mod graph;
+pub mod graph_scenario;
 pub mod guide;
 pub mod hooks;
 pub mod human;

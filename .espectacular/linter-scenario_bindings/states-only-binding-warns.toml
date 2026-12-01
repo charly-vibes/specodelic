@@ -1,0 +1,9 @@
+id = "states-only-binding-warns"
+description = "scenario coverage gate: states-only binding warns (pxjn)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "states_only_binding_fires_coverage_advisory_naming_the_scenario"

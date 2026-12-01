@@ -1,0 +1,9 @@
+id = "flag-absent-stays-silent"
+description = "conform reconciliation: skipped when no records are supplied (vkxv)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "no_records_means_the_checker_is_skipped_never_fabricated"

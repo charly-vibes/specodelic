@@ -75,7 +75,7 @@ pub(crate) enum ModelBackend {
 /// The graph output projection selection (`--format edges|dot|mermaid`,
 /// add-graph-views D8).
 #[derive(clap::ValueEnum, Clone)]
-enum GraphFormat {
+pub(crate) enum GraphFormat {
     /// Raw six-column TSV edge list (add-graph-views D2/D3)
     Edges,
     /// Graphviz DOT text projection — visual grammar: solid = state
@@ -90,8 +90,12 @@ enum GraphFormat {
 /// The graph view selection (`--view wiring`/`--view states`,
 /// add-graph-views task 1.6, specodelic-5qj; states promotion per the
 /// folded per-file machine contract, specodelic-3xc multiplicity). A
-/// view selector over the shipped text projections.
-#[derive(clap::ValueEnum, Clone)]
+/// view selector over the shipped text projections; `--view` carries it
+/// as its value string (hand-parsed in [`cmd_graph_projection`], because
+/// `--view scenario <slug>` names the card's slug as the option's second
+/// value and clap cannot follow a variadic positional with another
+/// positional safely).
+#[derive(Clone, PartialEq)]
 enum GraphView {
     /// File-level producer→consumer projection of `constraints.satisfies`
     /// edges (specodelic-5qj)
@@ -112,6 +116,16 @@ enum GraphView {
     /// (specodelic-szen class); a guard-free corpus renders the labeled
     /// `no_precedence` note
     Precedence,
+    /// The scenario card (`--view scenario <slug>`, add-scenario-card):
+    /// ONE parse-level projection joining four mechanisms around one
+    /// binding row — the owning file's machine with the binding's
+    /// citations highlighted (dangling citations red-dashed, no edges,
+    /// no phantom nodes), the confidence tier (unconfirmed hatched <
+    /// confirmed < attested over oracle records), the contract TOML's
+    /// archetype and test bindings (hh64 join), and the conform verdict
+    /// layer; each absent layer renders its labeled `no_*` element, an
+    /// unbound slug renders `no_projection` at exit 0
+    Scenario,
 }
 
 #[derive(Subcommand)]
@@ -120,6 +134,18 @@ enum Commands {
     Lint {
         /// Files or directories to lint (defaults to ./specs)
         paths: Vec<String>,
+        /// Oracle records (JSONL) to reconcile against the corpus's
+        /// scenario bindings — the SAME shape `spk conform --oracle`
+        /// eats (one {id, setup?, trace} object per line, parsed through
+        /// conform's parse_corpus). Runs the advisory
+        /// `linter-scenario_reconciliation` checker: exact-match join of
+        /// record id ↔ declared scenario slug, then exercised
+        /// transitions ⊆ the binding's `on` set; findings ride the
+        /// warnings channel (exit 0), never `issues`. Absent → the
+        /// checker is skipped entirely: no records ⇒ no findings, never
+        /// fabricated (ticket specodelic-vkxv).
+        #[arg(long, value_name = "JSONL")]
+        conform_records: Option<String>,
     },
     /// Derive the typed reference graph from all spec files
     Graph {
@@ -171,8 +197,27 @@ enum Commands {
         /// View selection over the text projections (see the format
         /// flag's help for the wiring semantics). Requires `--format` —
         /// there is no JSON wiring envelope in v1 to fall back to.
-        #[arg(long, requires = "format")]
-        view: Option<GraphView>,
+        /// `--view scenario <slug>` names the scenario card's slug as the
+        /// option's second value (equivalently `--view scenario=<slug>`):
+        /// the binding-row id is the card's join key (add-scenario-card).
+        #[arg(
+            long,
+            requires = "format",
+            value_name = "VIEW [SLUG]",
+            num_args(1..=2)
+        )]
+        view: Option<Vec<String>>,
+        /// Contracts dir for the scenario card's archetype and
+        /// test-binding layers (the hh64 join: every *.toml beneath it,
+        /// the dir-root config.toml excluded, contract `id` == slug).
+        /// Scenario-view-only; defaults to .espectacular.
+        #[arg(long)]
+        contracts: Option<String>,
+        /// Oracle JSONL grading the scenario card's attestation tier:
+        /// conform verdict records for the slug, classified parse-level
+        /// against the binding's own file (no lint gate). Scenario-view-only.
+        #[arg(long)]
+        oracle: Option<String>,
     },
     /// Translate a linted spec file into TOML / proptest / TLA+ artifacts
     Compile {
@@ -588,13 +633,95 @@ fn print_version_json() -> bool {
 /// nonexistent/unreadable path is an invocation error (exit 2 — a typo'd
 /// path must not read as an empty corpus), and typing violations are
 /// findings (exit 1) while still riding along as annotation rows (D3).
+/// The view name → view mapping for the hand-parsed `--view` values (the
+/// scenario arm is handled by the caller — it carries the slug).
+fn view_name(name: &str) -> Option<GraphView> {
+    match name {
+        "wiring" => Some(GraphView::Wiring),
+        "states" => Some(GraphView::States),
+        "precedence" => Some(GraphView::Precedence),
+        _ => None,
+    }
+}
+
+/// The scenario view's argument refusals — the raw-text channel's labeled
+/// envelope on stderr (mirrors the F3 refusal below), exit 2, before
+/// anything parses or renders.
+fn scenario_arg_refusal(message: &str, hint: &'static str, stderr: &mut impl std::io::Write) {
+    let out: Output<()> = Output::failure(message.to_string()).with_next_step(hint);
+    let _ = out.emit(
+        VERSION,
+        OutputFormat::Json,
+        Verbosity::Quiet,
+        &mut Vec::new(),
+        stderr,
+    );
+}
+
 fn cmd_graph_projection(
     paths: &[String],
     format: &GraphFormat,
-    view: Option<&GraphView>,
+    view_values: Option<&[String]>,
+    contracts: Option<&str>,
+    oracle: Option<&str>,
     stdout: &mut impl std::io::Write,
     stderr: &mut impl std::io::Write,
 ) -> i32 {
+    // --view carries the view name and — for the scenario card only — its
+    // slug: `--view scenario <slug>` (or `scenario=<slug>`). Hand-parsed
+    // here: the slug rides the OPTION (a trailing positional after the
+    // variadic paths would mis-assign — clap's low-index-multiples rule),
+    // and every other breach is a labeled invocation error before
+    // anything parses or renders.
+    let (view, slug): (Option<GraphView>, Option<String>) = match view_values {
+        None => (None, None),
+        Some([name]) => {
+            if let Some(("scenario", slug)) = name.split_once('=') {
+                (Some(GraphView::Scenario), Some(slug.to_string()))
+            } else if name == "scenario" {
+                scenario_arg_refusal(
+                    "the scenario view names a binding-row slug — the card's join key; usage: spk graph <paths> --view scenario <slug> --format <fmt>",
+                    "spk graph <paths> --view scenario <slug> --format <fmt>",
+                    stderr,
+                );
+                return 2;
+            } else {
+                match view_name(name) {
+                    Some(v) => (Some(v), None),
+                    None => {
+                        scenario_arg_refusal(
+                            &format!(
+                                "unknown view {name:?} — --view takes wiring, states, precedence, or scenario=<slug>"
+                            ),
+                            "spk graph <paths> --view <view> --format <fmt>",
+                            stderr,
+                        );
+                        return 2;
+                    }
+                }
+            }
+        }
+        Some([name, slug]) if name == "scenario" => (Some(GraphView::Scenario), Some(slug.clone())),
+        Some([name, _]) => {
+            scenario_arg_refusal(
+                &format!("only --view scenario names a slug — {name:?} takes no second value"),
+                "pass the corpus paths first: spk graph <paths> --view <view>",
+                stderr,
+            );
+            return 2;
+        }
+        Some(_) => unreachable!("clap caps --view at two values"),
+    };
+    // The scenario card's inputs are invocation errors outside the
+    // scenario view — labeled, before anything parses or renders.
+    if !matches!(view, Some(GraphView::Scenario)) && (contracts.is_some() || oracle.is_some()) {
+        scenario_arg_refusal(
+            "the --contracts/--oracle arguments belong to the scenario view (--view scenario)",
+            "pass --view scenario <slug> to project a scenario card",
+            stderr,
+        );
+        return 2;
+    }
     let (specs, _checklists, _notes, _parse_errors) = parse_batch(paths, Verbosity::Quiet);
     if specs.is_empty() {
         // F3 (specodelic-0zk): a named root that never resolves is an
@@ -623,6 +750,15 @@ fn cmd_graph_projection(
         }
         return 0;
     }
+    // The scenario card dispatches into the commands layer (its slug and
+    // inputs are validated there; the bare-scenario refusal above
+    // guarantees a slug).
+    if let Some(GraphView::Scenario) = view {
+        let slug = slug.expect("scenario view carries a slug past the refusal");
+        return commands::corpus::cmd_graph_scenario_projection(
+            &specs, format, &slug, contracts, oracle, stdout, stderr,
+        );
+    }
     // F8 (specodelic-0zk): violations flip the exit code like the JSON
     // envelope mode does, without changing the projection text — the
     // annotation rows still ride along (D3: a view is never cleaner than
@@ -641,6 +777,11 @@ fn cmd_graph_projection(
         (GraphFormat::Edges, Some(GraphView::Precedence)) => graph::precedence_tsv(&specs),
         (GraphFormat::Dot, Some(GraphView::Precedence)) => graph::precedence_dot(&specs),
         (GraphFormat::Mermaid, Some(GraphView::Precedence)) => graph::precedence_mermaid(&specs),
+        // The scenario view dispatched into the commands layer above —
+        // these arms exist only for exhaustiveness.
+        (_, Some(GraphView::Scenario)) => {
+            unreachable!("the scenario view dispatched above")
+        }
     };
     let _ = write!(stdout, "{text}");
     if violations.is_empty() { 0 } else { 1 }
@@ -946,13 +1087,43 @@ fn run(
     stderr: &mut impl std::io::Write,
 ) -> i32 {
     match &cli.command {
-        Commands::Lint { paths } => cmd_lint(paths, format, verbosity, stdout, stderr),
+        Commands::Lint {
+            paths,
+            conform_records,
+        } => cmd_lint_conform_records(
+            paths,
+            conform_records.as_deref(),
+            format,
+            verbosity,
+            stdout,
+            stderr,
+        ),
         Commands::Parse { file } => cmd_parse(file, format, verbosity, stdout, stderr),
         Commands::Graph {
             paths,
             format: Some(format),
             view,
-        } => cmd_graph_projection(paths, format, view.as_ref(), stdout, stderr),
+            contracts,
+            oracle,
+        } => cmd_graph_projection(
+            paths,
+            format,
+            view.as_deref(),
+            contracts.as_deref(),
+            oracle.as_deref(),
+            stdout,
+            stderr,
+        ),
+        Commands::Graph {
+            contracts, oracle, ..
+        } if contracts.is_some() || oracle.is_some() => {
+            scenario_arg_refusal(
+                "the --contracts/--oracle arguments belong to the scenario view (--view scenario)",
+                "pass --view scenario <slug> --format <fmt> to project a scenario card",
+                stderr,
+            );
+            2
+        }
         Commands::Graph { paths, .. } => cmd_graph(paths, format, verbosity, stdout, stderr),
         Commands::Compile { paths, out_dir } => {
             cmd_compile(paths, out_dir, format, verbosity, stdout, stderr)
@@ -1220,6 +1391,71 @@ pub(crate) const MAX_INPUT_BYTES: u64 = 2 * 1024 * 1024;
 /// leaving trial-and-error.
 pub(crate) fn openspec_tree_present() -> bool {
     std::path::Path::new("openspec").is_dir()
+}
+
+/// `spk lint --conform-records` plumbing (ticket specodelic-vkxv): read
+/// and parse the oracle JSONL through conform's OWN `parse_corpus` — one
+/// parser, never a second — then install the records for this one lint
+/// run and delegate to `cmd_lint`. The checker the engine runs is the
+/// advisory `linter-scenario_reconciliation` (warnings channel, exit 0);
+/// a records file that fails to read or parse is a labeled invocation
+/// refusal (exit 2) BEFORE anything is linted — a malformed ledger never
+/// half-reconciles.
+fn cmd_lint_conform_records(
+    paths: &[String],
+    conform_records: Option<&str>,
+    format: OutputFormat,
+    verbosity: Verbosity,
+    stdout: &mut impl std::io::Write,
+    stderr: &mut impl std::io::Write,
+) -> i32 {
+    let Some(path) = conform_records else {
+        return cmd_lint(paths, format, verbosity, stdout, stderr);
+    };
+    let bytes = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(e) => {
+            let out: Output<()> =
+                Output::failure(format!("cannot read the conform records {path}: {e}"))
+                    .with_next_step(
+                        "pass an existing JSONL records file — one {id, setup?, trace} object per line (--conform-records)",
+                    );
+            emit_report(out, None, format, verbosity, stdout, stderr);
+            return 2;
+        }
+    };
+    let text = match std::str::from_utf8(&bytes) {
+        Ok(text) => text,
+        Err(e) => {
+            let out: Output<()> =
+                Output::failure(format!("the conform records {path} are not valid UTF-8: {e}"))
+                    .with_next_step(
+                        "fix the records file — one {id, setup?, trace} JSON object per line (--conform-records)",
+                    );
+            emit_report(out, None, format, verbosity, stdout, stderr);
+            return 2;
+        }
+    };
+    let records = match specodelic::conform::parse_corpus(text) {
+        Ok(records) => records,
+        Err(e) => {
+            let out: Output<()> = Output::failure(format!(
+                "the conform records {path} failed to parse: {e}"
+            ))
+            .with_next_step(
+                "fix the records file — the same JSONL `spk conform --oracle` consumes (--conform-records)",
+            );
+            emit_report(out, None, format, verbosity, stdout, stderr);
+            return 2;
+        }
+    };
+    // One lint run, one carrier lifetime: installed before `cmd_lint`
+    // (which may lint twice — the requested set and the corpus-wide
+    // resolution pass — so the records must survive both), cleared when
+    // it returns. Process-local by construction: one CLI invocation is
+    // one process.
+    let _records = specodelic::lint::set_conform_records(std::sync::Arc::new(records));
+    cmd_lint(paths, format, verbosity, stdout, stderr)
 }
 
 /// Parse a batch, skipping non-spec files (no frontmatter) with a note.

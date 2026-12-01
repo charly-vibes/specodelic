@@ -1,0 +1,9 @@
+id = "malformed-records-refuse-before-linting"
+description = "conform reconciliation: the CLI refuses malformed records before linting (vkxv)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "conform_records_malformed_jsonl_refuses_before_linting"

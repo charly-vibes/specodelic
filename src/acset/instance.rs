@@ -177,6 +177,9 @@ fn collect_nodes_and_cells(specs: &[Spec]) -> CorpusCells {
         for t in &spec.transitions {
             nodes.insert(format!("{file_id}.{}", t.id));
         }
+        for r in &spec.scenario.bindings {
+            nodes.insert(format!("{file_id}.{}", r.id));
+        }
         for r in &spec.constraints {
             note_row(
                 file_id,
@@ -218,6 +221,16 @@ fn collect_nodes_and_cells(specs: &[Spec]) -> CorpusCells {
                 file_id,
                 &t.id,
                 &row_cells,
+                &mut seen,
+                &mut collisions,
+                &mut cells,
+            );
+        }
+        for r in &spec.scenario.bindings {
+            note_row(
+                file_id,
+                &r.id,
+                &r.cells,
                 &mut seen,
                 &mut collisions,
                 &mut cells,

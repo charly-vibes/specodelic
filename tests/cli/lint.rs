@@ -163,7 +163,11 @@ fn lint_corpus_is_fully_clean() {
     // 49 = + the content-advisories checker (specodelic-xci).
     // 50 = + the check capability (add-check-judge-verb companion archive,
     // specodelic-sqgv, 2026-11-18).
-    assert_eq!(data["files_linted"], 50);
+    // 51 = + the scenario-bindings checker spec (lksd's deployed
+    // companion, openspec/specs/linter-scenario_bindings/spec.md).
+    // 52 = + the scenario-reconciliation checker spec (vkxv's deployed
+    // companion, openspec/specs/linter-scenario_reconciliation/spec.md).
+    assert_eq!(data["files_linted"], 52);
     let issues = data["issues"].as_array().unwrap_p();
     assert!(issues.is_empty(), "corpus lint findings: {issues:?}");
     assert_eq!(out.status.code(), Some(0));
@@ -1442,8 +1446,10 @@ fn lint_warns_on_scaffold_placeholder_and_tautology_but_exits_zero() {
         "the true predicate warns on the warnings channel: {warnings:?}"
     );
     assert!(
-        warnings.iter().all(|w| !w.contains("clean.md")),
-        "a filled-in spec emits neither advisory: {warnings:?}"
+        warnings
+            .iter()
+            .all(|w| !w.contains("clean.md") || w.contains("scenario_binding_table_absent")),
+        "a filled-in spec emits neither advisory (pxjn rollout hints exempt): {warnings:?}"
     );
 }
 
@@ -1568,4 +1574,37 @@ fn single_file_lint_inside_specs_tree_still_fails_for_a_ghost_target() {
             .all(|i| i["file"].as_str().unwrap_or("").contains("a")),
         "findings stay scoped to the requested file: {json}"
     );
+}
+
+#[test]
+fn conform_records_malformed_jsonl_refuses_before_linting() {
+    // specodelic-vkxv: a --conform-records file that fails conform's
+    // parse_corpus (here: a malformed JSONL line) is a labeled refusal
+    // naming the records file, exit 2, BEFORE any spec is linted.
+    let dir = tempfile::tempdir().unwrap_p();
+    let spec = dir.path().join("spec.md");
+    write_parse_fixture(&spec, "records");
+    let records = dir.path().join("bad.jsonl");
+    std::fs::write(&records, "{not json}\n").unwrap_p();
+    let out = spk()
+        .args([
+            "lint",
+            spec.to_str().unwrap_p(),
+            "--conform-records",
+            records.to_str().unwrap_p(),
+            "--json",
+        ])
+        .output()
+        .unwrap_p();
+    assert_eq!(
+        out.status.code(),
+        Some(2),
+        "the records refusal exits 2 before linting"
+    );
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(text.contains("bad.jsonl"), "names the records file: {text}");
 }

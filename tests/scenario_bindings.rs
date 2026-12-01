@@ -8,9 +8,11 @@
 //! the Schema-as-data grows the sixth object and the four morphisms
 //! (D6), the format doc and the code cannot drift
 //! (`schema_matches_typing_table`), the two new rules fire on their
-//! exact breaches and never on a table-less corpus (D5), and resolution
-//! + target-kind stay `total_refs`/`ref_kind_compatible`'s beat (D3's
-//! composition arm). Asserts that go through `serde_json::Value` for
+//! exact breaches and never on a table-less corpus (D5), and resolution +
+//! target-kind stay `total_refs`/`ref_kind_compatible`'s beat (D3's
+//! composition arm).
+//!
+//! Asserts that go through `serde_json::Value` for
 //! fields the IR grows in this change — the assertions fail at runtime
 //! today (the fields do not exist yet), which is the RED evidence, not
 //! a compile failure.
@@ -574,20 +576,41 @@ The system SHALL be shaped.
 
 #[test]
 fn table_less_corpus_produces_zero_binding_findings() {
-    // D5: lazy walking is inherent — the corpus's table-less files stay
-    // silent. Regression guard: also passes today (vacuously), and must
-    // keep passing after GREEN.
+    // D5: the labeled binding rules walk lazily — the corpus's
+    // table-less files produce zero scenario-binding ISSUES. pxjn adds
+    // the rollout meter: exactly ONE file-level advisory hint per
+    // table-less file on the warnings channel (never an issue, exit 0).
     let specs = vec![
         parse_str("---\nid: demo.plain1\nkind: intent\nstatement: \"THE p1 SHALL hold.\"\n---\n")
             .unwrap_p(),
         parse_str("---\nid: demo.plain2\nkind: intent\nstatement: \"THE p2 SHALL hold.\"\n---\n")
             .unwrap_p(),
     ];
-    let issues = lint_corpus(&specs).issues;
+    let report = lint_corpus(&specs);
+    let issues = &report.issues;
     assert!(
         !issues
             .iter()
             .any(|i| i.rule_id.starts_with("linter.scenario_binding")),
-        "table-less files produce zero binding findings: {issues:?}"
+        "table-less files produce zero binding issues: {issues:?}"
+    );
+    let hints: Vec<_> = report
+        .warnings
+        .iter()
+        .filter(|w| w.rule_id == "linter.scenario_binding_table_absent")
+        .collect();
+    assert_eq!(
+        hints.len(),
+        specs.len(),
+        "exactly one file-level hint per table-less file: {:?}",
+        report.warnings
+    );
+    assert!(
+        report
+            .warnings
+            .iter()
+            .all(|w| w.rule_id == "linter.scenario_binding_table_absent"),
+        "no per-scenario or coverage advisories without the table: {:?}",
+        report.warnings
     );
 }

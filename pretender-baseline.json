@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-01T18:42:09Z",
+  "adopted_at": "2026-12-01T22:38:56Z",
   "finding_ids": [
     "scripts/test_check_format_summary.py::::void_mutator",
     "src/acset/instance.rs::::void_mutator",
@@ -9,8 +9,13 @@
     "src/claim_coverage.rs::::mut_ratio",
     "src/compile.rs::::unwraps",
     "src/graph.rs::::excessive_fields",
+    "src/graph_scenario.rs::::excessive_fields",
+    "src/graph_scenario.rs::::unwraps",
     "src/law.rs::::mut_ratio",
+    "src/lint/mod.rs::::file_lines",
     "src/lint/tests/ref_kind.rs::::lazy_cluster",
+    "src/lint/tests/scenario_coverage.rs::::lazy_cluster",
+    "src/main.rs::run::function_lines_max",
     "src/openspec_adapter.rs::::mut_ratio",
     "src/spec.rs::::excessive_fields",
     "tests/archive_change_recipe.rs::::lazy_cluster",

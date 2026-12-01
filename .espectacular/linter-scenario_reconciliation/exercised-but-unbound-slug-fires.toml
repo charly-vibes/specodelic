@@ -1,0 +1,9 @@
+id = "exercised-but-unbound-slug-fires"
+description = "conform reconciliation: evidence without a claim (vkxv)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "evidence_without_a_binding_row_fires_missing_binding_naming_both_ledgers"

@@ -114,7 +114,10 @@ fn checklist_file_is_never_reported_as_skipped() {
             .as_array()
             .unwrap_p()
             .iter()
-            .all(|w| !w.as_str().unwrap_p().contains("skipped")),
+            .all(|w| !w["message"]
+                .as_str()
+                .unwrap_or_default()
+                .contains("skipped")),
         "checklist files are intentional, never skipped-noise: {json:?}"
     );
 }

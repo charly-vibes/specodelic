@@ -131,7 +131,9 @@ def resolve_expected(root, table):
             sc["expected"] = idx[sc["fence"]][sc["occ"]]
         else:
             matches = [b for b in text_blocks[doc_path]
-                       if normalize(b) and normalize(b)[0] == sc["first_line"]]
+                       if normalize(b) and normalize(b)[0] == sc["first_line"]
+                       and (not sc.get("contains") or any(
+                           sc["contains"] in line for line in normalize(b)))]
             if len(matches) != 1:
                 return sc
             sc["expected"] = matches[0]

@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::super::spec::Spec;
 use super::graph::rows;
 use super::{Issue, Report};
+use crate::conform::ScenarioTrace;
 use crate::ears;
 use crate::guide;
 
@@ -501,16 +502,86 @@ pub(crate) fn lint_ears_family(spec: &Spec, report: &mut Report) {
     }
 }
 
+/// specodelic-pxjn's saturation threshold, pinned as ONE named ratio: a
+/// binding whose `verifies` cell cites MORE than 40% of the file's
+/// Constraint rows is uninformative. The exact integer comparison is
+/// `distinct_cited * NUMERATOR > total * DENOMINATOR` — never floats.
+/// Small-file behavior follows from the same comparison: a file with
+/// 1–2 Constraint rows makes ANY own-constraint citation saturating;
+/// from 3 rows on a single citation is clean.
+const UNINFORMATIVE_VERIFIES_NUMERATOR: u64 = 5;
+const UNINFORMATIVE_VERIFIES_DENOMINATOR: u64 = 2;
+
+/// Does `target` cite the own-file row `id` — bare (`id`),
+/// file-qualified (`<intent-id>.id`), or a member of either
+/// (`id.member`, `<intent-id>.id.member`)? The ONE join the coverage
+/// rule and the saturation guard read their citations through.
+fn cites_own_row(spec: &Spec, target: &str, id: &str) -> bool {
+    if target == id || target.starts_with(&format!("{id}.")) {
+        return true;
+    }
+    match target.strip_prefix(&format!("{}.", spec.intent.id)) {
+        Some(rest) => rest == id || rest.starts_with(&format!("{id}.")),
+        None => false,
+    }
+}
+
+/// The DISTINCT ids of the file's own Constraint rows that one binding
+/// row's `column` cell cites — the shared binding walk under the
+/// coverage rule and the saturation guard's verifies arm.
+fn cited_own_constraints(spec: &Spec, row_id: &str, column: &str) -> BTreeSet<String> {
+    spec.links
+        .iter()
+        .filter(|l| l.field == "scenario_bindings" && l.column == column && l.source == row_id)
+        .filter_map(|l| {
+            spec.constraints
+                .iter()
+                .map(|c| c.id.as_str())
+                .find(|cid| cites_own_row(spec, &l.target, cid))
+                .map(str::to_string)
+        })
+        .collect()
+}
+
+/// The DISTINCT ids of the file's own Transitions that one binding
+/// row's `column` cell cites — the saturation guard's on arm.
+fn cited_own_transitions(spec: &Spec, row_id: &str, column: &str) -> BTreeSet<String> {
+    spec.links
+        .iter()
+        .filter(|l| l.field == "scenario_bindings" && l.column == column && l.source == row_id)
+        .filter_map(|l| {
+            spec.transitions
+                .iter()
+                .map(|t| t.id.as_str())
+                .find(|tid| cites_own_row(spec, &l.target, tid))
+                .map(str::to_string)
+        })
+        .collect()
+}
+
 /// Checker-family slice: `linter-scenario_bindings.md`'s per-file rules
-/// (Revision 23, ticket specodelic-lksd). Both rules walk binding rows
-/// only in files carrying the table (lazy adoption: no table, no rows,
-/// no findings); resolution and target-kind stay `total_refs` /
-/// `ref_kind_compatible`'s beat — this family never re-reports them.
+/// (Revision 23, ticket specodelic-lksd) plus the pxjn coverage gate.
+/// The labeled rules walk binding rows only in files carrying the table
+/// (lazy adoption: no table, no rows — but exactly ONE file-level hint,
+/// the pxjn rollout meter); resolution and target-kind stay
+/// `total_refs` / `ref_kind_compatible`'s beat — this family never
+/// re-reports them. All pxjn findings are advisory: warnings channel,
+/// exit 0, never `issues`.
 pub(crate) fn lint_scenario_bindings_family(spec: &Spec, corpus: &[Spec], report: &mut Report) {
+    let file = file_label(spec);
+
+    // scenario_binding_table_absent — the rollout meter (pxjn): a file
+    // with NO table gets exactly ONE file-level advisory hint. This
+    // deliberately ends lksd's zero-findings day 0; the warnings
+    // channel keeps exit 0 and the lint baseline gate green.
     if spec.scenario.bindings.is_empty() {
+        report.warnings.push(Issue::new(
+            "scenario_binding_table_absent",
+            file,
+            "file declares no `### Scenario bindings` table — its scenarios are unbound prose; declare the table and bind each `#### Scenario:` heading to the model rows it exercises (advisory rollout hint — the scenario coverage gate, ticket specodelic-pxjn)",
+        ));
         return;
     }
-    let file = file_label(spec);
 
     // scenario_binding_targets_declared_scenario — every binding row's
     // id is the slug of exactly one own `#### Scenario:` heading (the
@@ -598,5 +669,194 @@ pub(crate) fn lint_scenario_bindings_family(spec: &Spec, corpus: &[Spec], report
                 link.source, link.target, link.column
             ),
         ));
+    }
+
+    // ---- specodelic-pxjn advisories (warnings channel, never issues) ----
+
+    // scenario_binding_unbound_scenario — in a file WITH the table,
+    // every declared scenario with no binding row gets exactly one
+    // advisory hint naming the slug.
+    for slug in &spec.scenario.slugs {
+        if spec.scenario.bindings.iter().any(|row| row.id == *slug) {
+            continue;
+        }
+        report.warnings.push(Issue::new(
+            "scenario_binding_unbound_scenario",
+            file.clone(),
+            format!(
+                "scenario `{slug}` has no binding row in this file's `### Scenario bindings` table — the scenario is prose with no model claim (advisory; ticket specodelic-pxjn)"
+            ),
+        ));
+    }
+
+    // scenario_binding_covers_constraint + scenario_binding_uninformative
+    // — one shared walk over the binding rows.
+    let constraint_count = spec.constraints.len() as u64;
+    for row in &spec.scenario.bindings {
+        let cited = cited_own_constraints(spec, &row.id, "verifies");
+
+        // Coverage (FILE-SCOPED v1): the verifies ∩ own-file Constraint
+        // rows must be non-empty — an empty verifies or a states-only
+        // binding leaves the compliance claim unchecked. Anti-goal
+        // (pinned): citing an UNRELATED own constraint silences this
+        // advisory by construction — file-scope precision is a known
+        // accepted v1 weakness; requirement-scoped matching is ticket
+        // specodelic-dsyk.
+        if cited.is_empty() {
+            report.warnings.push(Issue::new(
+                "scenario_binding_covers_constraint",
+                file.clone(),
+                format!(
+                    "binding row `{}` cites no Constraint row of this file in its `verifies` cell — the scenario's compliance claim is unchecked (advisory; ticket specodelic-pxjn; requirement-scoped matching is ticket specodelic-dsyk)",
+                    row.id
+                ),
+            ));
+        }
+
+        // Saturation guard: MORE than 40% of the file's Constraint rows
+        // cited (pinned integer comparison `distinct * 5 > total * 2`),
+        // or the on cell citing EVERY declared Transition of the
+        // file's Model (a non-empty Model; an empty on cell never
+        // fires). One advisory per row, whichever arms fire.
+        let verifies_saturated = cited.len() as u64 * UNINFORMATIVE_VERIFIES_NUMERATOR
+            > constraint_count * UNINFORMATIVE_VERIFIES_DENOMINATOR;
+        let transitions_declared = spec.transitions.len();
+        let on_saturated = transitions_declared > 0
+            && cited_own_transitions(spec, &row.id, "on").len() == transitions_declared;
+        if verifies_saturated || on_saturated {
+            let why = if verifies_saturated && on_saturated {
+                "its `verifies` cell cites more than 40% of this file's Constraint rows AND its `on` cell cites every declared Transition".to_string()
+            } else if verifies_saturated {
+                format!(
+                    "its `verifies` cell cites {} of this file's {constraint_count} Constraint rows — more than the 40% saturation threshold",
+                    cited.len()
+                )
+            } else {
+                "its `on` cell cites every declared Transition of this file's Model".to_string()
+            };
+            report.warnings.push(Issue::new(
+                "scenario_binding_uninformative",
+                file.clone(),
+                format!(
+                    "binding row `{}` is uninformative: {why} — a binding that claims everything checks nothing (advisory; ticket specodelic-pxjn)",
+                    row.id
+                ),
+            ));
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// specodelic-vkxv — the conform reconciliation pass
+// (`linter-scenario_reconciliation`): the binding's on-set is the CLAIM,
+// the external oracle's ScenarioTrace records are the EVIDENCE, and this
+// pass reconciles the two LEDGERS. Corpus-level, not per-file: the
+// exact-match join is corpus-wide (a record binds the file that declares
+// its slug), so one pass over the whole corpus emits each finding once.
+// It is skipped ENTIRELY when the lint run carries no records — no
+// records ⇒ no findings, never fabricated (pinned acceptance). All
+// findings are advisory: warnings channel, exit 0, never `issues`.
+// Feedback loop: a trace touching an UNDECLARED transition is already
+// conform's indictment — this pass never re-reports conform's verdicts;
+// it compares ledgers only. Anti-goal (pinned): NO prose-similarity
+// checking between scenario text and binding cells — drift is detected
+// via evidence, not NLP.
+// ---------------------------------------------------------------------------
+
+/// The findings ledger for records that join nothing (orphans): the
+/// records have no owning file, so the label names the ledger itself —
+/// the same `<…>` convention as [`file_label`]'s path-less `<id>`.
+const RECORDS_LEDGER: &str = "<conform-records>";
+
+/// The DISTINCT trimmed transition ids one conform record's trace
+/// exercises — the evidence set joined against the binding's `on` cell.
+/// The trim mirrors conform's own action matching
+/// (`let action = step.action.trim()`), so the two engines read the
+/// same string out of one record.
+fn exercised_transitions(record: &ScenarioTrace) -> BTreeSet<&str> {
+    record.trace.iter().map(|step| step.action.trim()).collect()
+}
+
+/// `linter-scenario_reconciliation.md` — the corpus-level advisory
+/// checker reconciling binding on-sets (claim) against external oracle
+/// records (evidence). Three rules, all warnings-channel:
+/// - `scenario_reconciliation_orphan_record`: a record whose id matches
+///   NO declared `#### Scenario:` slug — the join is EXACT string
+///   equality (spec-audit GAP-1 is pinned: never fuzzy, prefix,
+///   suffix, or case-insensitive), so a near-miss id is named as an
+///   orphan, never silently matched (join-by-convention, not silence).
+/// - `scenario_reconciliation_missing_binding`: a slug with records but
+///   no binding row in its owning file — evidence exists, claim
+///   missing; both ledgers are named.
+/// - `scenario_reconciliation_divergence`: the record's exercised
+///   transitions ⊄ its binding row's `on` set — the trace touches a
+///   transition the claim omits; the finding names the scenario, the
+///   binding row id, AND the record.
+pub(crate) fn lint_scenario_reconciliation(
+    specs: &[Spec],
+    records: &[ScenarioTrace],
+    report: &mut Report,
+) {
+    for record in records {
+        let owners: Vec<&Spec> = specs
+            .iter()
+            .filter(|s| s.scenario.slugs.contains(&record.id))
+            .collect();
+        if owners.is_empty() {
+            report.warnings.push(Issue::new(
+                    "scenario_reconciliation_orphan_record",
+                    RECORDS_LEDGER,
+                    format!(
+                        "conform record `{}` matches no declared `#### Scenario:` slug in the corpus — the join is exact string equality, never a prefix, suffix, or case-insensitive match; rename the record or declare the scenario it probes (advisory; ticket specodelic-vkxv; openspec/specs/linter-scenario_reconciliation/spec.md)",
+                        record.id
+                    ),
+                ));
+            continue;
+        }
+        for owner in owners {
+            let Some(row) = owner
+                .scenario
+                .bindings
+                .iter()
+                .find(|row| row.id == record.id)
+            else {
+                report.warnings.push(Issue::new(
+                        "scenario_reconciliation_missing_binding",
+                        file_label(owner),
+                        format!(
+                            "conform record `{id}` exercises scenario `{id}` declared in this file, whose `### Scenario bindings` table carries no row for it — evidence exists, the model claim is missing; declare the binding row the record already exercises (advisory; ticket specodelic-vkxv; openspec/specs/linter-scenario_reconciliation/spec.md)",
+                            id = record.id
+                        ),
+                    ));
+                continue;
+            };
+            let on_set = cited_own_transitions(owner, &row.id, "on");
+            let uncovered: Vec<&str> = exercised_transitions(record)
+                .into_iter()
+                .filter(|action| !on_set.iter().any(|tid| tid.trim() == *action))
+                .collect();
+            if uncovered.is_empty() {
+                // evidence ⊆ claim — the clean reconciliation. (A clean
+                // reconciliation on a status=confirmed binding is the
+                // scenario card's top confidence tier — ticket
+                // specodelic-a950 computes the tier from the records
+                // itself; this checker only enforces, never couples.)
+                continue;
+            }
+            report.warnings.push(Issue::new(
+                    "scenario_reconciliation_divergence",
+                    file_label(owner),
+                    format!(
+                        "scenario `{slug}`: conform record `{slug}` exercises transition(s) {list} absent from binding row `{row}`'s `on` cell — the oracle's evidence touches what the binding's claim omits; extend the `on` cell or correct the record (advisory; ticket specodelic-vkxv; openspec/specs/linter-scenario_reconciliation/spec.md)",
+                        slug = record.id,
+                        list = uncovered
+                            .iter()
+                            .map(|t| format!("`{t}`"))
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                        row = row.id,
+                    ),
+                ));
+        }
     }
 }

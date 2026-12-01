@@ -55,6 +55,7 @@ mod feedback_init;
 mod fragment_unescape;
 mod graph_precedence_view;
 mod graph_projection;
+mod graph_scenario_view;
 mod graph_states_view;
 mod graph_views;
 mod hooks_hostile_output;

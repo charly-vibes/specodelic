@@ -1,0 +1,9 @@
+id = "near-miss-is-an-orphan-never-a-match"
+description = "conform reconciliation: exact-match identity pinned (vkxv)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "near_miss_slugs_are_orphans_never_matches"

@@ -1,7 +1,7 @@
 ---
 id: graph.views
 kind: intent
-statement: "WHEN the graph artifact is derived, THE graph-views capability SHALL emit a deterministic edge-list projection with canonical ids and annotated typing violations from any specodelic-compliant corpus, SHALL derive per-file state-machine, file-level traceability, and revision-labeled schema views from that artifact plus the lint-gated acset Schema value and the format revision marker alone, SHALL render folded per-file state-machine views (spk graph --view states) with fan-in counted over distinct source transitions, SHALL render cross-machine precedence views (spk graph --view precedence) in which State-target guards are arrows and Constraint-target guards are precondition frames, and SHALL annotate dangling references in every view — never from prose, never a view cleaner than its artifact."
+statement: "WHEN the graph artifact is derived, THE scenario card view SHALL render, for one binding-row slug, ONE parse-level projection joining the owning file's folded machine (citations highlighted, dangling citations annotated with no edges and no phantom nodes), the binding row's confidence tier (unconfirmed hatched, confirmed, attested over oracle records), the contract TOML's archetype and test bindings under the hh64 join, and the conform verdict records — each absent layer its labeled no_* element, byte-identical on re-runs, and never a view cleaner than the artifacts it reads."
 ---
 
 # graph-views Specification
@@ -20,21 +20,14 @@ the artifact they came from.
 | id | kind | expr | traces_to |
 |----|------|------|-----------|
 | process_lifecycle | invariant | `the capability advances through its declared lifecycle states under the repo's change process — each stage transition fires only when its stage gate holds` | [[graph.views]] |
-| canonical_ids            | invariant | `every edge-list endpoint is a canonical node ID (intent ID or qualified row ID) value; display labels (e.g. `refactor (intent)`-style label-qualified nodes) never appear in the projection — normalization happens at or before projection`                                                                 | [[graph.views]]  |
-| deterministic_projection | invariant | `re-running the projection over an unchanged corpus produces a byte-identical edge list — rows sorted, no timestamps, no iteration-order leakage`                                                                                                                        | [[graph.views]]  |
-| violations_annotated     | invariant | `every violation in the graph artifact appears as an annotation row in the edge list; a view rendered from a corpus with violations is never silently clean — dashed/annotated rendering is mandatory, omission forbidden`                                                | [[graph.views]]  |
-| derived_views_only       | invariant | `corpus views consume only graph artifacts; the schema view consumes only a versioned export of the lint-gated acset Schema value and format revision; no view parses prose, re-walks markdown, or embeds hand-authored structure`                                                                                            | [[graph.views]]  |
-| build_time_generation    | invariant | `rendered views are generated into the docs build at build time and never committed; no hand-edit path exists, so graph_is_derived_not_authored holds by construction and no staleness check is needed`                                                                    | [[graph.views]]  |
-| empty_corpus_valid       | invariant | `spk graph --format edges over any parseable corpus — including a directory with zero spec files, or a single intent with no cross-file edges — exits 0 and emits a well-formed (possibly empty) row set: graph extraction requires parsed, not linted (openspec/specs/graph/spec.md's scope note); rendered views are transform-level and additionally gated by corpus_scope_operational — an intentless corpus is refused there with a remediation hint, never silently rendered`                                                        | [[graph.views]]  |
-| corpus_scope_operational | invariant | `a corpus is in scope iff spk lint over it reports no invariant-rule findings and ≥1 intent file parses; corpora failing this (e.g. openspec-layout repositories) are out of scope until a parse-boundary adapter change lands — no view special-cases them`                                | [[graph.views]]  |
-| transitions_fold_to_edges | invariant | every transition row's `transitions.from`, `transitions.to`, and `transitions.guard` edge rows render as ONE solid labeled edge (`transition id (guard citations)`) in the transition's owning file's subgraph, with canonical node ids throughout and no raw field edges exposed | [[graph.views]] |
-| fan_in_distinct_sources | invariant | a state's `(fan-in N)` suffix counts DISTINCT source transitions — a transition whose from- and to-edges land on the same state counts once (specodelic-3xc) | [[graph.views]] |
-| violations_and_dangling_annotated | invariant | typing violations render as red-dashed annotated elements; dangling references render as red-dashed elements naming the unresolved target; a half-folded transition (undeclared from/to cell) draws no solid edge and no phantom state node — a slice render never reads as if a guard were absent | [[graph.views]] |
-| states_view_shape | invariant | a corpus with no transition edges renders the labeled `no_states` element and exits 0; re-running over an unchanged corpus is byte-identical; exit codes otherwise inherit the projection `exit_code_mapping` | [[graph.views]] |
-| state_guards_are_arrows | invariant | every cross-file `transitions.guard` edge row whose target kind is State renders exactly one precedence arrow from the target state's owning file to the guarded transition's owning file, labeled with both the target state id and the guarded transition id — the raw edge's direction flips, and the label carries both ids so the flip is auditable against `--format edges` | [[graph.views]] |
-| constraint_guards_are_frames | invariant | every cross-file guard edge row whose target kind is Constraint renders as a labeled precondition frame on the guarded file's lifeline and never as a precedence arrow — a Constraint citation asserts an invariant holds (always-or-never), and an arrow would assert an ordering the format does not specify | [[graph.views]] |
-| dangling_guard_annotated | invariant | every guard edge row whose target does not resolve in the rendered corpus renders as a red-dashed annotation element naming the unresolved target, and the guarded transition draws no precedence arrow — a slice render never reads as if a guard were absent (the states view's specodelic-szen contract class) | [[graph.views]] |
-| precedence_view_shape | invariant | a corpus with zero cross-file guard edges renders the labeled `no_precedence` element and exits 0; re-running over an unchanged corpus is byte-identical (sorted lifelines, sorted arrows, no timestamps) | [[graph.views]] |
+| card_is_parse_level | invariant | `the scenario card consumes the parsed Spec and the derived graph report alone — requires parsed, not linted — so a binding row renders while its file is lint-red mid-change; the value-set and target-kind contracts of binding cells stay the linter's beat, and the card never re-reports them` | [[graph.views]] |
+| card_join_key_ambiguity_refused | invariant | `the binding-row id IS the slug and the join key; a slug bound by zero rows renders the labeled no_projection element at exit 0, and a slug bound by more than one row refuses with a labeled error naming every binding file — a silent first-pick would render a claim the corpus never picked` | [[graph.views]] |
+| card_citations_highlight | invariant | every resolved given/asserts citation highlights its cited state with a dotted claim edge from the binding node, every resolved on citation bolds its transition's folded edge (the states view's folding conventions reused), and every verifies citation renders one labeled precondition frame on the binding node (constraint_guards_are_frames precedent) — never a machine node | [[graph.views]] |
+| card_dangling_no_phantom | invariant | every unresolved binding-cell citation renders as a red-dashed element naming the unresolved target and draws no edge and no node — no phantom elements ever (the specodelic-szen contract class); the card exits 0 over it, parse-level | [[graph.views]] |
+| card_confidence_tiers | invariant | every binding row grades into exactly one pinned tier — unconfirmed (status absent or draft: hatched gray dash + an unconfirmed badge), confirmed (status confirmed, no oracle evidence: plain, its own middle tier), attested (status confirmed AND ≥1 conform verdict record for the slug: the strongest tier with the verdict breakdown in the badge) — and the tier rides both the edges TSV annotation and the binding node's label/class | [[graph.views]] |
+| card_contract_layers_hh64 | invariant | the archetype and test-binding layers join by exact contract id == slug over the hh64 contract walk (every *.toml beneath the contracts dir, the dir-root config.toml alone excluded, `tests` entries keyed by runner carrying a non-empty command or flags, active-only contribution, DISTINCT pairs) — an absent layer renders no_archetype or no_test_bindings, the layers stay independent, and an inactive matching contract annotates without contributing; a contracts dir that is missing, empty, or malformed refuses with a labeled hint before any output | [[graph.views]] |
+| card_verdict_layer_labeled | invariant | the conform verdict layer grades attestation off the --oracle corpus classified parse-level against the binding's own file (conform::classify_traces — no lint gate, no compiled artifacts); with no records for the slug it renders the labeled no_conform_records element | [[graph.views]] |
+| card_view_shape | invariant | an unbound slug renders the labeled no_projection element and exits 0 in every format; re-running over an unchanged corpus is byte-identical (sorted machines, claims, dangles, contract rows, verdict counts); exit codes otherwise inherit the projection exit_code_mapping — typing violations exit 1 riding annotation rows, refusals exit 2 — and nothing is ever written to the worktree | [[graph.views]] |
 
 ## Model
 
@@ -47,34 +40,24 @@ the artifact they came from.
 ### Transitions
 
 | id          | from        | to          | guard                                                                                     |
-|-------------|-------------|-------------|-------------------------------------------------------------------------------------------|
+|-------------|-------------|-------------|--------------------------------------------------------------------------------------------|
 | approve     | proposed    | approved    | [[graph.views.process_lifecycle]] ∧ `proposal reviewed and approved by the maintainer`  |
-| implement   | approved    | implemented | [[graph.views.process_lifecycle]] ∧ `all tasks.md items complete; spk lint, transform tests, and openspec validate --strict pass`  |
-| archive     | implemented | archived    | [[graph.views.process_lifecycle]] ∧ `just archive-change id=add-precedence-view ran with the dual-format recipe`  |
+| implement   | approved    | implemented | [[graph.views.process_lifecycle]] ∧ `all tasks.md items complete; spk lint, view tests, and openspec validate --strict pass`  |
+| archive     | implemented | archived    | [[graph.views.process_lifecycle]] ∧ `just archive-change id=add-scenario-card ran with the dual-format recipe`  |
 
 ## Properties
 
 | id | kind | derives_from | generator | predicate |
 |----|------|--------------|-----------|-----------|
-| ids_never_labels | unit | [[graph.views.canonical_ids]] | `corpus_parsed_then_projected()` | `no TSV field matches a label-qualified node pattern` |
+| card_parse_level_checked | unit | [[graph.views.card_is_parse_level]] | `lint_dirty_fixture_rendered()` | `the card renders exit 0 over a binding row whose status column the row-shape rule would flag — the card is parse-level` |
+| card_join_key_checked | unit | [[graph.views.card_join_key_ambiguity_refused]] | `unbound_and_ambiguous_slugs()` | `unbound slug renders no_projection at exit 0 ∧ ambiguous slug exits 2 naming every binding file` |
+| card_citations_checked | unit | [[graph.views.card_citations_highlight]] | `two_exercised_transitions_plus_one_constraint()` | `exactly the 2 exercised transitions and 2 cited states highlight ∧ exactly 1 verifies frame renders` |
+| card_dangling_checked | unit | [[graph.views.card_dangling_no_phantom]] | `phantom_on_citation()` | `a red-dashed element names f1.ghost ∧ zero edge lines and zero node declarations for f1.ghost, exit 0` |
+| card_tiers_checked | unit | [[graph.views.card_confidence_tiers]] | `draft_confirmed_and_attested_rows()` | `draft renders hatched [unconfirmed] ∧ confirmed renders plain [confirmed] ∧ attested renders [attested: permitted 1] with --oracle` |
+| card_contract_layers_checked | unit | [[graph.views.card_contract_layers_hh64]] | `contracts_bound_and_unbound_to_the_slug()` | `unbound slug renders no_archetype + no_test_bindings ∧ tests render under no_archetype when the archetype cell is absent ∧ root config.toml is excluded` |
+| card_verdict_layer_checked | unit | [[graph.views.card_verdict_layer_labeled]] | `no_oracle_invocation()` | `the verdict layer renders the labeled no_conform_records element without --oracle` |
+| card_determinism_checked | unit | [[graph.views.card_view_shape]] | `card_rendered_twice_in_three_formats()` | `render_1 == render_2 in edges, dot, and mermaid` |
 | process_lifecycle_checked | unit | [[graph.views.process_lifecycle]] | `lifecycle_model_present()` | `check(file) == passed` |
-| rerun_byte_identical          | unit | [[graph.views.deterministic_projection]] | `same_corpus_projected_twice()`                       | `both runs byte-identical; also holds across invocation order of files`   |
-| violations_survive_projection | unit | [[graph.views.violations_annotated]]    | `corpus_with_known_typing_violations()`               | `edge list contains one annotation row per violation, none missing`       |
-| clean_corpus_no_annotations   | unit | [[graph.views.violations_annotated]]    | `lint_clean_corpus()`                                 | `edge list contains zero annotation rows`                                 |
-| views_from_artifact_only      | unit | [[graph.views.derived_views_only]]      | `view_rendered_with_prose_perturbation()`             | `rendered view byte-identical after perturbing prose blocks`              |
-| schema_view_revision_labeled  | unit | [[graph.views.derived_views_only]]      | `schema_value_rendered()`                         | `schema view names the format revision it was derived from`               |
-| build_output_not_committed    | unit | [[graph.views.build_time_generation]]   | `docs_build_completed()`                              | `git status clean — no rendered artifact tracked or staged`               |
-| empty_corpus_projection       | unit | [[graph.views.empty_corpus_valid]]      | `directory_with_zero_spec_files()`                    | `projection exits 0 with empty output — the view half is governed by corpus_scope_operational (an intentless corpus is refused: out_of_scope_refused)` |
-| single_intent_sane            | unit | [[graph.views.empty_corpus_valid]]      | `corpus_with_one_intent_no_cross_file_edges()`        | `file-level view renders one node; no crash`                              |
-| out_of_scope_refused          | unit | [[graph.views.corpus_scope_operational]] | `corpus_with_invariant_findings_or_no_intents()`      | `transform exits non-zero with a remediation hint naming the failed gate` |
-| transitions_folded_checked | unit | [[graph.views.transitions_fold_to_edges]] | `corpus_with_guarded_transition()` | `render contains one solid edge `f1.s1 -->|"f1.t1 (f1.c1)"| f1.s2` ∧ zero `transitions.from` field edges` |
-| fan_in_checked | unit | [[graph.views.fan_in_distinct_sources]] | `self_loop_plus_second_transition()` | `state renders (fan-in 2), not 3` |
-| dangling_checked | unit | [[graph.views.violations_and_dangling_annotated]] | `refactor_slice_without_graph()` | `render carries a red-dashed element naming graph.queryable ∧ no unguarded folded arrow` |
-| empty_and_deterministic_checked | unit | [[graph.views.states_view_shape]] | `transition_free_corpus_rendered_twice()` | `render_1 == render_2 == the labeled no_states element` |
-| state_guard_arrows_checked | unit | [[graph.views.state_guards_are_arrows]] | `corpus_with_parsed_and_queryable_guards()` | `arrows(view) == {specodelic→orchestrate, specodelic→graph, graph→refactor} ∧ every arrow label names its guarded transition id` |
-| constraint_guard_frames_checked | unit | [[graph.views.constraint_guards_are_frames]] | `live_corpus_rendered()` | `rename's lifeline carries 2 precondition frames ∧ zero arrows between rename and either linter file` |
-| dangling_guard_checked | unit | [[graph.views.dangling_guard_annotated]] | `refactor_slice_without_graph()` | `render contains one red-dashed element naming graph.queryable ∧ no refactor precedence arrow` |
-| precedence_shape_checked | unit | [[graph.views.precedence_view_shape]] | `guard_free_corpus_rendered_twice()` | `render_1 == render_2 == the labeled no_precedence element` |
 
 ## Requirements
 
@@ -353,4 +336,122 @@ a nonexistent path is an invocation error (exit 2).
 #### Scenario: Precedence byte-stable re-runs
 
 - **WHEN** the view runs twice over an unchanged corpus
+- **THEN** both outputs are byte-identical
+
+### Requirement: The scenario card view
+
+`spk graph --view scenario <slug>` SHALL render ONE parse-level
+projection joining the folded machine with citations highlighted, the
+binding's confidence tier, the contract TOML's archetype and test
+bindings, and the conform verdict records — derived from the parsed
+Spec and graph artifact alone. A slug bound by more than one row SHALL
+refuse with a labeled ambiguity error naming every binding file; an
+unbound slug SHALL render the labeled `no_projection` element and exit
+0.
+
+#### Scenario: One projection per binding row
+
+- **WHEN** the view runs over a corpus whose `### Scenario bindings`
+  table binds `renders-card` to a machine with states `s1`/`s2`/`s3`,
+  transitions `t1`/`t2`/`t3`, and constraint `c1` — the row claims
+  given `s1`, on `t1` and `t2`, asserts `s3`, verifies `c1`
+- **THEN** exactly the two exercised transitions and exactly the two
+  cited states render highlighted, `t3` and `s2` stay unhighlighted,
+  and exactly one precondition frame renders for `c1`
+
+#### Scenario: An unbound slug is labeled, not clean
+
+- **WHEN** the view runs for a slug no binding row carries
+- **THEN** the output is the labeled `no_projection` element and the
+  command exits 0 — in every format, and regardless of the contracts
+  dir (the join key fires before any other input loads)
+
+#### Scenario: An ambiguous slug refuses
+
+- **WHEN** two files each carry a binding row with the same slug
+- **THEN** the command exits 2 with a labeled refusal naming every
+  binding file — the card projects exactly one binding row, and a
+  silent first-pick would lie about which claim rendered
+
+### Requirement: Binding citations highlight the machine; dangling citations draw nothing
+
+A resolved binding cell (`given`/`on`/`asserts`) SHALL highlight its
+cited machine element — cited states bold with a dotted claim edge,
+exercised transitions' folded edges bold — reusing the states view's
+folding conventions. A `verifies` cell SHALL render each cited
+constraint as one labeled precondition frame attached to the binding
+node, never a machine node. An unresolvable citation SHALL render as a
+red-dashed dangling element and SHALL draw no edge and no node.
+
+#### Scenario: A phantom transition id draws no phantom
+
+- **WHEN** a binding row's `on` cell cites `[[f1.ghost]]`, which
+  resolves in no file (the fixture may be lint-dirty — the card is
+  parse-level)
+- **THEN** the output carries a red-dashed dangling element naming
+  `f1.ghost` in all three formats, the command exits 0, and no edge
+  line and no node declaration exist for `f1.ghost`
+
+### Requirement: Confidence tiers grade every binding row
+
+Each binding row's confidence SHALL grade into one of three pinned
+tiers: `unconfirmed` (status absent or `draft`), `confirmed` (status
+`confirmed` with no conform evidence for the slug), or `attested`
+(status `confirmed` AND at least one conform verdict record for the
+slug). The tier SHALL ride the binding row's annotation column in the
+edges TSV and the binding node's label and class in dot/mermaid.
+
+#### Scenario: Draft, confirmed, and attested rows grade apart
+
+- **WHEN** one file binds three slugs — one with `status = draft`, one
+  with `status = confirmed`, one with `status = confirmed` plus an
+  oracle record whose trace walks the declared machine — and the view
+  runs with `--oracle` naming that corpus
+- **THEN** the draft row renders hatched `[unconfirmed]`, the
+  confirmed row renders plain `[confirmed]`, and the attested row
+  renders the strongest tier `[attested: permitted 1]`
+
+### Requirement: The contract and verdict layers render or render their labeled absence
+
+The card's contract layers SHALL join by exact contract `id` == slug
+over the hh64 contract walk (every `*.toml` under the contracts dir,
+root `config.toml` excluded): active contracts contribute the
+`archetype` cell and their DISTINCT `[[tests.<runner>]]` entries; an
+absent layer SHALL render the labeled `no_archetype` or
+`no_test_bindings` element. The conform verdict layer SHALL grade
+attestation off `--oracle`, rendering the labeled `no_conform_records`
+element absent oracle records.
+
+#### Scenario: Absent layers stay labeled
+
+- **WHEN** the view runs for a slug whose contracts dir binds other
+  scenarios only
+- **THEN** the output carries the labeled `no_archetype` and
+  `no_test_bindings` elements; a matching contract with tests but no
+  archetype cell renders the test rows under a `no_archetype` element;
+  and with no `--oracle` the verdict layer is the labeled
+  `no_conform_records` element
+
+#### Scenario: Broken contract input refuses before output
+
+- **WHEN** `--contracts` names a path that is not a directory, a
+  directory with zero contract TOMLs, or a directory holding a
+  contract with no `id`
+- **THEN** the command exits 2 with a labeled refusal and remediation
+  hint, and no card bytes are written
+
+### Requirement: Deterministic scenario card projection
+
+Re-running the view over an unchanged corpus SHALL be byte-identical —
+sorted everywhere (machines, claims, dangles, contract rows, verdict
+counts), no timestamps, no iteration-order leakage — and nothing is
+ever written to the worktree. Exit codes inherit the projection
+`exit_code_mapping` (openspec/specs/errors/spec.md): typing violations
+are findings (exit 1) riding along as annotation rows, invocation and
+refusal errors are exit 2, and `no_projection` is exit 0.
+
+#### Scenario: Card byte-stable re-runs
+
+- **WHEN** the view runs twice over an unchanged corpus, in each of
+  the three formats
 - **THEN** both outputs are byte-identical

@@ -561,8 +561,9 @@ pub fn edges_tsv(specs: &[Spec]) -> String {
 }
 
 /// DOT string escaping — ids and labels are always double-quoted, so the
-/// only characters that can break out are backslash and quote.
-fn dot_escape(text: &str) -> String {
+/// only characters that can break out are backslash and quote. Shared
+/// with the scenario card's renderers (add-scenario-card).
+pub(crate) fn dot_escape(text: &str) -> String {
     text.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
@@ -655,8 +656,9 @@ pub fn dot_projection(specs: &[Spec]) -> String {
 /// to spaces so label text can never start a diagram line (a line
 /// starting `end` closes the enclosing subgraph). Already-safe text
 /// stays byte-identical (D8). Mirrors scripts/view_common.py's
-/// mermaid_escape (specodelic-ils B2).
-fn mermaid_escape(text: &str) -> String {
+/// mermaid_escape (specodelic-ils B2). Shared with the scenario card's
+/// renderers (add-scenario-card).
+pub(crate) fn mermaid_escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('"', "&quot;")
         .replace('<', "&lt;")
@@ -670,8 +672,9 @@ fn mermaid_escape(text: &str) -> String {
 /// sanitize to `[A-Za-z0-9_]` and the original id rides as the quoted
 /// node label. Sanitization is made injective with `_2`, `_3` suffixes —
 /// `a.b` and `a_b` must not merge into one drawn node. `reserved` names
-/// (the dangling notes) are never assigned to regular nodes.
-fn mermaid_node_ids(
+/// (the dangling notes) are never assigned to regular nodes. Shared with
+/// the scenario card's renderers (add-scenario-card).
+pub(crate) fn mermaid_node_ids(
     ids: &BTreeSet<String>,
     reserved: &BTreeSet<String>,
 ) -> BTreeMap<String, String> {
@@ -868,13 +871,15 @@ pub(crate) struct WiringRow {
     pub instances: usize,
 }
 
-/// Map a canonical node id to its owning file: intent ids are their own
-/// file; qualified row ids split at the last dot (the resolution
-/// convention of record, specodelic-njh — row ids are single-segment so
-/// the file prefix is everything before it). An id attributable to no
-/// known file falls back to itself — the wiring view never silently drops
-/// an edge it cannot attribute (D3).
-fn owning_file(id: &str, kinds: &BTreeMap<String, NodeKind>) -> String {
+/// Map a canonical node id to its owning file — the wiring view's
+/// collapse key, now shared with the scenario card's violation scoping
+/// (add-scenario-card): intent ids are their own file; qualified row ids
+/// split at the last dot (the resolution convention of record,
+/// specodelic-njh — row ids are single-segment so the file prefix is
+/// everything before it). An id attributable to no known file falls back
+/// to itself — the wiring view never silently drops an edge it cannot
+/// attribute (D3).
+pub(crate) fn owning_file(id: &str, kinds: &BTreeMap<String, NodeKind>) -> String {
     if kinds.get(id) == Some(&NodeKind::Intent) {
         return id.to_string();
     }
@@ -1045,6 +1050,7 @@ pub(crate) const NO_STATES_NOTE: &str =
 /// from/to/guard edges collapsed onto one labeled arrow. Guard
 /// citations ride the label as `(…)` annotations; they stay separate
 /// dashed edges in the raw projection only.
+#[derive(Debug)]
 pub(crate) struct StatesTransition {
     pub id: String,
     pub from: String,
@@ -1055,6 +1061,7 @@ pub(crate) struct StatesTransition {
 /// One file's folded state machine: the states its transitions touch,
 /// its folded transitions, and per-state fan-in over DISTINCT source
 /// transitions (specodelic-3xc — a self-loop counts once).
+#[derive(Debug)]
 pub(crate) struct StatesMachine {
     pub file: String,
     pub states: BTreeSet<String>,
@@ -1154,8 +1161,9 @@ pub(crate) fn states_projection(
 /// Guard citations folded into one edge label: transition id followed
 /// by its citations joined inside one parenthesized annotation —
 /// `t1 (a b)` for guards a, b; an empty guard cell renders no
-/// annotation.
-fn states_label(t: &StatesTransition) -> String {
+/// annotation. Shared with the scenario card's renderers
+/// (add-scenario-card).
+pub(crate) fn states_label(t: &StatesTransition) -> String {
     if t.guards.is_empty() {
         t.id.clone()
     } else {
@@ -1165,8 +1173,9 @@ fn states_label(t: &StatesTransition) -> String {
 
 /// Fan-in suffix for a state node label — shown only when the state
 /// receives at least one distinct source transition (the Python view's
-/// `(fan-in N)` label convention, specodelic-3xc multiplicity).
-fn states_fan_in_suffix(m: &StatesMachine, state: &str) -> String {
+/// `(fan-in N)` label convention, specodelic-3xc multiplicity). Shared
+/// with the scenario card's renderers (add-scenario-card).
+pub(crate) fn states_fan_in_suffix(m: &StatesMachine, state: &str) -> String {
     match m.fan_in.get(state) {
         Some(n) if *n > 0 => format!(" (fan-in {n})"),
         _ => String::new(),
@@ -1221,7 +1230,9 @@ fn render_states_tsv(machines: &[StatesMachine], dangling: &[DanglingRef]) -> St
 /// annotation with an anchor state points at it; one without (the
 /// anchor transition left the fold, e.g. an undeclared from/to cell)
 /// renders standalone — annotated either way, never silently clean.
-fn states_dangling_annotations(
+/// Shared with the scenario card's renderers (add-scenario-card), over a
+/// single-machine slice.
+pub(crate) fn states_dangling_annotations(
     machines: &[StatesMachine],
     dangling: &[DanglingRef],
 ) -> Vec<(usize, Option<String>, String, String)> {

@@ -1,13 +1,16 @@
 // Command handlers (split from main.rs — specodelic-g17 file_lines ratchet).
 use crate::commands::{self, as_failure};
-use crate::{MAX_INPUT_BYTES, collect_specs, emit_report, openspec_tree_present, parse_batch};
+use crate::{
+    GraphFormat, MAX_INPUT_BYTES, collect_specs, emit_report, openspec_tree_present, parse_batch,
+};
 
 use genesis::guide::{Output, OutputFormat, Verbosity};
 use specodelic::checklist::Checklist;
 use specodelic::spec::Spec;
-use specodelic::{compile, conform, graph, human, lint, merge, rename};
+use specodelic::{compile, conform, graph, graph_scenario, human, lint, merge, rename};
 
 use std::collections::BTreeSet;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 /// One path's canonical spelling, falling back to the path itself when it
@@ -1009,6 +1012,58 @@ pub(crate) fn cmd_conform(
                 out = out.with_warning(w.clone());
             }
             emit_report(out, None, format, verbosity, stdout, stderr);
+            2
+        }
+    }
+}
+
+/// `spk graph --view scenario <slug>` (add-scenario-card): the ONE
+/// parse-level scenario card projection over the three text formats —
+/// the raw text straight to stdout (the documented `--format` exception,
+/// same as every other view), refusals as labeled envelopes on stderr,
+/// exit 2. Exit codes follow the projection `exit_code_mapping` the
+/// views inherit: typing violations are findings (exit 1) riding the
+/// annotation rows; an unbound slug is the labeled `no_projection`
+/// element at exit 0 (the card is parse-level — it renders mid-change
+/// while lint is red — and never writes to the worktree).
+pub(crate) fn cmd_graph_scenario_projection(
+    specs: &[Spec],
+    format: &GraphFormat,
+    slug: &str,
+    contracts_dir: Option<&str>,
+    oracle: Option<&str>,
+    stdout: &mut impl Write,
+    stderr: &mut impl Write,
+) -> i32 {
+    let contracts_dir = contracts_dir.unwrap_or(graph_scenario::DEFAULT_CONTRACTS_DIR);
+    let rendered = match format {
+        GraphFormat::Edges => graph_scenario::scenario_tsv(specs, slug, contracts_dir, oracle),
+        GraphFormat::Dot => graph_scenario::scenario_dot(specs, slug, contracts_dir, oracle),
+        GraphFormat::Mermaid => {
+            graph_scenario::scenario_mermaid(specs, slug, contracts_dir, oracle)
+        }
+    };
+    match rendered {
+        Ok(text) => {
+            let _ = write!(stdout, "{text}");
+            // F8 (specodelic-0zk): corpus typing violations flip the exit
+            // code without changing the projection text (D3).
+            if graph::build(specs).violations.is_empty() {
+                0
+            } else {
+                1
+            }
+        }
+        Err(e) => {
+            let out: Output<()> =
+                Output::failure(format!("{}: {}", e.stage, e.message)).with_next_step(e.hint);
+            let _ = out.emit(
+                crate::VERSION,
+                OutputFormat::Json,
+                Verbosity::Quiet,
+                &mut Vec::new(),
+                stderr,
+            );
             2
         }
     }

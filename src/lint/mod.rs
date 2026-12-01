@@ -234,11 +234,60 @@ pub const RULE_TABLE: &[(&str, &str)] = &[
         "scenario_binding_refs_own_file",
         "every [[link]] in a binding row's given/on/asserts/verifies cell must resolve in the binding row's own file — the scenario view projects one file's machine, a foreign frame has no lifeline; resolution and target-kind stay total_refs/ref_kind_compatible's beat (never double-reported); walked only in files carrying the table (openspec/specs/linter-scenario_bindings/spec.md, Revision 23)",
     ),
+    (
+        "scenario_binding_covers_constraint",
+        "every binding row's `verifies` cell must cite at least one Constraint row of the binding row's own file — an empty verifies cell or a states-only binding leaves the scenario's compliance claim unchecked; FILE-SCOPED v1: citing an unrelated own constraint silences the advisory by construction (accepted weakness; requirement-scoped matching is ticket specodelic-dsyk); advisory on the warnings channel (exit 0), never an Issue (openspec/specs/linter-scenario_bindings/spec.md)",
+    ),
+    (
+        "scenario_binding_unbound_scenario",
+        "in a file that carries a `### Scenario bindings` table, every declared `#### Scenario:` heading with no binding row gets exactly one advisory hint naming the scenario slug — prose with no model claim; advisory on the warnings channel (exit 0), never an Issue (openspec/specs/linter-scenario_bindings/spec.md)",
+    ),
+    (
+        "scenario_binding_table_absent",
+        "a file with NO `### Scenario bindings` table gets exactly ONE file-level advisory hint (the rollout meter — deliberately ends the former zero-findings day 0); advisory on the warnings channel (exit 0), never an Issue (openspec/specs/linter-scenario_bindings/spec.md)",
+    ),
+    (
+        "scenario_binding_uninformative",
+        "a binding row is uninformative when its `verifies` cell cites MORE than 40% of the file's Constraint rows (pinned integer comparison `distinct_cited * 5 > total * 2`, never floats; small-file behavior follows the same comparison — 1-2 constraint rows make any citation saturating) or its `on` cell cites EVERY declared Transition of the file's Model (a non-empty Model; an empty on cell never fires) — one advisory per row naming the scenario; advisory on the warnings channel (exit 0), never an Issue (openspec/specs/linter-scenario_bindings/spec.md)",
+    ),
+    (
+        "scenario_reconciliation_divergence",
+        "a conform record whose exercised transitions are not a subset of its scenario's binding row's `on` cell — the oracle's evidence touches a transition the binding's claim omits, and the finding names the scenario, the binding row id, and the record; advisory on the warnings channel (exit 0), never an Issue; fires only when `spk lint --conform-records` supplies records — no records, no findings (openspec/specs/linter-scenario_reconciliation/spec.md)",
+    ),
+    (
+        "scenario_reconciliation_missing_binding",
+        "a declared `#### Scenario:` slug that a conform record exercises but that has no `### Scenario bindings` row in its owning file — evidence exists while the model claim is missing, and the finding names both ledgers (the record and the file's table); advisory on the warnings channel (exit 0), never an Issue; fires only when `spk lint --conform-records` supplies records (openspec/specs/linter-scenario_reconciliation/spec.md)",
+    ),
+    (
+        "scenario_reconciliation_orphan_record",
+        "a conform record whose id matches no declared `#### Scenario:` slug corpus-wide — the join is exact string equality (never a prefix, suffix, or case-insensitive match; join-by-convention is pinned, not silent), so the record reconciles nothing and is named as an orphan; advisory on the warnings channel (exit 0), never an Issue; fires only when `spk lint --conform-records` supplies records (openspec/specs/linter-scenario_reconciliation/spec.md)",
+    ),
 ];
 
 /// The stable rule identifier for a bare rule name: `linter.<name>`.
 pub fn rule_id(rule: &str) -> String {
     format!("linter.{rule}")
+}
+
+/// The bare rule ids of the pxjn scenario-coverage rollout-meter hints.
+/// Single source shared by [`is_scenario_coverage_hint`]; the catalog
+/// test in `src/lint/tests/scenario_coverage.rs` asserts each resolves
+/// in [`RULE_TABLE`], so a rename cannot silently dead the exemption.
+pub const SCENARIO_COVERAGE_HINT_RULES: &[&str] = &[
+    "scenario_binding_table_absent",
+    "scenario_binding_unbound_scenario",
+];
+
+/// Is `rule_id` one of the pxjn scenario-coverage rollout-meter hints?
+/// The hints warn on EVERY spec file until it adopts the bindings
+/// table, so callers whose contract is "this surface adds no findings
+/// of its own" (checklists, generated corpora, the conformance matrix)
+/// exempt exactly these two rule ids — never the labeled rules or the
+/// coverage/saturation advisories, which only fire where a table lives.
+pub fn is_scenario_coverage_hint(rid: &str) -> bool {
+    SCENARIO_COVERAGE_HINT_RULES
+        .iter()
+        .any(|rule| rule_id(rule) == rid)
 }
 
 /// Look up a rule's one-line semantics by bare rule name.
@@ -247,6 +296,63 @@ pub fn rule_semantics(rule: &str) -> Option<&'static str> {
         .iter()
         .find(|(name, _)| *name == rule)
         .map(|(_, semantics)| *semantics)
+}
+
+/// The lint run's conform-records request (ticket specodelic-vkxv).
+/// `spk lint --conform-records` parses the oracle JSONL through conform's
+/// own `parse_corpus` and installs the records here before `cmd_lint`
+/// runs; [`lint_corpus`] hands them to the reconciliation pass. The
+/// carrier exists ONLY because the lint CLI's envelope builder
+/// (`cmd_lint`, src/commands/corpus.rs) cannot take a records parameter
+/// without widening a signature a concurrently-edited file owns — it is
+/// process-local, set and cleared around one CLI invocation, and every
+/// other entry point sees `None`, so the checker stays skipped there
+/// (no records ⇒ no findings, never fabricated). Tests drive the
+/// explicit [`lint_corpus_records`] seam instead of touching state.
+static CONFORM_RECORDS: std::sync::Mutex<
+    Option<std::sync::Arc<Vec<crate::conform::ScenarioTrace>>>,
+> = std::sync::Mutex::new(None);
+
+/// Install the parsed oracle records for THIS process's lint run (see
+/// [`CONFORM_RECORDS`]). Returns a [`ConformRecordsGuard`] — hold it
+/// for the duration of the run; dropping it restores absence even on
+/// an early return.
+pub fn set_conform_records(
+    records: std::sync::Arc<Vec<crate::conform::ScenarioTrace>>,
+) -> ConformRecordsGuard {
+    *CONFORM_RECORDS
+        .lock()
+        .expect("conform-records carrier poisoned") = Some(records);
+    ConformRecordsGuard
+}
+
+/// Restores records-absence when the `--conform-records` lint run's
+/// scope ends, however it ends — a future early return between set and
+/// clear can no longer leak records into a later in-process lint run
+/// (RO5U review Medium 1, 2026-12-01).
+pub struct ConformRecordsGuard;
+
+impl Drop for ConformRecordsGuard {
+    fn drop(&mut self) {
+        clear_conform_records();
+    }
+}
+
+/// Drop the request — the CLI arm restores absence once `cmd_lint`
+/// returns.
+pub fn clear_conform_records() {
+    *CONFORM_RECORDS
+        .lock()
+        .expect("conform-records carrier poisoned") = None;
+}
+
+/// The request snapshot for [`lint_corpus`]: `None` everywhere but a
+/// `--conform-records` run.
+fn conform_records_request() -> Option<std::sync::Arc<Vec<crate::conform::ScenarioTrace>>> {
+    CONFORM_RECORDS
+        .lock()
+        .expect("conform-records carrier poisoned")
+        .clone()
 }
 
 /// Corpus lint report.
@@ -291,6 +397,22 @@ pub const EXEMPT_FILES: &[&str] = &[
 
 /// Lint a whole corpus (all specs together) and return the report.
 pub fn lint_corpus(specs: &[Spec]) -> Report {
+    let request = conform_records_request();
+    lint_corpus_records(specs, request.as_deref().map(Vec::as_slice))
+}
+
+/// [`lint_corpus`] with the conform records made explicit (ticket
+/// specodelic-vkxv): `Some(records)` runs the advisory
+/// scenario-reconciliation pass over the whole corpus after the
+/// per-file families; `None` — every caller that did not ask for
+/// reconciliation — skips it entirely (no records ⇒ no findings, never
+/// fabricated). The `--conform-records` CLI arm reaches this through
+/// the carrier; tests drive this seam directly, without touching
+/// process state.
+pub(crate) fn lint_corpus_records(
+    specs: &[Spec],
+    records: Option<&[crate::conform::ScenarioTrace]>,
+) -> Report {
     let mut report = Report {
         files_linted: specs.len(),
         issues: vec![],
@@ -307,6 +429,9 @@ pub fn lint_corpus(specs: &[Spec]) -> Report {
     lint_graph_shape(specs, &mut report);
     lint_observability(specs, &mut report);
     content_advisories::lint_content_advisories(specs, &mut report);
+    if let Some(records) = records {
+        rules::lint_scenario_reconciliation(specs, records, &mut report);
+    }
     report.issues.extend(schema_drift_findings(specs));
     crate::packs::pack_pass(specs, &mut report);
     report
@@ -358,7 +483,12 @@ pub fn frontmatter_findings(specs: &[Spec]) -> Vec<Issue> {
 /// `linter-referential_integrity.md` — unique ids per file plus the
 /// corpus-wide reference rules (`total_refs`, `ref_kind_compatible`,
 /// `no_self_ref`).
-pub fn referential_findings(specs: &[Spec]) -> Vec<Issue> {
+/// The referential stage as a full Report — the warnings-bearing
+/// variant (RO5U fix, specodelic-pxjn): the binding family's pxjn
+/// advisories ride this stage engine-side, so callers that surface the
+/// warnings channel must read them HERE; the issues-only
+/// [`referential_findings`] view silently drops them.
+pub fn referential_stage(specs: &[Spec]) -> Report {
     let mut report = empty_report(specs.len());
     for spec in specs {
         lint_referential_family(spec, &mut report);
@@ -370,7 +500,13 @@ pub fn referential_findings(specs: &[Spec]) -> Vec<Issue> {
     }
     lint_references(specs, &mut report);
     lint_ref_kinds(specs, &mut report);
-    report.issues
+    report
+}
+
+/// Issues-only view of [`referential_stage`] — the checker-verdict
+/// surface (advisories never gate, so they are absent by contract).
+pub fn referential_findings(specs: &[Spec]) -> Vec<Issue> {
+    referential_stage(specs).issues
 }
 
 /// `linter-graph_shape.md` — acyclicity and root reachability.
@@ -817,6 +953,14 @@ mod tests {
                 "---\nid: sb.fixture\nkind: intent\nstatement: \"THE sb SHALL bind\"\n---\n\n## Constraints\n\n| id | kind | expr | traces_to |\n|----|------|------|-----------|\n| folded_machines | invariant | `x` | [[sb.fixture]] |\n\n## Requirements\n\n### Requirement: Render\n\nThe system SHALL render.\n\n#### Scenario: renders folded machines\n\n- **WHEN** the artifact parses\n- **THEN** the view renders\n\n### Scenario bindings\n\n| id | given | on | asserts | verifies |\n|----|-------|----|---------|----------|\n| renders-folded |  |  |  | [[demo.sb2.foreign_row]] |\n",
                 "sb-fixture.md",
             ),
+            // fires scenario_binding_uninformative (pxjn): the binding
+            // row's verifies cites the file's ONLY constraint —
+            // `1 * 5 > 1 * 2` — saturating by the pinned comparison,
+            // while coverage stays clean (the citation is real).
+            spec_at(
+                "---\nid: demo.sb3\nkind: intent\nstatement: \"THE sb3 SHALL bind\"\n---\n\n## Constraints\n\n| id | kind | expr | traces_to |\n|----|------|------|-----------|\n| only_row | invariant | `x` | [[demo.sb3]] |\n\n## Model\n\n### States\n\n- s1\n\n### Transitions\n\n| id | from | to | guard |\n|----|------|----|-------|\n| t1 | s1 | s1 | `x` |\n\n## Properties\n\n| id | kind | derives_from | generator | predicate |\n|----|------|--------------|-----------|------------|\n| p | unit | [[demo.sb3.only_row]] | `g()` | `x` |\n\n## Requirements\n\n### Requirement: Bind\n\nThe system SHALL bind.\n\n#### Scenario: binds everything\n\n- **WHEN** x\n- **THEN** y\n\n### Scenario bindings\n\n| id | given | on | asserts | verifies |\n|----|-------|----|---------|----------|\n| binds-everything |  |  |  | [[demo.sb3.only_row]] |\n",
+                "sb3-fixture.md",
+            ),
             spec_at(
                 "---\nid: demo.sb2\nkind: intent\nstatement: \"THE sb2 SHALL hold\"\n---\n\n## Constraints\n\n| id | kind | expr | traces_to |\n|----|------|------|-----------|\n| foreign_row | invariant | `x` | [[demo.sb2]] |\n\n## Model\n\n### States\n\n- s1\n\n### Transitions\n\n| id | from | to | guard |\n|----|------|----|-------|\n| t | s1 | s1 | [[demo.sb2.foreign_row]] |\n\n## Properties\n\n| id | kind | derives_from | generator | predicate |\n|----|------|--------------|-----------|------------|\n| p | unit | [[demo.sb2.foreign_row]] | `g()` | `x` |\n",
                 "sb2-fixture.md",
@@ -878,7 +1022,14 @@ mod tests {
         );
         let report = lint_all(&[mapped_spec()], &[cl]);
         assert!(report.issues.is_empty(), "{:?}", report.issues);
-        assert!(report.warnings.is_empty(), "{:?}", report.warnings);
+        assert!(
+            report
+                .warnings
+                .iter()
+                .all(|w| is_scenario_coverage_hint(&w.rule_id)),
+            "the checklist pass adds no findings of its own (pxjn rollout-meter hints exempt): {:?}",
+            report.warnings
+        );
     }
 
     /// No declared checklist → not_applicable: the pass runs but emits
@@ -1067,7 +1218,21 @@ mod tests {
             // text-only fixture corpus (the pack pass reads files from
             // disk); their coverage contract is tests/cli.rs's pack suite
             // (task 3.3: every manifest facet mutation → labeled finding)
-            .filter(|name| !matches!(*name, "pack_shape" | "orphan_vocabulary" | "skew_advisory"))
+            // The scenario-reconciliation rules are exempt the same way:
+            // they fire only when --conform-records supplies records (a
+            // carrier this text-only pass never sets); their coverage
+            // contract is tests::scenario_reconciliation's module.
+            .filter(|name| {
+                !matches!(
+                    *name,
+                    "pack_shape"
+                        | "orphan_vocabulary"
+                        | "skew_advisory"
+                        | "scenario_reconciliation_divergence"
+                        | "scenario_reconciliation_missing_binding"
+                        | "scenario_reconciliation_orphan_record"
+                )
+            })
             .collect();
         let catalog_set: BTreeSet<String> = catalog.into_iter().map(String::from).collect();
         assert_eq!(
@@ -2007,6 +2172,12 @@ mod tests {
 
     #[path = "ref_kind.rs"]
     mod ref_kind;
+
+    #[path = "scenario_coverage.rs"]
+    mod scenario_coverage;
+
+    #[path = "scenario_reconciliation.rs"]
+    mod scenario_reconciliation;
 }
 
 #[cfg(test)]

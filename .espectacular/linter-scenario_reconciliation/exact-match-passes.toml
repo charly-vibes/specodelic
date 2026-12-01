@@ -1,0 +1,9 @@
+id = "exact-match-passes"
+description = "conform reconciliation: the exact-match join (vkxv)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "a_record_joins_the_file_that_declares_its_slug"

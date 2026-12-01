@@ -1,0 +1,9 @@
+id = "a-real-verifies-citation-passes"
+description = "scenario coverage gate: verifies citing an own constraint is clean (pxjn)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "verifies_citing_an_own_constraint_is_coverage_clean"

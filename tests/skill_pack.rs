@@ -345,9 +345,13 @@ fn embedded_example_lints_clean_through_the_corpus_api() {
         "the embedded example must lint with zero findings: {:?}",
         report.issues
     );
+    // pxjn rollout-meter hints warn on every table-less file — exempt.
     assert!(
-        report.warnings.is_empty(),
-        "the embedded example must lint with zero warnings: {:?}",
+        report
+            .warnings
+            .iter()
+            .all(|w| specodelic::lint::is_scenario_coverage_hint(&w.rule_id)),
+        "the embedded example must lint with zero findings beyond the rollout hints: {:?}",
         report.warnings
     );
 }

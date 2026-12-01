@@ -730,8 +730,15 @@ fn mutual_observation_is_not_a_cycle() {
         json["data"]["issues"]
     );
     assert!(
-        json["warnings"].as_array().unwrap_p().is_empty(),
-        "both effects are observed — no warnings either: {}",
+        json["warnings"]
+            .as_array()
+            .unwrap_p()
+            .iter()
+            .all(|w| w["message"]
+                .as_str()
+                .unwrap_or_default()
+                .contains("scenario_binding_table_absent")),
+        "both effects are observed — only the pxjn rollout hint may warn: {}",
         json["warnings"]
     );
 }

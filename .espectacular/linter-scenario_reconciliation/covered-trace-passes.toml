@@ -1,0 +1,9 @@
+id = "covered-trace-passes"
+description = "conform reconciliation: evidence within the on-set is clean (vkxv)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "evidence_within_the_on_set_is_clean"

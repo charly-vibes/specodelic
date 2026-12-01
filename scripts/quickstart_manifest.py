@@ -99,7 +99,7 @@ def scenario_table():
              fixture=f"{fx}/05-model-fixed/reservation-order.md", setup=[], mutate=None),
         # (the typo-fix stage's output block has no command fence in the doc)
         dict(doc=WORKED, first_line="lint: 1 file(s) linted, 7 finding(s), "
-             "0 advisory warning(s)",
+             "1 advisory warning(s)", contains="Model section incomplete",
              fixture=f"{fx}/03-constraints-fixed/reservation-order.md",
              setup=[], mutate=None, cmds=[lint]),
         # -- worked-example.md: final-state pipeline on the finished file --

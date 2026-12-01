@@ -12,7 +12,7 @@
   "expected_claim_ids": [],
   "invariants_checked": [],
   "outcome": "exploration_only",
-  "scope_sha256": "7adbbced4e5fa162e754d5973464b6661a04268ba74e1c78aaaf86b296461e17",
+  "scope_sha256": "3476f1d085ded2d43c6f5ba3cc9ffa89cee9feb70e92939463152db5f62806ea",
   "states_explored": 7,
   "trust_base": {
     "assumed": [

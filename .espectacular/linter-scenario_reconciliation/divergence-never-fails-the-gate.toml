@@ -1,0 +1,9 @@
+id = "divergence-never-fails-the-gate"
+description = "conform reconciliation: warnings-channel discipline (vkxv)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "reconciliation_findings_never_land_in_issues"

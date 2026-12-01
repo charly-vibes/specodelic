@@ -572,45 +572,13 @@ class Env:
         self.file_rows: Dict[str, List[str]] = {}
         self.kinds: Dict[str, Endpoint] = {}
         for spec in specs:
-            file_id = spec.file_id
-            self.nodes.add(file_id)
-            for row in spec.constraints:
-                self.nodes.add("{}.{}".format(file_id, row.id))
-            for row in spec.properties:
-                self.nodes.add("{}.{}".format(file_id, row.id))
-            for row in spec.states:
-                self.nodes.add("{}.{}".format(file_id, row.id))
-            for row in spec.transitions:
-                self.nodes.add("{}.{}".format(file_id, row.id))
-            self.file_rows.setdefault(file_id, []).extend(spec.defined_ids())
+            self._ingest_ids(spec)
         for spec in specs:
-            file_id = spec.file_id
-            self.kinds.setdefault(file_id, Endpoint("Intent", ""))
-            for row in spec.constraints:
-                self.kinds.setdefault(
-                    "{}.{}".format(file_id, row.id), Endpoint("Constraint", row.kind)
-                )
-            for row in spec.properties:
-                self.kinds.setdefault(
-                    "{}.{}".format(file_id, row.id), Endpoint("Property", row.kind)
-                )
-            for row in spec.states:
-                self.kinds.setdefault(
-                    "{}.{}".format(file_id, row.id), Endpoint("State", "")
-                )
-            for row in spec.transitions:
-                self.kinds.setdefault(
-                    "{}.{}".format(file_id, row.id), Endpoint("Transition", "")
-                )
+            self._ingest_kinds(spec)
         # Model anchors are legal typed targets; add the ones a link
         # resolves to so the node set carries every addressable node.
         for spec in specs:
-            for link in spec.links:
-                resolved = _resolve(self.file_rows, spec.file_id, link.target)
-                if resolved is not None and resolved.endswith(
-                    (".model.state", ".model.transition")
-                ):
-                    self.nodes.add(resolved)
+            self._ingest_model_anchors(spec)
         self.members: Dict[str, List[str]] = {obj: [] for obj in OBJECTS}
         for node_id in sorted(self.kinds):
             self.members[self.kinds[node_id].object].append(node_id)
@@ -619,6 +587,47 @@ class Env:
             [] for _ in SCHEMA
         ]
         self._walk()
+
+    def _ingest_ids(self, spec: ParsedSpec) -> None:
+        file_id = spec.file_id
+        self.nodes.add(file_id)
+        for row in spec.constraints:
+            self.nodes.add("{}.{}".format(file_id, row.id))
+        for row in spec.properties:
+            self.nodes.add("{}.{}".format(file_id, row.id))
+        for row in spec.states:
+            self.nodes.add("{}.{}".format(file_id, row.id))
+        for row in spec.transitions:
+            self.nodes.add("{}.{}".format(file_id, row.id))
+        self.file_rows.setdefault(file_id, []).extend(spec.defined_ids())
+
+    def _ingest_kinds(self, spec: ParsedSpec) -> None:
+        file_id = spec.file_id
+        self.kinds.setdefault(file_id, Endpoint("Intent", ""))
+        for row in spec.constraints:
+            self.kinds.setdefault(
+                "{}.{}".format(file_id, row.id), Endpoint("Constraint", row.kind)
+            )
+        for row in spec.properties:
+            self.kinds.setdefault(
+                "{}.{}".format(file_id, row.id), Endpoint("Property", row.kind)
+            )
+        for row in spec.states:
+            self.kinds.setdefault(
+                "{}.{}".format(file_id, row.id), Endpoint("State", "")
+            )
+        for row in spec.transitions:
+            self.kinds.setdefault(
+                "{}.{}".format(file_id, row.id), Endpoint("Transition", "")
+            )
+
+    def _ingest_model_anchors(self, spec: ParsedSpec) -> None:
+        for link in spec.links:
+            resolved = _resolve(self.file_rows, spec.file_id, link.target)
+            if resolved is not None and resolved.endswith(
+                (".model.state", ".model.transition")
+            ):
+                self.nodes.add(resolved)
 
     def _interned(self, node: str) -> str:
         if node not in self.nodes:
@@ -800,6 +809,12 @@ class Env:
             return (
                 VERIFIED if not self._cyclic_nodes(atomic[1]) else COUNTEREXAMPLE
             )
+        if tag in ("reachable", "eq", "cmp"):
+            return self._atomic_relational(atomic, scope)
+        raise EvaluationError("unknown atomic {!r}".format(atomic))
+
+    def _atomic_relational(self, atomic: tuple, scope: Dict[str, str]) -> str:
+        tag = atomic[0]
         if tag == "reachable":
             _, from_id, to_id, morphism = atomic
             if from_id not in self.nodes:
@@ -810,11 +825,9 @@ class Env:
             return VERIFIED if to_id in reached else COUNTEREXAMPLE
         if tag == "eq":
             return self._eq(self._term(atomic[1], scope), self._term(atomic[2], scope))
-        if tag == "cmp":
-            return self._cmp(
-                atomic[1], self._term(atomic[2], scope), self._term(atomic[3], scope)
-            )
-        raise EvaluationError("unknown atomic {!r}".format(atomic))
+        return self._cmp(
+            atomic[1], self._term(atomic[2], scope), self._term(atomic[3], scope)
+        )
 
     def _eval(self, expr: tuple, scope: Dict[str, str]) -> str:
         tag = expr[0]

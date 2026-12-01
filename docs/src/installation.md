@@ -26,7 +26,7 @@ Installs two binaries: `specodelic` and its alias `spk`.
 
 ## Quick start
 
-All output below was captured verbatim from `specodelic 0.14.0`. On a TTY
+All output below was captured verbatim from `specodelic 0.15.0`. On a TTY
 the tool prints human-readable text (shown here); when stdout is piped it
 emits a JSON envelope instead.
 
@@ -49,7 +49,8 @@ spk lint order.cancel.md
 ```
 
 ```text
-lint: 1 file(s) linted, 0 finding(s), 3 advisory warning(s)
+lint: 1 file(s) linted, 0 finding(s), 4 advisory warning(s)
+  advisory order.cancel.md [linter.scenario_binding_table_absent] file declares no `### Scenario bindings` table — its scenarios are unbound prose; declare the table and bind each `#### Scenario:` heading to the model rows it exercises (advisory rollout hint — the scenario coverage gate, ticket specodelic-pxjn)
   advisory order.cancel.md [linter.placeholder_content] intent statement is a whole-cell placeholder: THE system SHALL …
   advisory order.cancel.md [linter.placeholder_content] constraint `c1` expr is a whole-cell placeholder: TODO — what must always hold
   advisory order.cancel.md [linter.placeholder_content] property `p1` predicate is a whole-cell placeholder: TODO — the property holds
@@ -65,8 +66,9 @@ spk lint order.cancel.md
 ```
 
 ```text
-lint: 1 file(s) linted, 1 finding(s), 3 advisory warning(s)
+lint: 1 file(s) linted, 1 finding(s), 4 advisory warning(s)
   order.cancel [linter.single_root_reachable] 4 row(s) unreachable from any intent row — an orphaned island (traces_to/derives_from/guard/from-to/emits): order.cancel.c1, order.cancel.initial, order.cancel.p1, order.cancel.t1
+  advisory order.cancel.md [linter.scenario_binding_table_absent] file declares no `### Scenario bindings` table — its scenarios are unbound prose; declare the table and bind each `#### Scenario:` heading to the model rows it exercises (advisory rollout hint — the scenario coverage gate, ticket specodelic-pxjn)
   advisory order.cancel.md [linter.placeholder_content] intent statement is a whole-cell placeholder: THE system SHALL …
   advisory order.cancel.md [linter.placeholder_content] constraint `c1` expr is a whole-cell placeholder: TODO — what must always hold
   advisory order.cancel.md [linter.placeholder_content] property `p1` predicate is a whole-cell placeholder: TODO — the property holds
