@@ -35,7 +35,7 @@ phase: design
 ### git_status
 
 ```
- M .wai/pipeline-runs/tdd-ro5-2026-12-01-binding-topology-view-hh64.yml
+ M .wai/pipeline-runs/tdd-ro5-2026-12-01-scenario-bindings-lksd.yml
 ```
 
 ### open_issues
@@ -45,7 +45,6 @@ phase: design
 ○ specodelic-a950 P2 Scenario card — projected state machine + claim/class/evidence/test layers for one scenario
 ○ specodelic-i9th P2 [change] add-kani-proof-harnesses: Kani proof harnesses for verdict-deciding internals
 ○ specodelic-iao8 P2 [bug] wai binary reinstalls pretender UNPINNED (cargo install pretender), clobbering the repo's 0.10.0 pin
-○ specodelic-lksd P2 Scenario bindings table in spec (given/on/asserts/verifies) + binding lint rules
 ○ specodelic-pxjn P2 Scenario coverage gate — exercised-set must intersect the constraints its requirement traces to
 ○ specodelic-tf84 P2 decide: corpus-lint cache design for the artifact gate — a check run now costs a corpus-wide lint
 ○ specodelic-v64i P2 Fleet compliance: bd-hooks chaining in lefthook + root CHANGELOG.md
@@ -91,7 +90,7 @@ phase: design
 ○ specodelic-mngq P4 [bug] investigate ah auto-report issue #12: exit-1 error report with no error text (gh-12)
 
 --------------------------------------------------------------------------------
-Total: 48 issues (48 open, 0 in progress)
+Total: 47 issues (47 open, 0 in progress)
 
 Status: ○ open  ◐ in_progress  ● blocked  ✓ closed  ❄ deferred
 Priority: P0–P4 (label only; not a status icon)
