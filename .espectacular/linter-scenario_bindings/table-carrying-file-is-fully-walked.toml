@@ -1,0 +1,9 @@
+id = "table-carrying-file-is-fully-walked"
+description = "Contract test binding the deployed scenario to its cargo test"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "an_ambiguous_slug_finding_names_the_colliding_headings"

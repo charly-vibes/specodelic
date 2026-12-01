@@ -58,6 +58,8 @@
 - [linter.failure_shape](specs/linter-failure_shape/spec.md)
 - [linter.observability](specs/linter-observability/spec.md)
 - [linter.content_advisories](specs/linter-content_advisories/spec.md)
+- [linter.scenario_bindings](specs/linter-scenario_bindings/spec.md)
+- [linter.scenario_reconciliation](specs/linter-scenario_reconciliation/spec.md)
 
 # Architecture
 

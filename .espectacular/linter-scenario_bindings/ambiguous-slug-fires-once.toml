@@ -1,0 +1,9 @@
+id = "ambiguous-slug-fires-once"
+description = "Contract test binding the deployed scenario to its cargo test"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "slug_rule_fires_once_on_an_ambiguous_slug"

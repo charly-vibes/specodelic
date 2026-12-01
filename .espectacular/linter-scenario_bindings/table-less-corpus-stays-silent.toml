@@ -1,0 +1,9 @@
+id = "table-less-corpus-stays-silent"
+description = "Contract test binding the deployed scenario to its cargo test"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "table_less_corpus_produces_zero_binding_findings"
