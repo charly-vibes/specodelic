@@ -1,0 +1,11 @@
+run_id: tdd-ro5-2026-12-01-scenario-bindings-lksd
+pipeline: tdd-ro5
+topic: scenario-bindings-lksd
+created_at: '2026-12-01T15:57:09.793748327+00:00'
+current_step: 8
+approvals: {}
+epic: null
+child_issues: []
+child_runs: []
+handoff_artifact: null
+bypasses: []
