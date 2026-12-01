@@ -12,7 +12,7 @@
 
 [tools]
 wai = "2026.9.28"          # crates.io: wai-cli
-pretender = "0.12.0"        # crates.io — aligns with ci.yml (bdbb0067 directive)
+pretender = "0.13.0"        # crates.io — completes abcb0114 pin-move (guard script + ci.yml moved then; this file was missed, caught by ddl's s4 fleet matrix)
 dulce-de-leche = "0.7.0"   # crates.io (bin: ddl)
 openspec = "2.1.0"         # npm: @fission-ai/openspec — the gate's validate CLI (ci.yml pins this)
 bd = "1.3.0"               # beads — pinned GitHub release download (no versioned homebrew-core formula)
