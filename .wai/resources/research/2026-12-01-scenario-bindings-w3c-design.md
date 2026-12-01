@@ -1,6 +1,6 @@
 # Scenario↔model correspondence via structured bindings, grounded in W3C standards
 
-Date: 2026-12-01 · Status: design note, pre-proposal · Tickets: specodelic-lksd, specodelic-a950, specodelic-pxjn (+ new W3C-projections ticket) · Related: specodelic-hh64, specodelic-20q3
+Date: 2026-12-01 · Status: design note, pre-proposal · REVISED after Rule-of-5 review (same day; verdict NEEDS_REVISION → revisions applied; 4 CRITICAL/HIGH findings REVIEW_REQUIRED, verified mechanically against the corpus) · Tickets: specodelic-lksd, specodelic-a950, specodelic-pxjn (+ new W3C-projections ticket) · Related: specodelic-hh64, specodelic-20q3
 
 ## Problem
 
@@ -38,14 +38,49 @@ stable — espectacular contract TOMLs are already named by them):
 
 - All reference cells are `[[links]]` → the EXISTING typed-reference
   machinery (`total_refs`, `ref_kind_compatible`) type-checks them
-  corpus-wide, zero new resolution code.
+  corpus-wide — zero new **id-resolution** code (resolution reused; the
+  schema/parser/lint deltas are real and inventoried below).
+- v1 restriction: all four cells cite OWN-FILE rows only (cross-file typed
+  refs are corpus-wide, but the view projects one file's machine — a
+  foreign frame has no lifeline; cross-file stays future).
+- `on` names TRANSITIONS. SCXML-style event terms are a separate, deferred
+  column — do not conflate the two (multiple transitions may later share
+  one trigger; nothing in v1 needs that).
+
+### Format delta inventory (new code IS involved — count it)
+
+1. New row kind `scenario_binding` declared in the Schema-as-data
+   (`row_shape_closed` reads field sets from it — an undeclared column is
+   a lint failure).
+2. Four new Reference Typing rows: given→State, on→Transition,
+   asserts→State, verifies→Constraint (all own-file).
+3. Parser support for the table + rows.
+4. Format-doc sync: the Reference Typing table in the format doc must
+   equal the Schema value row (`linter.schema_matches_typing_table`).
+5. New lint rules (see §3): slug↔heading correspondence, binding-ref
+   resolution (reuses total_refs machinery), file-scope coverage,
+   unbound-scenario hint.
+6. Single-root scope decision: binding rows are leaves referencing
+   own-file rows (like guards — outbound edges, no reachability path).
+
+### Slug canonicalization (pinned in ONE place)
+
+Binding rows key scenarios by slug. The slug algorithm currently lives
+implicitly in espectacular's contract-TOML naming (title → lowercase,
+space→hyphen). The format spec change must pin THE canonicalization so
+spk and espectacular cannot drift; new lint rule
+`scenario_binding_targets_declared_scenario`: every binding row's slug
+must match exactly one `#### Scenario:` heading in the same file
+(verified: 687 scenario blocks exist; all carry an EARS-style trigger
+bullet, so the heading is the stable join key).
 - Column semantics (Reference-Typing typed fields, house style):
   - `given` → State (optional; "in state X")
   - `on` → Transition (optional; the action(s) the scenario fires)
   - `asserts` → State (resulting state(s))
   - `verifies` → Constraint (what the scenario claims to check)
 - Conservative: the whole table is optional per file; absent table = file
-  opts out (advisory hint, like unannotated scenarios).
+  opts out (advisory hint, like unannotated scenarios). Placement (end of
+  Requirements, one table per file) is PROVISIONAL — see open question 1.
 
 ### 2. W3C grounding — three standards, three touchpoints
 
@@ -60,10 +95,12 @@ land later only if scenarios need shared-trigger semantics — not v1.
 
 **SHACL (W3C Rec)** — constraints-as-shapes: constraint kinds map to
 `sh:severity` vocabulary — invariant/effect→`sh:Violation`,
-advisory→`sh:Warning`, extension_point→`sh:Info` — which is exactly the
-linter's existing failure/warnings channel split. The coverage rule (below)
-is SHACL's "shape targets nothing" failure, scenario-flavored. Adopting the
-vocabulary aligns kinds with a standard even if we never emit SHACL.
+advisory→`sh:Warning` — which mirrors the linter's existing
+failure/warnings channel split; extension_point→`sh:Info` is an ADDITION
+(extension points fire no findings today — nothing in the current channel
+split corresponds). The coverage rule (below) is SHACL's "shape targets
+nothing" failure, scenario-flavored. Adopting the vocabulary aligns kinds
+with a standard even if we never emit SHACL.
 
 **RDF 1.1 Turtle** — projection format: `spk graph --format turtle` emits
 the typed reference graph as triples (row ids as IRIs `spk:<file>.<row>`;
@@ -76,16 +113,34 @@ derived view (`derived_views_only` respected).
 ### 3. The compliance pipeline (what "matching" becomes)
 
 1. **Lint** (structural, new rules, advisory-first):
-   - binding refs resolve + kind-compatible (reuse existing rules)
-   - `every_event_used` analog: a transition named in `on` exists and is
-     reachable in its file's machine (no fictional actions)
-   - coverage: per scenario, `verifies ∩ constraints-traced-by-its-
-     requirement ≠ ∅` — a scenario verifying nothing checkable is the same
-     failure shape as an unconsulted checklist item
-2. **Project**: `spk graph --view scenario <slug>` — given-state →
-   highlighted transitions → asserted states; `verifies` constraints as
-   precondition frames; dangling refs red-dashed, no phantom nodes.
-   Deterministic, build-time, never committed.
+   - binding slug matches exactly one `#### Scenario:` heading in the
+     owning file (no silent no-op bindings — see slug section above)
+   - binding refs resolve + kind-compatible (reuse existing rules;
+     existence only — NOT reachability: the format declares no initial
+     state, so "reachable in the machine" is undefined; SCXML has
+     `<initial>`, we don't. Initial-state declaration is future SCXML
+     alignment, not v1.)
+   - coverage (FILE-SCOPE in v1): per scenario,
+     `verifies ∩ owning-file Constraints ≠ ∅` — a scenario verifying
+     nothing checkable is the same failure shape as an unconsulted
+     checklist item. (REVISION: the original requirement-scoped rule is
+     NOT computable — requirement headers carry no ids (204 headers,
+     zero `[[req.*]]` links corpus-wide) and constraints trace only to
+     the intent. Requirement-scoped coverage needs requirement ids: a
+     format revision, filed as the named follow-up ticket.)
+   - unbound-scenario hint: in a file that CARRIES a bindings table, each
+     scenario without a binding row gets a per-scenario advisory hint —
+     partial annotation must be visible, never silently complete-looking
+2. **Project**: `spk graph --view scenario <slug>` — PARSE-LEVEL
+   projection (graph.spec's boundary: "requires parsed, not linted"), NOT
+   a lint-gated transform. Rationale: the view is an authoring aid,
+   consulted mid-change when lint is expectedly red; a lint-gated view
+   could never render a dangling binding, making the red-dashed acceptance
+   unreachable (corpus_scope_operational would refuse the corpus first).
+   given-state → highlighted transitions → asserted states; `verifies`
+   constraints as precondition frames; dangling refs red-dashed, no
+   phantom nodes (reachable precisely BECAUSE the boundary is
+   parse-level). Deterministic, build-time, never committed.
 3. **Correspondence stays separated**: spec bindings say what a scenario
    *exercises* (behavior truth, spk's beat); espectacular contract TOMLs
    say which *tests* pin it (test truth, ah's beat). Neither parses prose.
@@ -97,20 +152,39 @@ derived view (`derived_views_only` respected).
   scenario binding is nearly a trace oracle).
 - `on`/event column if shared-trigger semantics ever matter.
 
-## Ticket impact
+## Ticket impact (post-review)
 
 - **lksd**: pivoted — bindings live in the spec (§1), not contract TOMLs.
+  Review adds to its scope: format delta inventory items (schema row kind,
+  Reference Typing rows, doc-sync) and the slug↔heading rule.
 - **a950**: simpler — view consumes spec bindings + projection directly;
-  the ah-export-vs-spk-render question dissolves.
-- **pxjn**: coverage rule is a spk lint rule (advisory), not an ah check.
+  the ah-export-vs-spk-render question dissolves. Review pins the
+  boundary: parse-level projection, not lint-gated transform (this is what
+  makes the red-dashed dangling acceptance renderable).
+- **pxjn**: coverage rule is a spk lint rule (advisory), FILE-SCOPED in
+  v1; requirement-scoped coverage is the follow-up motivating requirement
+  ids (new ticket).
 - **hh64, 20q3**: unchanged, orthogonal (test-binding topology).
-- NEW: W3C projections ticket (SCXML + Turtle compile/graph targets,
-  SHACL severity vocabulary mapping).
+- **3x5l**: W3C projections (SCXML + Turtle compile/graph targets, SHACL
+  severity vocabulary) — review adds: pin the SCXML effect encoding for
+  `emits` (name the element) in the ticket's acceptance.
+- NEW (review): requirement-ids ticket — the format revision that unlocks
+  requirement-scoped coverage.
 
-## Open questions (for the human)
+## Open questions (for the human) — each with the author's lean
 
-1. Bindings table placement: one table at end of Requirements (proposed;
-   checklist-mapping precedent) vs inline under each scenario?
-2. Required-ness: table optional with advisory hint (proposed) vs required
-   per file?
-3. `spk:` IRI prefix — namespace punt to the openspec change proposal.
+1. Bindings table placement: one table at end of Requirements vs inline
+   under each scenario? **Lean: end-of-Requirements single table** — the
+   checklist-mapping precedent (one manifest keyed by item id), and it
+   keeps the binding layer visually separate from prose (matching its
+   data-not-prose role).
+2. Required-ness: table optional with advisory hint vs required per file?
+   **Lean: optional + advisory** — the corpus is at 0% today; a required
+   table reds every file on landing day (pxjn's original rationale), and
+   the unbound-scenario hint makes adoption visible per capability so
+   escalation can be decided on rollout data.
+3. `spk:` IRI prefix — namespace decision. **Lean: punt to the openspec
+   change proposal** but decide it THERE (not deferred past it): the
+   Turtle target needs a stable scheme before `--format turtle` ships;
+   propose `https://specodelic.dev/ns/<rev>/` versioned with the format
+   revision, so predicates are unambiguous across revisions.
