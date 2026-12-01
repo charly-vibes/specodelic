@@ -104,6 +104,11 @@ pub struct ScenarioLayer {
     /// structure, never prose; the slug algorithm is the ONE pinned in
     /// specodelic.md Revision 23 ([`slugify`]).
     pub slugs: Vec<String>,
+    /// The raw `#### Scenario:` heading titles, in document order —
+    /// index-aligned with [`slugs`]. The slug rule's ≥2 arm quotes
+    /// them, so a double-bind finding names the colliding headings
+    /// apart (two headings can share a slug and differ as prose).
+    pub titles: Vec<String>,
     /// The `### Scenario bindings` rows (Revision 23): one row per
     /// bound scenario, the `id` cell IS the scenario slug, the
     /// remaining cells are the four typed reference columns
@@ -283,6 +288,7 @@ pub fn parse_str(text: &str) -> Result<Spec, ParseError> {
         properties: vec![],
         scenario: ScenarioLayer {
             slugs: vec![],
+            titles: vec![],
             bindings: vec![],
         },
         bodies: SectionBodies {
@@ -316,8 +322,12 @@ pub fn parse_str(text: &str) -> Result<Spec, ParseError> {
         if let Some(title) = t.strip_prefix("#### Scenario: ") {
             // `#### Scenario:` headings are structural (headings, never
             // prose): the slug is the pinned join key between binding
-            // rows and the scenario corpus (Revision 23).
-            spec.scenario.slugs.push(slugify(title.trim()));
+            // rows and the scenario corpus (Revision 23); the raw title
+            // rides along so an ambiguous-slug finding can quote the
+            // colliding headings.
+            let title = title.trim();
+            spec.scenario.slugs.push(slugify(title));
+            spec.scenario.titles.push(title.to_string());
             headers = vec![];
             continue;
         }

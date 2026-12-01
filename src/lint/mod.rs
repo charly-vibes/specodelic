@@ -224,7 +224,7 @@ pub const RULE_TABLE: &[(&str, &str)] = &[
     ),
     (
         "vacuous_invariant",
-        "an invariant constraint's `**rust:**` expr that forbids a state literal (`state != \"<state>\"`, or its mirror, with the binder named exactly `state` — `model.state`/`state.field`/`crate::state` are not judged) must name a state declared in `Model/States`; `//` line comments are skipped, so a commented-out comparison never warns — an undeclared forbidden state cannot exist, so the invariant is structurally vacuous; a DECLARED but unreachable phase state never warns, because a legitimate phase-style model may keep a defensive invariant over a phase its correct runs never enter (citation-versus-declared-ids, never reachability from any seed state — never a nudge off good design pressure); advisory — warned on the warnings channel (exit 0), …",
+        "an invariant constraint's `**rust:**` expr that forbids a state literal (`state != \"<state>\"`, or its mirror, with the binder named exactly `state` — `model.state`/`state.field`/`crate::state` are not judged) must name a state declared in `Model/States`; `//` line comments are skipped, so a commented-out comparison never warns — an undeclared forbidden state cannot exist, so the invariant is structurally vacuous; a DECLARED but unreachable phase state never warns, because a legitimate phase-style model may keep a defensive invariant over a phase its correct runs never enter (citation-versus-declared-ids, never reachability from any seed state — never a nudge off good design pressure); advisory — warned on the warnings channel (exit 0), never a failure (openspec/specs/linter-content_advisories/spec.md, specodelic-h5ks)",
     ),
     (
         "scenario_binding_targets_declared_scenario",
@@ -2159,6 +2159,7 @@ statement: "maybe works"
             lint_ears_family(&spec, &mut r);
             lint_failure_shape_family(&spec, &mut r);
             lint_schema_shape_family(&spec, std::slice::from_ref(&spec), &mut r);
+            lint_scenario_bindings_family(&spec, std::slice::from_ref(&spec), &mut r);
             r.issues
         };
         assert_eq!(flat.len(), composed.len(), "same finding count");

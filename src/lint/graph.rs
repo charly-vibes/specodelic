@@ -237,7 +237,14 @@ pub(crate) fn reachability_findings(specs: &[Spec], g: &GraphEdges, report: &mut
             own_adj.entry(b.clone()).or_default().insert(a.clone());
         }
     };
-    for (source, target, _, _) in &g.edges {
+    for (source, target, field, _) in &g.edges {
+        if *field == "scenario_bindings" {
+            // D4 (add-scenario-bindings): binding cells join no
+            // reachability path — a binding row is a claim ABOUT the
+            // machine, never a bridge inside it (the columns confer no
+            // single_root_reachable linkage).
+            continue;
+        }
         let own = file_of(source) == file_of(target) && file_of(source).is_some();
         link(own, source.clone(), target.clone());
     }
@@ -278,9 +285,14 @@ pub(crate) fn reachability_findings(specs: &[Spec], g: &GraphEdges, report: &mut
             }
         }
         // This spec's rows only — never another same-id (id:spec)
-        // file's rows (the file-scope self-containment law).
+        // file's rows (the file-scope self-containment law). Binding
+        // rows are excluded: D4 (add-scenario-bindings) keeps
+        // single_root_reachable's scope at the four classic row kinds —
+        // a binding row is a claim about the machine, not a node in it
+        // (an all-empty draft row is legal, never an orphaned island).
         let mut unanchored: Vec<String> = rows(spec)
             .iter()
+            .filter(|(table, _)| *table != "scenario_bindings")
             .map(|(_, r)| format!("{file_id}.{}", r.id))
             .chain(
                 spec.transitions
@@ -458,7 +470,10 @@ pub(crate) fn find_cycles(edges: &BTreeSet<(String, String)>) -> Vec<Vec<String>
 /// (`audit::declared_model_ids`, composed with [`transition_ids`])
 /// all derive from this single implementation instead of parallel
 /// per-consumer walks. The walk order is the projection contract:
-/// constraints, properties, states. Transitions are a separate typed
+/// constraints, properties, states, scenario_bindings (Revision 23 —
+/// but reachability scans neither bindings nor their edges, D4:
+/// a binding row is a claim about the machine, not a node in it).
+/// Transitions are a separate typed
 /// table (from/to/guard, not a Row) and are exposed as their own
 /// [`transition_ids`] piece — never yielded here, so this walk IS the
 /// graph projection. The intent row is the file's own id, not a
@@ -482,9 +497,10 @@ pub(crate) fn declared_rows(
     constraints.chain(properties).chain(states).chain(bindings)
 }
 
-/// The graph-projection rows (constraints, properties, states — never
-/// transitions: transitions anchor the connectivity graph, they are
-/// not projected rows) in canonical [`declared_rows`] order.
+/// The graph-projection rows (constraints, properties, states,
+/// scenario_bindings — never transitions: transitions anchor the
+/// connectivity graph, they are not projected rows) in canonical
+/// [`declared_rows`] order.
 pub(crate) fn rows(spec: &Spec) -> Vec<(&'static str, &crate::spec::Row)> {
     declared_rows(spec).collect()
 }

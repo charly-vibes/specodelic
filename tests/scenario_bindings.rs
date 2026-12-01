@@ -380,7 +380,7 @@ The system SHALL compose.
         "the absent row is total_refs' beat"
     );
     assert_eq!(
-        rule("scenario_binding_refs_own_file"),
+        rule("linter.scenario_binding_refs_own_file"),
         0,
         "a target that resolves NOWHERE is never an own-file breach"
     );
@@ -390,9 +390,148 @@ The system SHALL compose.
         "verifies citing an effect Constraint is the typing table's beat"
     );
     assert_eq!(
-        rule("scenario_binding_refs_own_file"),
+        rule("linter.scenario_binding_refs_own_file"),
         0,
         "typing never double-reports as a file-scope breach"
+    );
+}
+
+#[test]
+fn an_all_empty_binding_row_is_not_a_reachability_island() {
+    // D4 (add-scenario-bindings): binding rows join no reachability
+    // path and are never scanned for anchoring — an all-empty row
+    // (the legal draft state) must not hard-fail single_root_reachable.
+    let spec = parse_str(
+        r#"---
+id: demo.island
+kind: intent
+statement: "THE island SHALL bind"
+---
+
+## Constraints
+
+| id | kind | expr | traces_to |
+|----|------|------|-----------|
+| c1 | invariant | `x` | [[demo.island]] |
+
+## Model
+
+### States
+
+- `s1`
+
+### Transitions
+
+| id | from | to | guard |
+|----|------|----|-------|
+| t1 | s1 | s1 | [[demo.island.c1]] |
+
+## Properties
+
+| id | kind | derives_from | generator | predicate |
+|----|------|--------------|-----------|------------|
+| p1 | unit | [[demo.island.c1]] | `g()` | `x` |
+
+## Requirements
+
+### Requirement: Draft
+
+The system SHALL draft.
+
+#### Scenario: drafts
+
+- **WHEN** x
+- **THEN** y
+
+### Scenario bindings
+
+| id | given | on | asserts | verifies |
+|----|-------|----|---------|----------|
+| drafts |  |  |  |  |
+"#,
+    )
+    .unwrap_p();
+    let report = lint_corpus(std::slice::from_ref(&spec));
+    assert!(
+        report
+            .issues
+            .iter()
+            .all(|i| i.rule_id != "linter.single_root_reachable"),
+        "an all-empty binding row is a draft claim, not an orphaned island: {:?}",
+        report.issues
+    );
+}
+
+#[test]
+fn an_ambiguous_slug_finding_names_the_colliding_headings() {
+    // The change spec pins "naming the binding row and both headings":
+    // the finding must carry the raw heading texts, not just a count.
+    let spec = parse_str(
+        r#"---
+id: demo.ambig
+kind: intent
+statement: "THE ambig SHALL bind"
+---
+
+## Constraints
+
+| id | kind | expr | traces_to |
+|----|------|------|-----------|
+| c1 | invariant | `x` | [[demo.ambig]] |
+
+## Model
+
+### States
+
+- `s1`
+
+### Transitions
+
+| id | from | to | guard |
+|----|------|----|-------|
+| t1 | s1 | s1 | [[demo.ambig.c1]] |
+
+## Properties
+
+| id | kind | derives_from | generator | predicate |
+|----|------|--------------|-----------|------------|
+| p1 | unit | [[demo.ambig.c1]] | `g()` | `x` |
+
+## Requirements
+
+### Requirement: Draft
+
+The system SHALL draft.
+
+#### Scenario: renders folded
+
+- **WHEN** x
+- **THEN** y
+
+#### Scenario: renders, folded!
+
+- **WHEN** x
+- **THEN** y
+
+### Scenario bindings
+
+| id | given | on | asserts | verifies |
+|----|-------|----|---------|----------|
+| renders-folded |  |  |  |  |
+"#,
+    )
+    .unwrap_p();
+    let report = lint_corpus(std::slice::from_ref(&spec));
+    let hits: Vec<_> = report
+        .issues
+        .iter()
+        .filter(|i| i.rule_id == "linter.scenario_binding_targets_declared_scenario")
+        .collect();
+    assert_eq!(hits.len(), 1, "one finding for the double-bind");
+    assert!(
+        hits[0].message.contains("renders folded") && hits[0].message.contains("renders, folded!"),
+        "the finding must name both colliding headings: {}",
+        hits[0].message
     );
 }
 

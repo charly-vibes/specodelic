@@ -533,15 +533,30 @@ pub(crate) fn lint_scenario_bindings_family(spec: &Spec, corpus: &[Spec], report
                     spec.scenario.slugs.len()
                 ),
             )),
-            _ => report.issues.push(Issue::new(
-                "scenario_binding_targets_declared_scenario",
-                file.clone(),
-                format!(
-                    "binding row `{}` matches {} `#### Scenario:` headings sharing the slug — name the headings apart; a silent double-bind is ambiguous (Revision 23)",
-                    row.id,
-                    matches.len()
-                ),
-            )),
+            _ => {
+                let named: Vec<&str> = spec
+                    .scenario
+                    .titles
+                    .iter()
+                    .zip(spec.scenario.slugs.iter())
+                    .filter(|(_, s)| **s == row.id)
+                    .map(|(t, _)| t.as_str())
+                    .collect();
+                report.issues.push(Issue::new(
+                    "scenario_binding_targets_declared_scenario",
+                    file.clone(),
+                    format!(
+                        "binding row `{}` matches {} `#### Scenario:` headings sharing the slug — {} — name the headings apart; a silent double-bind is ambiguous (Revision 23)",
+                        row.id,
+                        matches.len(),
+                        named
+                            .iter()
+                            .map(|t| format!("`{t}`"))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ),
+                ))
+            }
         }
     }
 

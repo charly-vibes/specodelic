@@ -1,7 +1,7 @@
 //! The format's fixed finite schema as one data value (`add-acset-core`
 //! tasks 2.x; the acset-core capability's Schema-as-data typing).
 //!
-//! Purpose: hold the five objects and the typed reference morphisms of
+//! Purpose: hold the closed six objects and the typed reference morphisms of
 //! `openspec/specs/specodelic/spec.md`'s Reference Typing table as a single value that a
 //! generic checker evaluates — instead of the per-field match arms in
 //! `src/graph.rs::typing_violation`. Responsibilities: declare the closed
@@ -40,7 +40,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-/// One object of the schema — the closed five of
+/// One object of the schema — the closed six of (Revision 23 added `scenario_binding`)
 /// `openspec/specs/specodelic/spec.md` (`objects_closed`). The id is open data: `check`
 /// rejects anything outside {Intent, Constraint, State, Transition,
 /// Property} so the sixth object can be named, tested, and rejected.
@@ -162,9 +162,9 @@ pub const CLOSED_OBJECTS: [&str; 6] = [
 /// A schema-level failure, named after the invariant it violates.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SchemaError {
-    /// `objects_closed`: an object outside the closed five.
+    /// `objects_closed`: an object outside the closed six.
     ObjectOutsideClosedSet(ObjectId),
-    /// `objects_closed`: one of the five objects is missing.
+    /// `objects_closed`: one of the closed six objects is missing.
     MissingClosedObject(ObjectId),
     /// `morphisms_typed`: two rows share the (source, name) identity.
     DuplicateMorphism { source: ObjectId, name: String },
@@ -475,12 +475,12 @@ fn binding_columns(o: fn(&str) -> ObjectId) -> Vec<Morphism> {
     ]
 }
 
-/// The schema-level check: objects closed to the exact five, every morphism
+/// The schema-level check: objects closed to the exact six, every morphism
 /// named and pointing at declared objects, (source, name) unique, endo
 /// flags consistent with structure. `Ok(())` for the canonical schema.
 pub fn check(schema: &Schema) -> Result<(), Vec<SchemaError>> {
     let mut errs = Vec::new();
-    // objects_closed: the objects are exactly the closed five.
+    // objects_closed: the objects are exactly the closed six.
     let closed = CLOSED_OBJECTS;
     for id in closed {
         if !schema.objects.contains(&ObjectId::new(id)) {
@@ -826,7 +826,7 @@ mod tests {
         let mut sorted = s.morphisms.clone();
         sorted.sort_by(|a, b| (&a.source, a.name).cmp(&(&b.source, b.name)));
         assert_eq!(s.morphisms, sorted, "morphisms must be in canonical order");
-        // The five objects, exactly.
+        // The closed six, exactly (Revision 23 added `scenario_binding`).
         let ids: Vec<String> = s.objects.iter().map(|o| o.0.clone()).collect();
         assert_eq!(
             ids,
