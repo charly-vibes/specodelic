@@ -275,7 +275,9 @@ $ just record-lag       # capture frontier within 60 record-relevant commits
 ```
 
 Captures run nightly (`.github/workflows/record.yml`); `record-verify`
-and `record-lag` gate pre-push and CI.
+and `record-lag` gate pre-push and CI. Requires `kaya` 0.4.1 on PATH
+(`cargo install --locked kaya@0.4.1`) — the pre-push gate fails with
+`command not found` without it.
 
 ## Status
 

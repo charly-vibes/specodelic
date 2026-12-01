@@ -434,6 +434,8 @@ stamp-artifacts:
 # so a capture never builds over half-finished work. Pattern:
 # charly-vibes/kaya justfile:record-capture @ v0.4.1 (specodelic-47gw.1).
 # PATH kaya (pinned 0.4.1 in versions.ddl.toml), never a stale install.
+# UNBLOCK: a red record-lag gate clears by running this on a CLEAN tree
+# (commit first, then `just record-capture`, then push).
 record-capture:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -445,7 +447,11 @@ record-capture:
         exit 0
     fi
     kaya import wai --project specodelic
-    kaya import git --project specodelic --exclude-message-prefix "chore(record):"
+    # --limit 200 (not the adapter default 100): a capture gap (cron
+    # outage, holiday) must not leave middle commits unobserved when the
+    # import observes only the N most recent commits.
+    kaya import git --project specodelic --limit 200 \
+        --exclude-message-prefix "chore(record):"
     kaya build
     kaya publish
 
