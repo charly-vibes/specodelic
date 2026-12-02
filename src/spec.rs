@@ -663,6 +663,12 @@ impl SectionCtx {
             "Constraints" => TableKind::Constraints,
             "Properties" => TableKind::Properties,
             "Model" => TableKind::Model,
+            // Revision 23's bindings table is recognized by its own
+            // heading, never by its parent — the h2 spelling is the
+            // openspec-parseable placement (a trailing section after
+            // `## Requirements`; an h3 there would parse as a
+            // requirement with no scenarios).
+            "Scenario bindings" => TableKind::ScenarioBindings,
             _ => TableKind::None,
         };
         self.in_states = false;

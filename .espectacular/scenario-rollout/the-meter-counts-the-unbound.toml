@@ -1,0 +1,9 @@
+id = "the-meter-counts-the-unbound"
+description = "scenario-rollout wiring contract (wlkt.2): the per-capability meter"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "scenario_wave_meter_prints_per_capability_counts"

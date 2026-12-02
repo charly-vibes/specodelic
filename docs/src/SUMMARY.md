@@ -60,6 +60,7 @@
 - [linter.content_advisories](specs/linter-content_advisories/spec.md)
 - [linter.scenario_bindings](specs/linter-scenario_bindings/spec.md)
 - [linter.scenario_reconciliation](specs/linter-scenario_reconciliation/spec.md)
+- [scenario.rollout](specs/scenario-rollout/spec.md)
 
 # Architecture
 

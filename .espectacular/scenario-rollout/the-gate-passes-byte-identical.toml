@@ -1,0 +1,9 @@
+id = "the-gate-passes-byte-identical"
+description = "scenario-rollout wiring contract (wlkt.2); loose binding — the gate script's drift arm is exercised inside the same gate run"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "scenario_view_gate_renders_a_fixture_card_byte_identically_twice"

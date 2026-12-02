@@ -456,7 +456,7 @@ refusal errors are exit 2, and `no_projection` is exit 0.
   the three formats
 - **THEN** both outputs are byte-identical
 
-### Scenario bindings
+## Scenario bindings
 
 | id | given | on | asserts | verifies |
 |----------|-------|----|---------|----------|

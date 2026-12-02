@@ -287,6 +287,13 @@ written in the format it describes, at `openspec/specs/<dir>/spec.md`.
   it. Don't reintroduce `spec-format` references.
 - **Issue tracking**: `bd` (beads) in no-db mode — `.beads/issues.jsonl`
   is the source of truth, tracked in git. No Dolt database.
+- **Binding-on-touch** (specodelic-wlkt.2, specodelic-wlkt): a change
+  that touches a capability's Model section annotates the scenarios it
+  touches in the same change — one `### Scenario bindings` row per
+  touched scenario (row shape `{id}` + given/on/asserts/verifies;
+  draft/confirmed provenance awaits specodelic-ebdg's status-cell
+  revision). Check adoption: `just scenario-waves`. Spot-check a
+  claim: `just scenario-view <slug>`; gate: `just scenario-view-gate`.
 - **Commit hygiene** (specodelic-2g1, dz4 remediation-c — standing
   instruction, every commit): before ANY `git commit`, run
   `git status --short` and check every entry against what *this session*

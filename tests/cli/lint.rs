@@ -167,7 +167,9 @@ fn lint_corpus_is_fully_clean() {
     // companion, openspec/specs/linter-scenario_bindings/spec.md).
     // 52 = + the scenario-reconciliation checker spec (vkxv's deployed
     // companion, openspec/specs/linter-scenario_reconciliation/spec.md).
-    assert_eq!(data["files_linted"], 52);
+    // 53 = + the scenario-rollout wiring spec (wlkt.2's deployed
+    // companion, openspec/specs/scenario-rollout/spec.md).
+    assert_eq!(data["files_linted"], 53);
     let issues = data["issues"].as_array().unwrap_p();
     assert!(issues.is_empty(), "corpus lint findings: {issues:?}");
     assert_eq!(out.status.code(), Some(0));

@@ -525,3 +525,16 @@ prime:
 # Publish to crates.io (run after `just ci` passes)
 publish:
     cargo publish
+
+# Render the scenario card (a950) for one slug over the spec corpus:
+# `just scenario-view transitions-fold-to-labeled-edges`
+scenario-view id:
+    cargo run -q -- graph --format edges --view scenario {{id}} openspec/specs
+
+# RED gate for the recipe (wlkt.2): a fixture card renders byte-identically twice
+scenario-view-gate:
+    python3 scripts/scenario_view_gate.py
+
+# Binding-on-touch meter (wlkt.2): unannotated-hint counts per capability
+scenario-waves:
+    python3 scripts/scenario_wave_status.py

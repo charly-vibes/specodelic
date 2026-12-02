@@ -614,3 +614,30 @@ fn table_less_corpus_produces_zero_binding_findings() {
         report.warnings
     );
 }
+
+/// The bindings table is recognized by its own heading, never by its
+/// parent — the h2 spelling (a trailing `## Scenario bindings`
+/// section) parses the same rows, because an h3 under `##
+/// Requirements` collides with openspec's requirement parser
+/// (specodelic-wlkt.2).
+#[test]
+fn an_h2_placed_bindings_table_parses_the_same_rows() {
+    let text = "---\nid: demo.h2\nkind: intent\nstatement: \"THE demo SHALL hold.\"\n---\n\n## Constraints\n\n| id | kind | expr | traces_to |\n|----|------|------|-----------|\n| c1 | invariant | `x holds` | [[demo.h2]] |\n\n## Requirements\n\n#### Scenario: Renders folded machines\n\n- **WHEN** the machine renders\n- **THEN** it folds\n\n## Scenario bindings\n\n| id | given | on | asserts | verifies |\n|----|-------|----|---------|----------|\n| renders-folded-machines | | | | [[demo.h2.c1]] |\n";
+    let spec = parse_str(text).unwrap_p();
+    let issues = lint_corpus(std::slice::from_ref(&spec)).issues;
+    let rows = serde_json::to_value(&spec).unwrap_p()["scenario"]["bindings"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    assert_eq!(
+        rows.len(),
+        1,
+        "the h2 table parses as binding rows: {rows:?}"
+    );
+    assert!(
+        issues
+            .iter()
+            .all(|i| i.rule_id != "linter.scenario_binding_targets_declared_scenario"),
+        "the slug matches the heading; no slug finding: {issues:?}"
+    );
+}
