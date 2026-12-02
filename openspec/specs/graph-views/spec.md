@@ -455,3 +455,24 @@ refusal errors are exit 2, and `no_projection` is exit 0.
 - **WHEN** the view runs twice over an unchanged corpus, in each of
   the three formats
 - **THEN** both outputs are byte-identical
+
+### Scenario bindings
+
+| id | given | on | asserts | verifies |
+|----------|-------|----|---------|----------|
+| transitions-fold-to-labeled-edges | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.process_lifecycle]] |
+| one-subgraph-per-owning-file | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.process_lifecycle]] |
+| byte-stable-re-runs | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.process_lifecycle]] |
+| state-guards-render-as-precedence-arrows | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.process_lifecycle]] |
+| raw-edge-flip-is-auditable | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.process_lifecycle]] |
+| rename-s-checker-citations-are-frames | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.process_lifecycle]] |
+| precedence-byte-stable-re-runs | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.process_lifecycle]] |
+| violation-bearing-corpus-projects-annotated-rows | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.process_lifecycle]] |
+| one-projection-per-binding-row | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.card_citations_highlight]]| confirmed |
+| an-unbound-slug-is-labeled-not-clean | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.card_join_key_ambiguity_refused]]| confirmed |
+| an-ambiguous-slug-refuses | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.card_join_key_ambiguity_refused]]| confirmed |
+| a-phantom-transition-id-draws-no-phantom | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.card_dangling_no_phantom]]| confirmed |
+| draft-confirmed-and-attested-rows-grade-apart | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.card_confidence_tiers]]| confirmed |
+| absent-layers-stay-labeled | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.card_contract_layers_hh64]]| confirmed |
+| broken-contract-input-refuses-before-output | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.card_contract_layers_hh64]]| confirmed |
+| card-byte-stable-re-runs | [[graph.views.approved]] | [[graph.views.implement]] | [[graph.views.implemented]] | [[graph.views.card_view_shape]]| confirmed |
