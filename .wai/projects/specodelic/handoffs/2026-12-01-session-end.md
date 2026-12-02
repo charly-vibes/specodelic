@@ -35,37 +35,18 @@ phase: design
 ### git_status
 
 ```
-?? .wai/pipeline-runs/tdd-ro5-2026-12-01-scenario-coverage-gate-specodelic-pxjn-three-advisory-rules-in-the-scenario-bindings-family.yml
-?? .wai/projects/specodelic/designs/2026-12-01-a950-cross-note-graph-scenario-rs-graph-rs-visi.md
-?? .wai/projects/specodelic/designs/2026-12-01-clippy-d-warnings-fix-ups-across-the-union-of-lan.md
-?? .wai/projects/specodelic/designs/2026-12-01-green-adjacent-enabling-edit-in-current-green-step.md
-?? .wai/projects/specodelic/designs/2026-12-01-green-final-full-tree-cargo-test-1387-passed-0.md
-?? .wai/projects/specodelic/designs/2026-12-01-green-scenario-coverage-8-8-lib-481-481-tes.md
-?? .wai/projects/specodelic/designs/2026-12-01-green-step-1-edit-src-lint-rules-rs-pxjn-consts.md
-?? .wai/projects/specodelic/designs/2026-12-01-refactor-none-required-green-surface-landed-cli.md
-?? .wai/projects/specodelic/designs/2026-12-01-vkxv-conform-reconciliation-production-edit-reco.md
-?? .wai/projects/specodelic/plans/2026-12-01-plan-pxjn-red-first-new-test-module-src-lint-te.md
-?? .wai/projects/specodelic/research/2026-12-01-green-evidence-narrow-cargo-test-lib-lint-test.md
-?? .wai/projects/specodelic/research/2026-12-01-orient-specodelic-pxjn-scenario-coverage-gate-t.md
-?? .wai/projects/specodelic/research/2026-12-01-quality-ledger-scenario-coverage-gate-pxjn-202.md
-?? .wai/projects/specodelic/research/2026-12-01-red-command-cargo-test-lib-lint-tests-scenari.md
-?? .wai/projects/specodelic/research/2026-12-01-ro5u-fixes-medium-1-fixed-conformrecordsguard.md
-?? .wai/projects/specodelic/research/2026-12-01-ro5u-fixes-pxjn-high-1-fixed-new-pub-fn-lint-r.md
-?? .wai/projects/specodelic/research/2026-12-01-ro5u-review-of-specodelic-pxjn-scenario-coverage-2.md
-?? .wai/projects/specodelic/research/2026-12-01-ro5u-review-of-specodelic-pxjn-scenario-coverage.md
-?? .wai/projects/specodelic/reviews/2026-12-01-ro5u-orchestrator-scenario-coverage-card-reconciliation.md
-?? .wai/projects/specodelic/reviews/2026-12-01-ro5u-review-of-specodelic-pxjn-scenario-coverage.md
-?? .wai/projects/specodelic/reviews/2026-12-01-test-review-body.md
-?? .wai/resources/pipelines/.last-run
+ M .wai/projects/specodelic/handoffs/2026-12-01-session-end.md
 ```
 
 ### open_issues
 
 ```
 ○ specodelic-an79 P1 Research: shift-left ledger — does spec-first discipline reduce back/forth?
+○ specodelic-ebdg P2 [bug] bindings table status cell: Revision 23 row shape has {id}+4 typed columns only — confirmed/draft provenance cannot be recorded
 ○ specodelic-i9th P2 [change] add-kani-proof-harnesses: Kani proof harnesses for verdict-deciding internals
 ○ specodelic-iao8 P2 [bug] wai binary reinstalls pretender UNPINNED (cargo install pretender), clobbering the repo's 0.10.0 pin
 ○ specodelic-ibbx P2 [bug] verify/model-check scratch accumulates ~10G per full-suite run in /tmp/specodelic-verify
+○ specodelic-kbrg P2 [bug] Format revision: accept the h2  spelling (Revision 23 pins h3-at-end-of-Requirements, which collides with openspec's requirement parser)
 ○ specodelic-tf84 P2 decide: corpus-lint cache design for the artifact gate — a check run now costs a corpus-wide lint
 ○ specodelic-v64i P2 Fleet compliance: bd-hooks chaining in lefthook + root CHANGELOG.md
 ○ specodelic-xoz7 P2 pretender 0.12.0 gate: a new linted-language file makes the gate summary attribute the NEW verdict to an unrelated fingerprint
@@ -103,8 +84,6 @@ phase: design
 ○ specodelic-uyfi P3 docs: bowling head-to-head evidence case study (catitas C1)
 ○ specodelic-w6t1 P3 a check run over an unchanged corpus no longer re-lints the whole corpus (corpus-lint cache for the artifact gate)
 ○ specodelic-wlkt P3 [parent] Rollout: annotations + workflow wiring — DECOMPOSED: schedule wlkt.1/.2
-├── ○ specodelic-wlkt.1 P2 Rollout wave 1: annotate graph-views' 29 scenarios with bindings (human-confirmed)
-└── ○ specodelic-wlkt.2 P2 Rollout wave 2: workflow wiring + binding-on-touch policy (just recipe, docs, second wave)
 ○ specodelic-yfib P3 binding_kind consumer — check reading sidecar bindings (reserved trigger, add-evidence-record-axes)
 ○ specodelic-mngq P4 [bug] investigate ah auto-report issue #12: exit-1 error report with no error text (gh-12)
 
