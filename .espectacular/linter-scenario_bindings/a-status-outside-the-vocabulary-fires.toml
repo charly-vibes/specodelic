@@ -1,0 +1,9 @@
+id = "a-status-outside-the-vocabulary-fires"
+description = "Contract test binding the deployed scenario to its cargo test (a typo'd status cell fires the closed-vocabulary rule naming row and value)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "status_rule_fires_on_a_value_outside_the_vocabulary"

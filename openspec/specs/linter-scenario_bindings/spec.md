@@ -1,7 +1,7 @@
 ---
 id: linter.scenario_bindings
 kind: intent
-statement: "WHEN a spec file is linted, THE linter SHALL fire scenario_binding_targets_declared_scenario on every binding row whose id slugifies to no — or to more than one — `#### Scenario:` heading of the same file under the one pinned canonicalization, SHALL fire scenario_binding_refs_own_file on every binding-cell reference that resolves only outside the row's own file, SHALL warn scenario_binding_covers_constraint on every binding row whose verifies cell cites no Constraint row of its own file, SHALL warn scenario_binding_unbound_scenario once per declared scenario with no binding row in table-carrying files and scenario_binding_table_absent exactly once on a table-less file, SHALL warn scenario_binding_uninformative on a binding whose verifies cites more than 40% of the file's Constraint rows (distinct_cited * 5 > total * 2) or whose on cell cites every declared Transition, SHALL compose with total_refs and ref_kind_compatible without double-reporting, SHALL walk binding rows in no file that carries no such table, and SHALL keep every scenario-binding finding and hint on the warnings channel with exit 0 — never on the issues channel."
+statement: "WHEN a spec file is linted, THE linter SHALL fire scenario_binding_targets_declared_scenario on every binding row whose id slugifies to no — or to more than one — `#### Scenario:` heading of the same file under the one pinned canonicalization, SHALL fire scenario_binding_refs_own_file on every binding-cell reference that resolves only outside the row's own file, SHALL warn scenario_binding_covers_constraint on every binding row whose verifies cell cites no Constraint row of its own file, SHALL warn scenario_binding_unbound_scenario once per declared scenario with no binding row in table-carrying files and scenario_binding_table_absent exactly once on a table-less file, SHALL warn scenario_binding_uninformative on a binding whose verifies cites more than 40% of the file's Constraint rows (distinct_cited * 5 > total * 2) or whose on cell cites every declared Transition, SHALL fire scenario_binding_status_closed on every binding row whose optional status cell carries a value outside the closed vocabulary draft/confirmed — the absent cell is draft, SHALL compose with total_refs and ref_kind_compatible without double-reporting, SHALL walk binding rows in no file that carries no such table, and SHALL keep every scenario-binding finding and hint on the warnings channel with exit 0 — never on the issues channel."
 ---
 
 # linter-scenario_bindings Specification
@@ -17,6 +17,7 @@ The scenario-bindings checker: the scenario→model claim layer's enforcement ha
 | own_file_scope | invariant | `every `[[link]]` in a binding row's given/on/asserts/verifies cell resolves in the binding row's own file — the scenario view projects one file's machine, a foreign frame has no lifeline, and cross-file bindings stay a named future (Revision 23 pins the restriction; lifting it is its own revision)` | [[linter.scenario_bindings]] |
 | lazy_resolution | invariant | `binding rows are walked only in files carrying a `### Scenario bindings` table — a table-less file parses zero binding rows and reports zero scenario-binding findings; adoption is per file` | [[linter.scenario_bindings]] |
 | coverage_own_file | invariant | `every binding row's verifies cell cites at least one Constraint row of the binding row's own file (bare id, file-qualified <intent-id>.<id>, or a member of either) — an empty verifies cell or a states-only binding leaves the compliance claim unchecked; FILE-SCOPED v1 is pinned: citing an unrelated own constraint passes by construction, and requirement-scoped matching is ticket specodelic-dsyk` | [[linter.scenario_bindings]] |
+| status_vocabulary | invariant | `every binding row's optional `status` cell carries a value in the closed vocabulary {`draft`, `confirmed`} — the absent cell is `draft`, so only an explicit misspelling can leave a binding's confirmation provenance unread; the cell sits between `id` and the four typed reference columns (Revision 24 pins the column order) | [[linter.scenario_bindings]] |
 | rollout_meter | invariant | `a file with no ### Scenario bindings table gets exactly ONE scenario_binding_table_absent hint; a table-carrying file gets exactly one scenario_binding_unbound_scenario hint per declared scenario slug with no binding row — never both channels of the meter for one file` | [[linter.scenario_bindings]] |
 | saturation_pinned | invariant | `a binding is uninformative when distinct own Constraint rows cited * 5 > total Constraint rows * 2 (strictly more than 40%, integer arithmetic, never floats — 1-2 constraint rows make any citation saturating, 3 rows make one citation clean), or its on cell cites EVERY declared Transition of a non-empty Model; both arms together fire ONE advisory naming the scenario` | [[linter.scenario_bindings]] |
 | advisory_channel | invariant | `all four coverage-gate rules render on the warnings channel with exit 0 and are never counted by Report::failures — the issues channel, the strict lint baseline gate (issues only), and every checker verdict stay untouched` | [[linter.scenario_bindings]] |
@@ -35,8 +36,8 @@ The scenario-bindings checker: the scenario→model claim layer's enforcement ha
 
 | id | from | to | guard |
 |----|------|----|-------|
-| walk_table | unwalked | walked_clean | `the file carries a `### Scenario bindings` table ∧ every binding row's id slug-matches exactly one own `#### Scenario:` heading ([[linter.scenario_bindings.slug_join_key]]) ∧ every binding-cell link resolves own-file ([[linter.scenario_bindings.own_file_scope]]) ∧ every binding row's verifies cites an own-file Constraint ([[linter.scenario_bindings.coverage_own_file]]) ∧ every declared scenario has a binding row and no binding saturates ([[linter.scenario_bindings.saturation_pinned]])` |
-| report_violations | unwalked | violations_reported | `the file carries a `### Scenario bindings` table ∧ ¬(every binding row's id slug-matches exactly one own `#### Scenario:` heading ∧ every binding-cell link resolves own-file ∧ every binding row's verifies cites an own-file Constraint ∧ every declared scenario has a binding row and no binding saturates)` |
+| walk_table | unwalked | walked_clean | `the file carries a `### Scenario bindings` table ∧ every binding row's id slug-matches exactly one own `#### Scenario:` heading ([[linter.scenario_bindings.slug_join_key]]) ∧ every binding-cell link resolves own-file ([[linter.scenario_bindings.own_file_scope]]) ∧ every binding row's status stays in the closed vocabulary ([[linter.scenario_bindings.status_vocabulary]]) ∧ every binding row's verifies cites an own-file Constraint ([[linter.scenario_bindings.coverage_own_file]]) ∧ every declared scenario has a binding row and no binding saturates ([[linter.scenario_bindings.saturation_pinned]])` |
+| report_violations | unwalked | violations_reported | `the file carries a `### Scenario bindings` table ∧ ¬(every binding row's id slug-matches exactly one own `#### Scenario:` heading ∧ every binding-cell link resolves own-file ∧ every binding row's status stays in the closed vocabulary ∧ every binding row's verifies cites an own-file Constraint ∧ every declared scenario has a binding row and no binding saturates)` |
 
 ## Properties
 
@@ -61,6 +62,8 @@ The scenario-bindings checker: the scenario→model claim layer's enforcement ha
 | proportionate_binding_passes | unit | [[linter.scenario_bindings.saturation_pinned]] | `three_constraints_one_cited_partial_on()` | `zero saturation warnings` |
 | advisories_never_gate | unit | [[linter.scenario_bindings.advisory_channel]] | `corpus_firing_every_coverage_rule()` | `issues empty, failures() == 0, all rules on warnings, exit 0` |
 | refs_not_doubled | unit | [[linter.scenario_bindings.composition_not_duplication]] | `binding_cell_citing_absent_or_wrong_kind_row()` | `exactly the generic rule fires, never a coverage-gate duplicate` |
+| status_outside_vocabulary_fires | unit | [[linter.scenario_bindings.status_vocabulary]] | `binding_row_with_typo_status()` | `rule_fired(spec, "scenario_binding_status_closed")` |
+| closed_or_absent_status_passes | unit | [[linter.scenario_bindings.status_vocabulary]] | `binding_rows_with_draft_confirmed_or_absent_status()` | `zero scenario_binding_status_closed findings` |
 
 ## Requirements
 
@@ -228,3 +231,57 @@ trip the strict lint baseline gate or a checker verdict.
 - **WHEN** the lint runs a corpus that fires every coverage-gate rule
 - **THEN** `issues` carries no scenario-binding finding, `failures()`
   is 0, and every fired rule appears on the warnings channel with exit 0
+
+### Requirement: Binding status stays in the closed vocabulary
+
+The linter SHALL fire `scenario_binding_status_closed` on every
+binding row whose optional `status` cell carries a value outside the
+closed vocabulary {`draft`, `confirmed`} — the absent cell is
+`draft` — and SHALL pass every row whose status is `draft`,
+`confirmed`, or absent. The finding names the file, the binding row,
+and the offending value; like the other closed vocabularies it is an
+Issue on the failure channel, not an advisory.
+
+#### Scenario: A status outside the vocabulary fires
+
+- **WHEN** a binding row carries `status` = `confrimed`
+- **THEN** the lint reports one `scenario_binding_status_closed`
+  finding naming the file, the binding row id, and the value, and
+  exits nonzero
+
+#### Scenario: The closed statuses pass
+
+- **WHEN** one binding row carries `status` = `draft` and another
+  carries `status` = `confirmed`, in a table whose declared columns
+  include `status`
+- **THEN** the lint reports zero `scenario_binding_status_closed`
+  findings and zero row-shape findings for both rows
+
+#### Scenario: An absent status passes as draft
+
+- **WHEN** a binding row carries no `status` cell at all
+- **THEN** the lint reports zero `scenario_binding_status_closed`
+  findings for that row
+
+## Scenario bindings
+
+| id | status | given | on | asserts | verifies |
+|----|--------|-------|----|---------|----------|
+| slug-without-a-heading-fires |  |  |  |  | [[slug_join_key]] |
+| exactly-one-match-passes |  |  |  |  | [[slug_join_key]] |
+| ambiguous-slug-fires-once |  |  |  |  | [[slug_join_key]] |
+| foreign-frame-fires |  |  |  |  | [[own_file_scope]] |
+| own-file-citation-passes |  |  |  |  | [[own_file_scope]] |
+| a-status-outside-the-vocabulary-fires |  |  |  |  | [[status_vocabulary]] |
+| the-closed-statuses-pass |  |  |  |  | [[status_vocabulary]] |
+| an-absent-status-passes-as-draft |  |  |  |  | [[status_vocabulary]] |
+| table-less-corpus-stays-silent |  |  |  |  | [[lazy_resolution]] |
+| table-carrying-file-is-fully-walked |  |  |  |  | [[lazy_resolution]] |
+| states-only-binding-warns |  |  |  |  | [[coverage_own_file]] |
+| a-real-verifies-citation-passes |  |  |  |  | [[coverage_own_file]] |
+| one-bound-row-for-two-headings-hints-once |  |  |  |  | [[rollout_meter]] |
+| a-table-less-file-hints-once |  |  |  |  | [[rollout_meter]] |
+| saturated-verifies-warns |  |  |  |  | [[saturation_pinned]] |
+| every-transition-cited-warns |  |  |  |  | [[saturation_pinned]] |
+| a-proportionate-binding-passes |  |  |  |  | [[saturation_pinned]] |
+| the-advisories-stay-on-the-warnings-channel |  |  |  |  | [[advisory_channel]] |

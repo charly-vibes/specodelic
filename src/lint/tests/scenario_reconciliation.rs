@@ -284,7 +284,7 @@ fn evidence_without_a_binding_row_fires_missing_binding_naming_both_ledgers() {
         "names the records ledger: {m}"
     );
     assert!(
-        m.contains("`### Scenario bindings`"),
+        m.contains("`Scenario bindings`"),
         "names the bindings ledger: {m}"
     );
 }

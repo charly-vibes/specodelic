@@ -174,7 +174,7 @@ pub fn rekey(text: &str, path: &std::path::Path) -> Result<MigrateOutcome, Migra
 pub const FIRST_REVISION: u32 = 2;
 
 /// The latest known format revision — the one this binary embeds.
-pub const LATEST_REVISION: u32 = 23;
+pub const LATEST_REVISION: u32 = 24;
 
 /// One known format revision in the core-owned registry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -341,6 +341,12 @@ pub const REVISIONS: &[RevisionEntry] = &[
         number: 23,
         date: Some("2026-12-01"),
         note: "scenario bindings — the optional per-file `### Scenario bindings` table, the sixth schema object, and the four own-file typing columns (add-scenario-bindings)",
+        step: None,
+    },
+    RevisionEntry {
+        number: 24,
+        date: Some("2026-12-02"),
+        note: "bindings provenance + placement — the optional `status` cell (closed vocabulary draft|confirmed, absent ≡ draft) and the accepted h2 `Scenario bindings` spelling (add-binding-status-and-h2; tickets specodelic-ebdg + specodelic-kbrg)",
         step: None,
     },
 ];
@@ -1149,7 +1155,7 @@ mod revision_tests {
             .filter(|e| e.date.is_some())
             .map(|e| e.number)
             .collect();
-        assert_eq!(dated, vec![16, 17, 18, 19, 20, 21, 22, 23]);
+        assert_eq!(dated, vec![16, 17, 18, 19, 20, 21, 22, 23, 24]);
     }
 
     /// Revision 18 is the only revision that needs a corpus rewrite —

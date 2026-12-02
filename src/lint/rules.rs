@@ -578,7 +578,7 @@ pub(crate) fn lint_scenario_bindings_family(spec: &Spec, corpus: &[Spec], report
         report.warnings.push(Issue::new(
             "scenario_binding_table_absent",
             file,
-            "file declares no `### Scenario bindings` table — its scenarios are unbound prose; declare the table and bind each `#### Scenario:` heading to the model rows it exercises (advisory rollout hint — the scenario coverage gate, ticket specodelic-pxjn)",
+            "file declares no `Scenario bindings` table (h3 under `## Requirements` or a trailing h2 — Revision 24 accepts both) — its scenarios are unbound prose; declare the table and bind each `#### Scenario:` heading to the model rows it exercises (advisory rollout hint — the scenario coverage gate, ticket specodelic-pxjn)",
         ));
         return;
     }
@@ -629,6 +629,34 @@ pub(crate) fn lint_scenario_bindings_family(spec: &Spec, corpus: &[Spec], report
                 ))
             }
         }
+    }
+
+    // scenario_binding_status_closed — the binding row's optional
+    // `status` cell is a closed vocabulary {draft, confirmed}
+    // (Revision 24, ticket specodelic-ebdg): the absent cell is
+    // `draft`, and the scenario card grades this cell into its
+    // confidence tiers, so an out-of-vocabulary value cannot record
+    // provenance and would silently read as `unconfirmed`. Like the
+    // other closed vocabularies (constraint_kind_closed), a
+    // misspelling is an Issue, not an advisory.
+    for row in &spec.scenario.bindings {
+        let Some(status) = row.cells.get("status") else {
+            continue;
+        };
+        let status = status.trim();
+        // An empty cell (`|  |`) is the absent cell, not a value —
+        // absent is draft by the Revision 24 pin.
+        if status.is_empty() || status == "draft" || status == "confirmed" {
+            continue;
+        }
+        report.issues.push(Issue::new(
+            "scenario_binding_status_closed",
+            file.clone(),
+            format!(
+                "binding row `{}` carries status `{status}` — the closed vocabulary is {{draft, confirmed}} and the absent cell is draft; the scenario card grades this cell into its confidence tiers, so an out-of-vocabulary value silently reads as unconfirmed (Revision 24; ticket specodelic-ebdg)",
+                row.id
+            ),
+        ));
     }
 
     // scenario_binding_refs_own_file — every binding-cell link resolves
@@ -684,7 +712,7 @@ pub(crate) fn lint_scenario_bindings_family(spec: &Spec, corpus: &[Spec], report
             "scenario_binding_unbound_scenario",
             file.clone(),
             format!(
-                "scenario `{slug}` has no binding row in this file's `### Scenario bindings` table — the scenario is prose with no model claim (advisory; ticket specodelic-pxjn)"
+                "scenario `{slug}` has no binding row in this file's `Scenario bindings` table — the scenario is prose with no model claim (advisory; ticket specodelic-pxjn)"
             ),
         ));
     }
@@ -824,7 +852,7 @@ pub(crate) fn lint_scenario_reconciliation(
                         "scenario_reconciliation_missing_binding",
                         file_label(owner),
                         format!(
-                            "conform record `{id}` exercises scenario `{id}` declared in this file, whose `### Scenario bindings` table carries no row for it — evidence exists, the model claim is missing; declare the binding row the record already exercises (advisory; ticket specodelic-vkxv; openspec/specs/linter-scenario_reconciliation/spec.md)",
+                            "conform record `{id}` exercises scenario `{id}` declared in this file, whose `Scenario bindings` table carries no row for it — evidence exists, the model claim is missing; declare the binding row the record already exercises (advisory; ticket specodelic-vkxv; openspec/specs/linter-scenario_reconciliation/spec.md)",
                             id = record.id
                         ),
                     ));

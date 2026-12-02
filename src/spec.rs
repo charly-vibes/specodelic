@@ -94,9 +94,11 @@ pub struct Intent {
     pub id_span: Option<Span>,
 }
 
-/// The scenario layer (Revision 23): the structural `#### Scenario:`
-/// heading facts plus the optional `### Scenario bindings` rows, one
-/// struct so the layer reads as one unit off [`Spec`].
+/// The scenario layer (Revision 23; provenance cell + placement
+/// amended by Revision 24): the structural `#### Scenario:` heading
+/// facts plus the optional `Scenario bindings` rows (h3 under
+/// `## Requirements` or a trailing h2), one struct so the layer reads
+/// as one unit off [`Spec`].
 #[derive(Debug, Clone, Serialize)]
 pub struct ScenarioLayer {
     /// Every `#### Scenario:` heading's slug, in document order — the
@@ -109,9 +111,10 @@ pub struct ScenarioLayer {
     /// them, so a double-bind finding names the colliding headings
     /// apart (two headings can share a slug and differ as prose).
     pub titles: Vec<String>,
-    /// The `### Scenario bindings` rows (Revision 23): one row per
-    /// bound scenario, the `id` cell IS the scenario slug, the
-    /// remaining cells are the four typed reference columns
+    /// The `Scenario bindings` rows (Revision 23; the optional
+    /// `status` provenance cell joins the row shape in Revision 24):
+    /// one row per bound scenario, the `id` cell IS the scenario slug,
+    /// the remaining cells are the four typed reference columns
     /// (given/on/asserts/verifies).
     pub bindings: Vec<Row>,
 }
@@ -145,12 +148,14 @@ pub struct Spec {
     pub transitions: Vec<Transition>,
     /// `## Properties` rows.
     pub properties: Vec<Row>,
-    /// The scenario layer (Revision 23): the file's `#### Scenario:`
-    /// slugs in document order plus the optional `### Scenario bindings`
-    /// rows — one row per bound scenario, the `id` cell IS the scenario
-    /// slug, the remaining cells are the four typed reference columns
-    /// (given/on/asserts/verifies). Both empty when the file carries
-    /// neither — a table-less file has opted out (lazy adoption).
+    /// The scenario layer (Revision 23; the `status` provenance cell
+    /// and the h2 placement join in Revision 24): the file's `####
+    /// Scenario:` slugs in document order plus the optional `Scenario
+    /// bindings` rows — one row per bound scenario, the `id` cell IS
+    /// the scenario slug, the remaining cells are the four typed
+    /// reference columns (given/on/asserts/verifies). Both empty when
+    /// the file carries neither — a table-less file has opted out
+    /// (lazy adoption).
     pub scenario: ScenarioLayer,
     /// The verbatim captured section bodies (add-acset-core task 2.4,
     /// add-shared-fragment-helpers specodelic-ez9a.1).

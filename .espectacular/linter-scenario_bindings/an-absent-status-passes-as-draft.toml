@@ -1,0 +1,9 @@
+id = "an-absent-status-passes-as-draft"
+description = "Contract test binding the deployed scenario to its cargo test (a binding row with no status cell, or an empty one, is draft)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "an_absent_status_passes_as_draft"

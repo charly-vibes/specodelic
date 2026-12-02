@@ -40,12 +40,16 @@ use super::{Issue, Report};
 /// set is {id, kind, statement} plus the optionally-declared
 /// frontmatter keys `kinds.md` allows (`checked_against_core`), which
 /// are per-file conventions rather than a closed kind shape.
+/// `scenario_binding`: {id, status} — `status` is the Revision 24
+/// provenance cell (closed vocabulary draft|confirmed, absent ≡
+/// draft); `given`/`on`/`asserts`/`verifies` come from the
+/// Schema-as-data.
 const BASE_ROW_FIELDS: &[(&str, &[&str])] = &[
     ("Constraint", &["id", "kind", "expr"]),
     ("Property", &["id", "kind", "generator", "predicate"]),
     ("State", &["id"]),
     ("Transition", &["id"]),
-    ("scenario_binding", &["id"]),
+    ("scenario_binding", &["id", "status"]),
 ];
 
 /// The allowed field set of one schema object: its base fields plus

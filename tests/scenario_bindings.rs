@@ -539,6 +539,9 @@ The system SHALL draft.
 
 #[test]
 fn row_shape_rule_fires_on_an_undeclared_column() {
+    // Revision 24 declared `status` as a binding base field; `kind`
+    // stays undeclared (a binding row carries no kind of its own),
+    // so it remains the undeclared-column exemplar.
     let spec = parse_str(
         r#"---
 id: demo.shape
@@ -559,8 +562,8 @@ The system SHALL be shaped.
 
 ### Scenario bindings
 
-| id | given | on | asserts | verifies | status |
-|----|-------|----|---------|----------|--------|
+| id | given | on | asserts | verifies | kind |
+|----|-------|----|---------|----------|------|
 | shaped |  |  |  |  | draft |
 "#,
     )
@@ -569,7 +572,7 @@ The system SHALL be shaped.
     assert!(
         issues
             .iter()
-            .any(|i| i.rule_id == "linter.row_shape_closed" && i.message.contains("status")),
+            .any(|i| i.rule_id == "linter.row_shape_closed" && i.message.contains("`kind`")),
         "an undeclared binding column fires row_shape_closed: {issues:?}"
     );
 }
@@ -639,5 +642,120 @@ fn an_h2_placed_bindings_table_parses_the_same_rows() {
             .iter()
             .all(|i| i.rule_id != "linter.scenario_binding_targets_declared_scenario"),
         "the slug matches the heading; no slug finding: {issues:?}"
+    );
+}
+
+/// Revision 24's status-vocabulary corpus: three Constraint rows (a
+/// single-citation binding stays proportionate: `1 * 5 > 3 * 2` is
+/// false), one declared scenario, and the binding rows passed in —
+/// the `status` cell second, per the Revision 24 column order.
+fn status_corpus(rows: &str) -> Vec<Spec> {
+    let text = format!(
+        "---\nid: demo.voc\nkind: intent\nstatement: \"THE demo SHALL hold.\"\n---\n\n## Constraints\n\n| id | kind | expr | traces_to |\n|----|------|------|-----------|\n| c1 | invariant | `x holds` | [[demo.voc]] |\n| c2 | invariant | `y holds` | [[demo.voc]] |\n| c3 | invariant | `z holds` | [[demo.voc]] |\n\n## Model\n\n### States\n\n- `held`\n\n### Transitions\n\n| id | from | to | guard |\n|----|------|----|-------|\n| hold | held | held | `x` |\n\n## Requirements\n\n### Requirement: Holds\n\nThe system SHALL hold.\n\n#### Scenario: Renders folded machines\n\n- **WHEN** the machine renders\n- **THEN** it folds\n\n#### Scenario: Folds the artifact\n\n- **WHEN** the artifact parses\n- **THEN** it folds\n\n### Scenario bindings\n\n| id | status | given | on | asserts | verifies |\n|----|--------|-------|----|---------|----------|\n{rows}"
+    );
+    vec![parse_str(&text).unwrap_p()]
+}
+
+/// Revision 24 (specodelic-ebdg): `status` is a declared base field
+/// of the binding row shape — `id`, `status`, then the four typed
+/// reference columns. The cell must land in `Row::cells` (the
+/// scenario card's `grade` reads it there), never dropped like the
+/// header-less sixth cell the corpus once jammed in.
+#[test]
+fn a_status_cell_parses_into_the_row_cells() {
+    let text = "---\nid: demo.st\nkind: intent\nstatement: \"THE demo SHALL hold.\"\n---\n\n## Constraints\n\n| id | kind | expr | traces_to |\n|----|------|------|-----------|\n| c1 | invariant | `x holds` | [[demo.st]] |\n\n## Requirements\n\n#### Scenario: Renders folded machines\n\n- **WHEN** the machine renders\n- **THEN** it folds\n\n## Scenario bindings\n\n| id | status | given | on | asserts | verifies |\n|----|--------|-------|----|---------|----------|\n| renders-folded-machines | confirmed | | | | [[demo.st.c1]] |\n";
+    let spec = parse_str(text).unwrap_p();
+    let rows = serde_json::to_value(&spec).unwrap_p()["scenario"]["bindings"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    assert_eq!(
+        rows.len(),
+        1,
+        "the six-column table parses as a binding row: {rows:?}"
+    );
+    assert_eq!(
+        rows[0]["cells"]["status"], "confirmed",
+        "the status cell lands in the row's cells, keyed by header: {rows:?}"
+    );
+    let issues = lint_corpus(std::slice::from_ref(&spec)).issues;
+    assert!(
+        issues
+            .iter()
+            .all(|i| i.rule_id != "linter.row_shape_closed"),
+        "the declared status column passes the row shape: {issues:?}"
+    );
+}
+
+/// A value outside the closed vocabulary {draft, confirmed} is a
+/// labeled finding naming the file, the binding row, and the value —
+/// a typo'd status would otherwise silently downgrade the scenario
+/// card's confidence tier (specodelic-ebdg).
+#[test]
+fn status_rule_fires_on_a_value_outside_the_vocabulary() {
+    let corpus = status_corpus("| renders-folded-machines | confrimed | | | | [[demo.voc.c1]] |\n");
+    let report = lint_corpus(&corpus);
+    let hits: Vec<_> = report
+        .issues
+        .iter()
+        .filter(|i| i.rule_id == "linter.scenario_binding_status_closed")
+        .collect();
+    assert_eq!(
+        hits.len(),
+        1,
+        "exactly one labeled finding for the typo'd status: {:?}",
+        report.issues
+    );
+    let message = &hits[0].message;
+    assert!(
+        message.contains("confrimed"),
+        "the finding names the offending value: {message}"
+    );
+    assert!(
+        message.contains("renders-folded-machines"),
+        "the finding names the binding row: {message}"
+    );
+}
+
+/// Both vocabulary values pass — and the declared column produces no
+/// `row_shape_closed` finding (the allowed set grew with the format).
+#[test]
+fn closed_statuses_pass() {
+    let corpus = status_corpus(
+        "| renders-folded-machines | draft | | | | [[demo.voc.c1]] |\n| folds-the-artifact | confirmed | | | | [[demo.voc.c2]] |\n",
+    );
+    let report = lint_corpus(&corpus);
+    assert!(
+        report
+            .issues
+            .iter()
+            .all(|i| i.rule_id != "linter.scenario_binding_status_closed"),
+        "draft and confirmed are the closed vocabulary: {:?}",
+        report.issues
+    );
+    assert!(
+        report
+            .issues
+            .iter()
+            .all(|i| i.rule_id != "linter.row_shape_closed"),
+        "the declared status column passes the row shape: {:?}",
+        report.issues
+    );
+}
+
+/// The absent cell is `draft` — a binding row with no status at all
+/// (every Revision 23 table) parses and lints without a status
+/// finding.
+#[test]
+fn an_absent_status_passes_as_draft() {
+    let corpus = status_corpus("| renders-folded-machines |  | | | | [[demo.voc.c1]] |\n");
+    let report = lint_corpus(&corpus);
+    assert!(
+        report
+            .issues
+            .iter()
+            .all(|i| i.rule_id != "linter.scenario_binding_status_closed"),
+        "absent is draft; no status finding: {:?}",
+        report.issues
     );
 }

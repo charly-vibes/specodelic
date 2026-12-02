@@ -1,0 +1,9 @@
+id = "the-closed-statuses-pass"
+description = "Contract test binding the deployed scenario to its cargo test (draft and confirmed rows produce zero status and zero row-shape findings)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.15.0"
+
+[[tests.cargo]]
+flags = "closed_statuses_pass"

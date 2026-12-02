@@ -149,7 +149,7 @@ in.
 | `linter-ears_syntax.md`           | `ears_statement`, `one_capability_per_row`                                            | `linter-frontmatter.md` (parallel to the above branch) |
 | `linter-schema_shape.md`          | `append_only_variants`, `prose_untouched`, `constraint_kind_closed`, `property_kind_closed`, `kinds.constraint_row_shape`, `kinds.state_row_shape`, `kinds.transition_row_shape`, `kinds.property_row_shape` | `linter-frontmatter.md` (parallel to the referential/graph/model branch) |
 | `linter-coverage.md`              | `coverage`, `law_requires_cases`                                             | `linter-graph_shape.md`, `linter-model_shape.md` |
-| `linter-scenario_bindings.md`     | `scenario_binding_targets_declared_scenario`, `scenario_binding_refs_own_file`, `kinds.scenario_binding_row_shape` | `linter-frontmatter.md`, `linter-referential_integrity.md` (resolution composition — engine-side the rules ride the referential stage) |
+| `linter-scenario_bindings.md`     | `scenario_binding_targets_declared_scenario`, `scenario_binding_refs_own_file`, `scenario_binding_status_closed`, `kinds.scenario_binding_row_shape` | `linter-frontmatter.md`, `linter-referential_integrity.md` (resolution composition — engine-side the rules ride the referential stage) |
 
 Three further checker files exist but sit outside this table on purpose
 (they are instances of the same format, just never gating):
@@ -1119,6 +1119,38 @@ linked them. Revision 23 adds the missing table, not a new vocabulary:
   an event/trigger column (multiple transitions sharing one trigger is
   a semantics change nothing in v1 needs); model-checker trace
   comparison (a binding is nearly a trace oracle — future).
+
+## Revision 24
+
+**Bindings provenance + placement** (`add-binding-status-and-h2`,
+tickets specodelic-ebdg + specodelic-kbrg). Two amendments to the
+Revision 23 scenario layer, both driven by its first rollout
+(specodelic-wlkt.1/.2):
+
+- **The `status` cell.** A binding row gains one optional base field,
+  `status`, recording the binding's confirmation provenance in the
+  closed vocabulary {`draft`, `confirmed`} — the absent cell is
+  `draft`, and an empty cell is the absent cell. The column order is
+  pinned: `id`, `status`, then the four typed reference columns.
+  Status cites no target, so the Reference Typing table is unchanged.
+  The scenario card's confidence tiers (add-scenario-card) already
+  consume the cell — `confirmed` lifts a row above `unconfirmed`, and
+  conform evidence lifts `confirmed` to `attested` — so a typo'd
+  value would silently downgrade a claim: the checker side pins
+  `scenario_binding_status_closed` (an Issue, like the other closed
+  vocabularies) in `linter-scenario_bindings.md`.
+- **The h2 placement.** The bindings table may sit as `###
+  Scenario bindings` at the end of `## Requirements` (Revision 23's
+  spelling) OR as a trailing `## Scenario bindings` h2 — the
+  openspec-parseable placement (an h3 under `## Requirements` parses
+  as a requirement with no scenarios), which is the spelling the
+  corpus adopted first (graph-views, wlkt.1). The parser has
+  recognized the table by its own heading since the wlkt.2
+  accommodation; this revision pins the acceptance in the format,
+  not just the code.
+
+`FORMAT_REVISION` moves 23 → 24 so a consumer can detect the
+row-shape and placement change.
 
 ## Requirements
 

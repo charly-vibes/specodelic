@@ -235,16 +235,20 @@ pub const RULE_TABLE: &[(&str, &str)] = &[
         "every [[link]] in a binding row's given/on/asserts/verifies cell must resolve in the binding row's own file — the scenario view projects one file's machine, a foreign frame has no lifeline; resolution and target-kind stay total_refs/ref_kind_compatible's beat (never double-reported); walked only in files carrying the table (openspec/specs/linter-scenario_bindings/spec.md, Revision 23)",
     ),
     (
+        "scenario_binding_status_closed",
+        "every binding row's optional `status` cell must carry a value in the closed vocabulary {draft, confirmed} — the absent cell is draft, and the scenario card grades this cell into its confidence tiers, so an out-of-vocabulary value cannot record provenance and would silently read as unconfirmed (Revision 24; ticket specodelic-ebdg; openspec/specs/linter-scenario_bindings/spec.md)",
+    ),
+    (
         "scenario_binding_covers_constraint",
         "every binding row's `verifies` cell must cite at least one Constraint row of the binding row's own file — an empty verifies cell or a states-only binding leaves the scenario's compliance claim unchecked; FILE-SCOPED v1: citing an unrelated own constraint silences the advisory by construction (accepted weakness; requirement-scoped matching is ticket specodelic-dsyk); advisory on the warnings channel (exit 0), never an Issue (openspec/specs/linter-scenario_bindings/spec.md)",
     ),
     (
         "scenario_binding_unbound_scenario",
-        "in a file that carries a `### Scenario bindings` table, every declared `#### Scenario:` heading with no binding row gets exactly one advisory hint naming the scenario slug — prose with no model claim; advisory on the warnings channel (exit 0), never an Issue (openspec/specs/linter-scenario_bindings/spec.md)",
+        "in a file that carries a `Scenario bindings` table, every declared `#### Scenario:` heading with no binding row gets exactly one advisory hint naming the scenario slug — prose with no model claim; advisory on the warnings channel (exit 0), never an Issue (openspec/specs/linter-scenario_bindings/spec.md)",
     ),
     (
         "scenario_binding_table_absent",
-        "a file with NO `### Scenario bindings` table gets exactly ONE file-level advisory hint (the rollout meter — deliberately ends the former zero-findings day 0); advisory on the warnings channel (exit 0), never an Issue (openspec/specs/linter-scenario_bindings/spec.md)",
+        "a file with NO `Scenario bindings` table (h3 under `## Requirements` or a trailing h2 — Revision 24 accepts both) gets exactly ONE file-level advisory hint (the rollout meter — deliberately ends the former zero-findings day 0); advisory on the warnings channel (exit 0), never an Issue (openspec/specs/linter-scenario_bindings/spec.md)",
     ),
     (
         "scenario_binding_uninformative",
@@ -256,7 +260,7 @@ pub const RULE_TABLE: &[(&str, &str)] = &[
     ),
     (
         "scenario_reconciliation_missing_binding",
-        "a declared `#### Scenario:` slug that a conform record exercises but that has no `### Scenario bindings` row in its owning file — evidence exists while the model claim is missing, and the finding names both ledgers (the record and the file's table); advisory on the warnings channel (exit 0), never an Issue; fires only when `spk lint --conform-records` supplies records (openspec/specs/linter-scenario_reconciliation/spec.md)",
+        "a declared `#### Scenario:` slug that a conform record exercises but that has no `Scenario bindings` row in its owning file — evidence exists while the model claim is missing, and the finding names both ledgers (the record and the file's table); advisory on the warnings channel (exit 0), never an Issue; fires only when `spk lint --conform-records` supplies records (openspec/specs/linter-scenario_reconciliation/spec.md)",
     ),
     (
         "scenario_reconciliation_orphan_record",
@@ -952,6 +956,17 @@ mod tests {
             spec_at(
                 "---\nid: sb.fixture\nkind: intent\nstatement: \"THE sb SHALL bind\"\n---\n\n## Constraints\n\n| id | kind | expr | traces_to |\n|----|------|------|-----------|\n| folded_machines | invariant | `x` | [[sb.fixture]] |\n\n## Requirements\n\n### Requirement: Render\n\nThe system SHALL render.\n\n#### Scenario: renders folded machines\n\n- **WHEN** the artifact parses\n- **THEN** the view renders\n\n### Scenario bindings\n\n| id | given | on | asserts | verifies |\n|----|-------|----|---------|----------|\n| renders-folded |  |  |  | [[demo.sb2.foreign_row]] |\n",
                 "sb-fixture.md",
+            ),
+            // fires scenario_binding_status_closed (Revision 24, ebdg):
+            // the binding row's status cell reads `confrimed` — outside
+            // the closed vocabulary {draft, confirmed}. Three Constraint
+            // rows keep the single citation proportionate (1 * 5 > 3 * 2
+            // is false), the slug matches the heading, and the citation
+            // is own-file, so this fixture contributes exactly the
+            // status rule to the catalog test.
+            spec_at(
+                "---\nid: sb.status\nkind: intent\nstatement: \"THE sb SHALL grade\"\n---\n\n## Constraints\n\n| id | kind | expr | traces_to |\n|----|------|------|-----------|\n| c1 | invariant | `x` | [[sb.status]] |\n| c2 | invariant | `y` | [[sb.status]] |\n| c3 | invariant | `z` | [[sb.status]] |\n\n## Requirements\n\n### Requirement: Grade\n\nThe system SHALL grade.\n\n#### Scenario: grades the row\n\n- **WHEN** the row is graded\n- **THEN** the tier shows\n\n### Scenario bindings\n\n| id | status | given | on | asserts | verifies |\n|----|--------|-------|----|---------|----------|\n| grades-the-row | confrimed |  |  |  | [[sb.status.c1]] |\n",
+                "sb-status.md",
             ),
             // fires scenario_binding_uninformative (pxjn): the binding
             // row's verifies cites the file's ONLY constraint —
