@@ -608,6 +608,7 @@ fn print_version_json() -> bool {
     }
     let envelope = Envelope::success(
         VERSION,
+        VERSION,
         EnvelopeKind::Version,
         serde_json::json!({
             "name": "specodelic",

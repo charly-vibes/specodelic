@@ -139,7 +139,7 @@ mod discovery_tests {
         std::fs::write(dir.path().join("AGENTS.md"), "x").unwrap_p();
         let tools = discovery::scan(dir.path());
         let spk = tools.iter().find(|t| t.name == "specodelic").unwrap_p();
-        assert!(spk.detected, "AGENTS.md present → detected");
+        assert!(spk.installed(), "AGENTS.md present → detected");
     }
 }
 
