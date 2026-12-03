@@ -40,6 +40,7 @@ pub fn check_for_update(cache_dir: &Path) -> Option<update_check::UpdateInfo> {
         env!("CARGO_PKG_VERSION"),
         cache_dir,
         update_check::CRATES_IO_API,
+        Some(concat!("specodelic/", env!("CARGO_PKG_VERSION"))),
     )
 }
 
@@ -112,6 +113,7 @@ mod tests {
             env!("CARGO_PKG_VERSION"),
             &cache,
             "http://127.0.0.1:1/api/v1/crates",
+            None,
         );
         assert!(info.is_none(), "offline → silent None");
     }
@@ -137,6 +139,7 @@ mod tests {
             env!("CARGO_PKG_VERSION"),
             &cache,
             "http://127.0.0.1:1/api/v1/crates",
+            None,
         );
         assert!(info.is_none(), "transport failure → None");
         // backoff entry persisted (genesis stale-cache preservation: the
