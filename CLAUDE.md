@@ -80,7 +80,7 @@ Keep this managed block so `wai init` can refresh the instructions.
 **`AGENTS.md` is the single source of truth for agent instructions in this
 repo** — read it in full before working here. It carries the
 sibling-tool hard blockers, the beads workflow (`bd`, no-db mode —
-`.beads/issues.jsonl` is the source of truth, not a Dolt remote), the
+`.beads/issues.jsonl` is the committed export, not a Dolt remote), the
 openspec managed block, and the file-naming law.
 
 This file exists only to hold the wai managed block above; it is not
