@@ -298,7 +298,7 @@ written in the format it describes, at `openspec/specs/<dir>/spec.md`.
   `specodelic` on import (2026-09-28). `openspec/USAGE.md`'s title records
   it. Don't reintroduce `spec-format` references.
 - **Issue tracking**: `bd` (beads) in no-db mode — `.beads/issues.jsonl`
-  is the source of truth, tracked in git. No Dolt database.
+  is the committed export, tracked in git. No Dolt database.
 - **Binding-on-touch** (specodelic-wlkt.2, specodelic-wlkt): a change
   that touches a capability's Model section annotates the scenarios it
   touches in the same change — one `### Scenario bindings` row per
