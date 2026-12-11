@@ -39,6 +39,7 @@
 - [conform — external oracle evidence, outside the lifecycle](conform.md)
 - [conform — capability](specs/conform/spec.md)
 - [check — the judge verb](specs/check/spec.md)
+- [requirement-provenance — stated, derived, assumed](specs/requirement-provenance/spec.md)
 - [errors](specs/errors/spec.md)
 
 # Graph Views

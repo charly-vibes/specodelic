@@ -1,0 +1,5 @@
+---
+tags: [pipeline-run:tdd-ro5-2026-12-11-add-requirement-provenance, pipeline-step:green]
+---
+
+FIX-REVIEW GREEN: ro5u-review VERDICT PASS (0 critical, 1 major, 3 minor). Fixes applied to src/provenance.rs: (1) major — derived path refs now require repo-relative existing openspec/decisions/ files (was: any existing file — D3 gate bypass); (2) minor — derived refs to change-defined model rows classify provenance.self_derived via the row_unknown change_defines predicate (was ref_unresolved with a false message); (3) minor — one_link trims link targets like the shared extractor (was: padded [[ id ]] false row_unknown/intent_not_stated); (4) minor — cold-read coverage guards added (option <n> token pair via as_above_intent per the delta's own example + layer-statement source via deixis_in_layer_statement). Evidence: cargo test --test provenance 17/17 (RED verified pre-fix: exactly the 3 fix tests failing), clippy lib+bins clean, pretender exit 0. Reviewer artifacts: Ro5uReview output on agent://Ro5uReview.

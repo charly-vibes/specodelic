@@ -527,9 +527,8 @@ pub fn check_refs(
             // A plain-path ref resolves only as a repository-relative
             // path to an existing file under openspec/decisions/.
             let path = std::path::Path::new(&row.reference);
-            let under_decisions = !path.is_absolute()
-                && path.starts_with("openspec/decisions/")
-                && path.is_file();
+            let under_decisions =
+                !path.is_absolute() && path.starts_with("openspec/decisions/") && path.is_file();
             if !under_decisions {
                 findings.push(finding(
                     row,

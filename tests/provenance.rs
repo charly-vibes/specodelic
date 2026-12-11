@@ -714,14 +714,16 @@ fn provenance_padded_link_cells_stay_clean() {
 fn provenance_cold_read_covers_option_n_and_layer_statements() {
     // (a) the option <n> arm in the Intent prose.
     let (code, json) = run_provenance(&fixture("as_above_intent"));
-    assert_eq!(code, Some(0), "case as_above_intent: advisories exit 0: {json}");
+    assert_eq!(
+        code,
+        Some(0),
+        "case as_above_intent: advisories exit 0: {json}"
+    );
     let advisories: Vec<String> = json["data"]["advisories"]
         .as_array()
         .map(|as_| {
             as_.iter()
-                .filter(|a| {
-                    a["rule_id"].as_str() == Some("provenance.unresolved_reference")
-                })
+                .filter(|a| a["rule_id"].as_str() == Some("provenance.unresolved_reference"))
                 .map(|a| format!("{a}"))
                 .collect()
         })
@@ -753,9 +755,7 @@ fn provenance_cold_read_covers_option_n_and_layer_statements() {
         .as_array()
         .map(|as_| {
             as_.iter()
-                .filter(|a| {
-                    a["rule_id"].as_str() == Some("provenance.unresolved_reference")
-                })
+                .filter(|a| a["rule_id"].as_str() == Some("provenance.unresolved_reference"))
                 .collect()
         })
         .unwrap_or_default();
