@@ -3,5 +3,5 @@
 > **Generated artifact** (from Cargo.toml + git ref).
 > Do not hand-edit — the repo source files remain authoritative.
 
-- **Version:** v0.15.0
-- **Built from:** main @ 455ba29
+- **Version:** v0.16.0
+- **Built from:** main @ 32b1a96
