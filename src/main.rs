@@ -453,6 +453,17 @@ enum Commands {
         /// Spec file to parse (exactly one)
         file: String,
     },
+    /// Check a change proposal's `## Intent` provenance table
+    /// (add-requirement-provenance): parse-or-refuse the table and emit
+    /// `provenance.table_shape` findings. Exits 0 with zero findings when
+    /// the table is well-formed or no `## Intent` section exists, 1 when
+    /// any `provenance.*` finding exists, and 2 when the change directory
+    /// or its proposal.md is missing or the table cannot be parsed
+    /// (labeled error, remediation hint, zero partial findings)
+    Provenance {
+        /// Change directory containing proposal.md
+        change_dir: String,
+    },
     /// Explain the Specodelic format — embedded guide, works offline
     Explain {
         /// Topic to explain; omit to list the topics
@@ -1100,6 +1111,9 @@ fn run(
             stderr,
         ),
         Commands::Parse { file } => cmd_parse(file, format, verbosity, stdout, stderr),
+        Commands::Provenance { change_dir } => {
+            commands::provenance::cmd_provenance(change_dir, format, verbosity, stdout, stderr)
+        }
         Commands::Graph {
             paths,
             format: Some(format),

@@ -154,3 +154,93 @@ fn provenance_no_intent_exit0() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("no intent found"), "reports no intent: {stdout}");
 }
+
+/// The envelope's first finding whose `rule_id` matches — for the refs
+/// tests, which pin "exactly one" per mutant.
+fn finding_by_rule<'a>(json: &'a Value, rule_id: &str) -> Option<&'a Value> {
+    json["data"]["findings"]
+        .as_array()?
+        .iter()
+        .find(|f| f["rule_id"].as_str() == Some(rule_id))
+}
+
+/// Delta scenarios "Row outside the change" (`provenance.row_unknown`:
+/// the derived row [[demo.prov.layer.ghost]] is defined by no change
+/// layer file, while its ref stays valid) and "Unresolvable reference"
+/// (`provenance.ref_unresolved`: the ref [[specodelic.no_such_row]]
+/// names no deployed row, no change row, no decisions path) — each
+/// mutant yields exactly one finding of its rule naming the offending
+/// link, and findings exit 1 per "Provenance exit contract".
+#[test]
+fn provenance_bad_refs_are_findings() {
+    // (fixture name, expected rule id, named link the finding must mention).
+    const CASES: &[(&str, &str, &str)] = &[
+        ("unknown_row", "provenance.row_unknown", "demo.prov.layer.ghost"),
+        ("ref_unresolved", "provenance.ref_unresolved", "specodelic.no_such_row"),
+    ];
+    for &(fixture_name, rule_id, named_link) in CASES {
+        let (code, json) = run_provenance(&fixture(fixture_name));
+        assert_eq!(code, Some(1), "case {fixture_name}: findings exit 1: {json}");
+        assert!(
+            finding_by_rule(&json, rule_id).is_some(),
+            "case {fixture_name}: no {rule_id} finding: {json}"
+        );
+        let matching = findings(&json)
+            .iter()
+            .filter(|f| {
+                let dump = format!("{f}");
+                f["rule_id"].as_str() == Some(rule_id) && dump.contains(named_link)
+            })
+            .count();
+        assert_eq!(
+            matching, 1,
+            "case {fixture_name}: exactly one {rule_id} finding names `{named_link}`: {json}"
+        );
+    }
+}
+
+/// Delta requirement "No self-derivation": a derived ref that names a row
+/// the change itself defines is `provenance.self_derived` — both when it
+/// names a change-only row ([[demo.prov.layer.locked]]) and when the
+/// change redefines an otherwise-deployed row (`redefined.md` defines
+/// [[specodelic.total_refs]], and change-defined wins). Exit 1 each.
+#[test]
+fn provenance_self_derived_refs_are_findings() {
+    // (fixture name, named ref the finding must mention).
+    const CASES: &[(&str, &str)] = &[
+        ("self_derived", "demo.prov.layer.locked"),
+        ("self_derived_redefined", "specodelic.total_refs"),
+    ];
+    for &(fixture_name, named_ref) in CASES {
+        let (code, json) = run_provenance(&fixture(fixture_name));
+        assert_eq!(code, Some(1), "case {fixture_name}: findings exit 1: {json}");
+        let hit = json["data"]["findings"]
+            .as_array()
+            .map(|fs| {
+                fs.iter()
+                    .find(|f| {
+                        let dump = format!("{f}");
+                        f["rule_id"].as_str() == Some("provenance.self_derived")
+                            && dump.contains(named_ref)
+                    })
+                    .is_some()
+            })
+            .unwrap_or(false);
+        assert!(
+            hit,
+            "case {fixture_name}: no provenance.self_derived finding names `{named_ref}`: {json}"
+        );
+    }
+}
+
+/// Delta scenario "Listed rows belong to the change" as a negative: the
+/// clean change's rows and derived refs all resolve, so it exits 0 with
+/// an empty findings array (advisories, when they land later, are not
+/// findings and must not flip this).
+#[test]
+fn provenance_clean_change_has_no_findings() {
+    let (code, json) = run_provenance(&fixture("clean"));
+    assert_eq!(code, Some(0), "clean change exits 0: {json}");
+    assert_eq!(json["ok"], serde_json::json!(true), "success envelope: {json}");
+    assert!(findings(&json).is_empty(), "zero findings: {json}");
+}

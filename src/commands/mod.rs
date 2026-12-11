@@ -2,6 +2,7 @@
 pub(crate) mod corpus;
 pub(crate) mod manage;
 pub(crate) mod model_check;
+pub(crate) mod provenance;
 
 use genesis::guide::Output;
 

@@ -39,6 +39,7 @@ pub mod openspec_adapter;
 pub mod orchestrate;
 pub mod packs;
 pub mod parse;
+pub mod provenance;
 pub mod refactor;
 pub mod rename;
 pub mod skill_pack;
