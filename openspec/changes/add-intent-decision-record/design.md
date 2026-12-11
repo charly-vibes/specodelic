@@ -19,25 +19,33 @@ The central invariant: *a human's selection authorises only the option they
 selected, never the interpretations or consequences the agent adds
 afterwards.*
 
+A Rule-of-5 review (2026-12-11, decision d6) found that the first draft put
+harness integration (transcript resolvers, capture) and workflow state (the
+cold-read gate's tiers, windows and acceptance lifecycle) into specodelic,
+while deferring the one part only specodelic can check: the link between a
+decision and the spec rows it justifies. This design keeps in specodelic only
+what is checkable from the repository alone.
+
 ## Goals / Non-Goals
 
 **Goals**
-- A record format that holds a decision *with its context* (frame and full
-  option set), using fixed-schema tables only.
-- Mechanical integrity checks that an agent can't argue past.
-- Capture straight from the transcript, so the human's words are never
-  retyped.
+- A record format that holds a decision *with its context* (frame pointer and
+  hash, full option set), using fixed-schema tables only.
+- Mechanical integrity checks an agent can't argue past, that run identically
+  on any machine and in CI.
+- Traceability from spec rows to human decisions: a change's new intents are
+  rooted in a decision, and rows resting only on agent assumptions are
+  surfaced for review.
 
 **Non-Goals**
+- Reading transcripts. Capture and transcript verification belong to session
+  tooling (a follow-up ticket outside this repo).
+- The cold-read gate, tiers, acceptance and challenges. These are workflow
+  state and belong to a wai pipeline gate (a follow-up ticket). The former
+  change `add-intent-cold-read-gate` is withdrawn.
 - Judging whether an interpretation is *correct* or semantically equivalent.
-  That is the cold-read gate's job (`add-intent-cold-read-gate`), and the
-  judging itself stays outside specodelic.
-- Tier semantics, acceptance windows, rebuttal and the presumption lifecycle
-  (also the follow-up change).
-- Any format Revision. Per-row provenance cells stay out of scope (session
-  decision d2 in `decisions.md`).
-- Orchestrating the intent-to-spec loop (a wai pipeline or skill, not
-  specodelic).
+- Any format Revision. Per-row provenance cells stay out of scope (decision
+  d2, constraint c1).
 
 ## Decisions
 
@@ -51,43 +59,25 @@ ignores it), and needs no change to openspec validation. This is a deviation
 from the literal choice. It is recorded honestly in `decisions.md` as row
 d2.a1, graded `assumed`, and the reviewer should confirm or overturn it.
 
-### D2 — normalized phrase hashing ([[intent.record.layer.hash_integrity]])
+### D2 — normalized phrase hashing, honestly scoped ([[intent.record.layer.hash_integrity]])
 `said_sha256` hashes the whitespace-normalized text: every run collapsed to
-one space, then trimmed. Raw-byte hashing would make every multi-line phrase
-fail offline, because a table cell can't hold a newline. With normalization
-the hash check runs without any transcript. Transcript verification applies
-the same normalization to the resolved message. The d4 decision in this
-change's own record is the multi-line case.
+one space, then trimmed, so a multi-line phrase fits a table cell (the d4
+decision in this change's own record is the multi-line case). The agent
+writes both the cell and the hash, so offline the check only detects edits
+made after capture. It is not tamper evidence; that needs the transcript.
 
-### D3 — transcripts are optional evidence, never assumed ([[intent.record.layer.pointer_honesty]])
-CI and other machines have no session stores. Resolution therefore has three
-outcomes:
+### D3 — pointers are opaque here ([[intent.record.layer.fidelity_not_claimed]])
+CI and other machines have no session stores, so a transcript-dependent check
+in specodelic would mostly report `unverifiable`, and resolvers would couple a
+spec linter to three harnesses' session formats. Specodelic therefore checks
+only the pointer and hash *syntax* and labels every decision's transcript
+fidelity `not_checked`, never verified (the trust ledger's
+`unverified_claims` discipline). The `frame_sha256` stays in the record as the
+anchor an external verifier needs: it can resolve `source` and `frame`,
+recompute both hashes, check the frame precedes the source, and check every
+option text is verbatim in the frame.
 
-- `transcript_verified`: hashes match, the frame precedes the source, and
-  every option is verbatim in the frame;
-- a finding: the store is readable but the pointer dangles or something
-  mismatches;
-- `unverifiable`: the store is absent. This mirrors the trust ledger's
-  `unverified_claims` discipline.
-
-`--require-transcripts` turns `unverifiable` into a finding for local
-pre-archive runs.
-
-Resolvers are read-only and harness-specific:
-- pi and omp: JSONL with `message.role` plus a `toolCallId` pairing;
-- codex: `response_item` / `event_msg` payloads.
-
-These shapes were measured by the trace scanner in
-`.wai/projects/specodelic/research/assets/2026-12-11-spk-trace-scan.py`.
-
-### D4 — option text must come verbatim from the frame ([[intent.record.layer.pointer_honesty]])
-This is the defence against **option framing** and **post-hoc option
-rewriting** (chatgpt critique §3.6). Without it, the agent writes its options
-into the record *after* the fact, worded to favour its reading. Requiring a
-verbatim substring of the hashed frame freezes the agenda as the human
-actually saw it.
-
-### D5 — grade derivation and the engagement rule ([[intent.record.layer.grade_not_inflated]])
+### D4 — grade derivation and the engagement rule ([[intent.record.layer.grade_not_inflated]])
 Grades are derived, never asserted. `ratified` needs a quote from the chosen
 option *plus* evidence that the human engaged with it: their edits appear
 verbatim in `said`, or an explicit `assent: ratified`. This is the 93/13/EEC
@@ -96,32 +86,54 @@ uncontested recommendation is a pre-ticked box (GDPR Recital 32) and derives
 `assumed`. `standing` covers repo decision notes, the third layer of the
 context order. Under-claiming is never penalized.
 
-### D6 — unresolved references are advisory ([[intent.record.layer.reference_advisory]])
+### D5 — grounding goes decision → spec row ([[intent.record.layer.grounds_resolve]], [[intent.record.layer.intent_rooted]])
+Each interpretation row names the spec rows it justifies in a `grounds` cell
+of `[[id]]` links. The links live in the sidecar, so no spec-row column and
+no format Revision are needed (d2.c1). Resolution reuses the lint reference
+resolver over the deployed corpus plus the change's own layer files. The
+mandatory part is narrow: each layer the change adds must have its intent row
+grounded by a `purpose` or `end_state` row, which is the checkable form of
+"the human's intention is the root of requirements" (d1.p1). Grounding
+individual constraints is encouraged, not required, so the record stays cheap
+for routine changes ("most will be ok until proven wrong", d4.c2).
+
+### D6 — the assumption surface replaces the read-back gate ([[intent.record.layer.assumption_surface]])
+The withdrawn cold-read gate required a human read-back of every `assumed`
+row at its highest tier. The spk-native form is an advisory: any spec row
+whose every grounding row derives `assumed` rests on the agent's assumptions
+alone, and is listed by name. A reviewer or a wai gate can act on that list;
+specodelic only reports it, and the exit code is unaffected.
+
+### D7 — unresolved references are advisory ([[intent.record.layer.reference_advisory]])
 Words like "this" and "that" have legitimate non-referential uses ("ensure
 that X"). A hard gate would be noisy, and noisy gates get gamed or ignored
 (the checklist-fatigue failure mode). The list is closed and small, and the
 check only warns.
 
-### D7 — no model calls, no store writes ([[intent.record.layer.read_only_model_free]])
-Specodelic stays a spec tool under scope A. Anything that needs judgment (a
-backbrief, equivalence) is recorded by other tools and only *checked* here.
+### D8 — no model calls, no store reads, no writes ([[intent.record.layer.read_only_model_free]])
+Specodelic stays a spec tool under scope A. Anything that needs judgment or a
+transcript is recorded by other tools and, where it lands in the record, only
+*checked* here.
 
 ## Risks / Trade-offs
 
 - **The `edits` cell is weak evidence of engagement.** Decision d5's edit
   "proposals" (plural) qualifies under the rule but barely shows engagement.
-  Mitigation: the cold-read gate's blind backbrief, and T2's mandatory human
-  read-back, sit on top of this.
-- **Transcript formats drift.** The resolvers are pinned by fixtures taken
-  from real session shapes, and a format change surfaces as `unverifiable`,
-  never as a false pass.
+  Mitigation: the assumption surface, external transcript verification, and
+  human review.
+- **Option-set completeness is unchecked.** A frame can carry asks the
+  Options table omits (d5's frame also asked "Should I push them?", added to
+  the record only on review). Deciding what counts as an option in prose is
+  interpretive, so specodelic doesn't try; transcript verification and review
+  own it.
+- **Grounding can be gamed by citing the intent row from any purpose row.**
+  The rooting check proves a link exists, not that it is apt; the assumption
+  surface and review cover the rest.
 - **Escaped pipes in cells.** Open issues #21 and #22 report that `\|`
-  splits cells. Phrases containing `|` are rare, but capture must refuse them
-  with a labeled error until #21 is fixed. Silent truncation would break the
-  hash check confusingly.
+  splits cells. Phrases containing `|` are rare; the parser must refuse such
+  a record with a labeled error until #21 is fixed rather than truncate it.
 - **Adoption.** The record is opt-in per change (no `decisions.md`, no
-  findings). Making it mandatory is a policy question for the follow-up
-  change and for wai pipeline wiring.
+  findings). Making it mandatory is a policy question for wai pipeline wiring.
 
 ## Migration
 

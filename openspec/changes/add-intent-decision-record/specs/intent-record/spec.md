@@ -5,27 +5,26 @@
 A change MAY carry a `decisions.md` file in its root with one or more
 `## Decision: <id>` sections. Each section SHALL hold only fixed-schema
 tables: an event table (`field | value`), an optional `### Options` table
-(`option`, `text`, `chosen`, `edits`), an `### Interpretation` table (`id`,
-`kind`, `text`, `quote`, `source`, `grade`), and any further `###` table that
-another intent capability declares. Prose is never inspected.
+(`option`, `text`, `chosen`, `edits`) and an `### Interpretation` table
+(`id`, `kind`, `text`, `quote`, `source`, `grade`, `grounds`). Prose is never
+inspected.
 
 #### Scenario: Well-formed record passes the shape check
 
 - **WHEN** `spk intent check <change-dir>` reads a `decisions.md` whose
   event tables carry exactly the fields `captured_at`, `source`, `said`,
-  `said_sha256`, `frame`, `frame_sha256`, `assent`, `tier`, `tier_reason`,
-  `originator`, `interpreter` and `verifier`, whose other tables carry
-  exactly the declared columns, and whose closed-vocabulary cells are all in
-  their sets
+  `said_sha256`, `frame`, `frame_sha256`, `assent`, `originator`,
+  `interpreter` and `verifier`, whose other tables carry exactly the declared
+  columns, and whose closed-vocabulary cells are all in their sets
 - **THEN** no `intent.record_shape` finding is emitted
 
-#### Scenario: Undeclared field or column is a finding
+#### Scenario: Undeclared field, column or table is a finding
 
 - **WHEN** an event table carries a field outside the declared set, an
   options or interpretation table carries an extra or missing column, or a
-  section carries a `###` table that no intent capability declares
+  section carries a `###` table other than Options and Interpretation
 - **THEN** an `intent.record_shape` finding names the decision id and the
-  field or column
+  field, column or table
 
 #### Scenario: Change without a decisions file is out of scope
 
@@ -36,13 +35,13 @@ another intent capability declares. Prose is never inspected.
 ### Requirement: Closed vocabularies
 
 Decision cells SHALL stay in closed vocabularies: `assent` ∈ {`stated`,
-`selected`, `understood`, `ratified`}; `tier` ∈ {`T0`, `T1`, `T2`}; `kind` ∈
-{`purpose`, `end_state`, `constraint`, `assumption`}; `grade` ∈ {`stated`,
-`ratified`, `standing`, `assumed`}; `chosen` ∈ {`yes`, `no`}.
+`selected`, `understood`, `ratified`}; `kind` ∈ {`purpose`, `end_state`,
+`constraint`, `assumption`}; `grade` ∈ {`stated`, `ratified`, `standing`,
+`assumed`}; `chosen` ∈ {`yes`, `no`}.
 
 #### Scenario: Out-of-vocabulary value is a finding
 
-- **WHEN** an `assent`, `tier`, `kind`, `grade` or `chosen` cell holds a value
+- **WHEN** an `assent`, `kind`, `grade` or `chosen` cell holds a value
   outside its set
 - **THEN** an `intent.record_shape` finding names the decision, the cell and
   the offending value
@@ -52,14 +51,13 @@ Decision cells SHALL stay in closed vocabularies: `assent` ∈ {`stated`,
 The `said` cell SHALL hold the human's message normalized: every run of
 whitespace (including line breaks) collapsed to one space, then trimmed.
 `said_sha256` SHALL be the lowercase hex SHA-256 of that normalized text in
-UTF-8. `frame_sha256` SHALL be the SHA-256 of the frame message under the
-same normalization.
+UTF-8. The phrase hash detects edits made after capture; it does not prove
+the record against the transcript.
 
 #### Scenario: Matching phrase hash passes
 
 - **WHEN** the SHA-256 of the `said` cell equals `said_sha256`
-- **THEN** no `intent.said_hash` finding is emitted, whether or not any
-  transcript is readable
+- **THEN** no `intent.said_hash` finding is emitted
 
 #### Scenario: Edited phrase is caught offline
 
@@ -67,45 +65,36 @@ same normalization.
   no longer equals `said_sha256`
 - **THEN** an `intent.said_hash` finding names the decision id
 
-### Requirement: Transcript pointers
+### Requirement: Frame hash form
+
+`frame_sha256` SHALL be a 64-character lowercase hex string: the SHA-256 of
+the normalized frame message, kept for external verification. The command
+SHALL check only its form.
+
+#### Scenario: Malformed frame hash is a finding
+
+- **WHEN** `frame_sha256` is not 64 lowercase hex characters
+- **THEN** an `intent.record_shape` finding names the decision and the cell
+
+### Requirement: Opaque provenance pointers
 
 `source` and `frame` SHALL be pointers `<harness>:<session-id>:<message-id>`
-with `<harness>` ∈ {`pi`, `omp`, `codex`}. When the harness's local session
-store is readable the command SHALL resolve each pointer; when it is not,
-every check that needs the transcript SHALL be labeled `unverifiable`, never
-passed.
+with non-empty parts. The command SHALL check only their syntax, SHALL NOT
+read any session store, and SHALL label every decision's transcript fidelity
+`not_checked` in the report. Verifying the hashes, the frame order and the
+option text against the transcript belongs to an external verifier.
 
-#### Scenario: Missing store is labeled, never passed
+#### Scenario: Malformed pointer is a finding
 
-- **WHEN** the session store for a pointer's harness is absent or unreadable
-- **THEN** the decision is reported `unverifiable` with the reason, no
-  `transcript_verified` label is emitted, and the exit code is unaffected
-  unless `--require-transcripts` is given
+- **WHEN** a `source` or `frame` cell does not have three non-empty
+  colon-separated parts
+- **THEN** an `intent.record_shape` finding names the decision and the cell
 
-#### Scenario: Dangling pointer is a finding
+#### Scenario: Fidelity is labeled, never claimed
 
-- **WHEN** the store is readable but the session or message id does not exist
-- **THEN** an `intent.pointer_dangling` finding names the pointer
-
-### Requirement: Frame fidelity
-
-For resolved pointers the command SHALL check that the normalized `source`
-text hashes to `said_sha256`, the normalized `frame` text hashes to
-`frame_sha256`, the frame precedes the source in the same session, and every
-option `text` cell is a verbatim substring of the normalized frame.
-
-#### Scenario: Resolvable record verifies against the transcript
-
-- **WHEN** both pointers resolve, both hashes match, the frame precedes the
-  source, and every option text is a verbatim substring of the frame
-- **THEN** the report lists the decision as `transcript_verified`
-
-#### Scenario: Rewritten option is caught
-
-- **WHEN** an option `text` cell is not a verbatim substring of the resolved
-  frame
-- **THEN** an `intent.option_not_in_frame` finding names the decision and the
-  option id
+- **WHEN** a record passes every check
+- **THEN** the report lists each decision's transcript fidelity as
+  `not_checked`, never as verified
 
 ### Requirement: Verbatim quotes
 
@@ -194,6 +183,65 @@ and assumptions.
 - **WHEN** a decision section has an empty or missing Interpretation table
 - **THEN** an `intent.slot_missing` finding names the decision
 
+### Requirement: Grounding links resolve
+
+Each interpretation row's `grounds` cell SHALL be `none` or a comma-separated
+list of `[[id]]` links naming the spec rows the row justifies. Every link
+SHALL resolve to an intent, constraint, property, state or transition row in
+the deployed corpus (`openspec/specs/`) or in a layer file under the change's
+own `specs/` directory.
+
+#### Scenario: Dangling grounding link is a finding
+
+- **WHEN** a `grounds` link names an id that no corpus or change layer row
+  defines
+- **THEN** an `intent.grounds_dangling` finding names the decision, the row
+  id and the link
+
+#### Scenario: Ungrounded row is allowed
+
+- **WHEN** a row's `grounds` cell is `none`
+- **THEN** no grounding finding is emitted for that row
+
+### Requirement: Change intent rows are rooted in a decision
+
+When a change carries both a `decisions.md` and one or more layer files under
+its `specs/` directory, each layer file's intent row (its frontmatter `id`)
+SHALL be named in the `grounds` cell of at least one `purpose` or `end_state`
+interpretation row.
+
+#### Scenario: Unrooted intent row is a finding
+
+- **WHEN** a change layer's intent row is grounded by no `purpose` or
+  `end_state` row
+- **THEN** an `intent.intent_unrooted` finding names the layer file and its
+  intent id
+
+#### Scenario: Change without layer files has nothing to root
+
+- **WHEN** the change has a `decisions.md` but no layer files under `specs/`
+- **THEN** no `intent.intent_unrooted` finding is emitted
+
+### Requirement: Assumption surface advisory
+
+The command SHALL warn, on the advisory channel only, for each spec row whose
+every grounding interpretation row derives `assumed`: that row rests on the
+agent's assumptions alone, not on the human's words. The advisory names the
+spec row and the interpretation rows that ground it.
+
+#### Scenario: Assumption-only grounding warns without failing
+
+- **WHEN** a constraint row is named only in the `grounds` of rows that
+  derive `assumed`
+- **THEN** an `intent.rests_on_assumption` advisory names the constraint and
+  the grounding rows, and the exit code is unaffected
+
+#### Scenario: Mixed grounding is silent
+
+- **WHEN** a spec row is grounded by at least one row that derives `stated`,
+  `ratified` or `standing`
+- **THEN** no `intent.rests_on_assumption` advisory is emitted for that row
+
 ### Requirement: Unresolved reference advisory
 
 The command SHALL warn, on the advisory channel only, when an interpretation
@@ -207,51 +255,26 @@ row's `text` still contains an unresolved reference from the closed list
 - **THEN** an `intent.unresolved_reference` advisory names the decision, the
   row id and the matched tokens, and the exit code is unaffected
 
-### Requirement: Transcript capture
-
-`spk intent capture --source <harness>:<session-id>:<message-id>` SHALL read
-the named message and the agent message immediately before it in the same
-session, and emit a decision-section skeleton. The skeleton holds `said`
-(normalized), `said_sha256`, `source`, `frame`, `frame_sha256` and
-`captured_at`; the remaining event fields and every table row are left
-`TODO`. Capture SHALL NOT write any file unless `--append <decisions.md>` is
-given.
-
-#### Scenario: Capture produces a skeleton that verifies
-
-- **WHEN** capture runs on a resolvable user message
-- **THEN** the emitted skeleton's `said` and both hashes pass the
-  phrase-integrity and transcript-resolution checks unchanged
-
-#### Scenario: Capture of a non-user message is refused
-
-- **WHEN** the source pointer names an assistant or tool message, or a message
-  with no preceding agent message
-- **THEN** capture fails with a labeled error and a remediation hint, and
-  emits nothing
-
 ### Requirement: Read-only and model-free
 
-The `spk intent` verbs SHALL never modify a session store, never call a
-language model or network service, and never write outside the explicit
-`--append` target.
+`spk intent check` SHALL read only the change directory and the spec corpus.
+It SHALL never read a session store, never call a language model or network
+service, and never write a file.
 
-#### Scenario: Check leaves stores untouched
+#### Scenario: Check reads nothing outside the repository
 
-- **WHEN** `spk intent check` and `spk intent capture` run against readable
-  stores
-- **THEN** the store files' bytes and modification times are unchanged
+- **WHEN** `spk intent check` runs with `HOME` pointing at an empty directory
+- **THEN** its findings and labels are identical to a run with the real
+  `HOME`, and no file is created or modified
 
 ### Requirement: Intent check exit contract
 
 `spk intent check` SHALL emit through the standard envelope and SHALL exit:
 
-- 0 when there are no findings (advisories and `unverifiable` labels allowed);
+- 0 when there are no findings (advisories and `not_checked` labels allowed);
 - 1 when any `intent.*` finding exists;
 - 2 when the change directory is missing or `decisions.md` cannot be parsed,
   with a labeled error and remediation, and with no partial findings.
-
-With `--require-transcripts`, any `unverifiable` label counts as a finding.
 
 #### Scenario: Findings exit 1
 
