@@ -2,10 +2,14 @@
 
 Each task names its layer row (`requirement.provenance.layer.*`) and runs as
 one red → green → refactor cycle; refactors land as separate commits.
+Sections 1–6 map to the bd slices `specodelic-9g04.1`–`.7` (epic
+`specodelic-9g04`); task 6.4 is `.7`. The red gate and Meter for every slice
+is `cargo test --test provenance` (`tests/provenance.rs`).
 
 ## 0. Fixtures
 
-- [ ] 0.1 `tests/fixtures/provenance/`: one clean change directory
+- [ ] 0.1 `tests/fixtures/provenance/` (built incrementally: each slice adds
+      the fixtures its own RED test needs): one clean change directory
       (`proposal.md` with an Intent section and a Provenance table, one
       `specs/<cap>/layer.md` whose intent row is stated, one row derived from
       a deployed corpus row, one from a decision record, two rows unlisted),
