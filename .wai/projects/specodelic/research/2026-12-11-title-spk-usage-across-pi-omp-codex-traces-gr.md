@@ -3,7 +3,7 @@
 
 * Method
 - Corpus: every session JSONL under ~/.pi/agent/sessions, ~/.omp/agent/sessions, ~/.codex/sessions
-  (scanner: /tmp/spkscan/scan.py — reproducible; terapia is per-session pi-only, hence a one-off scanner).
+  (scanner: assets/2026-12-11-spk-trace-scan.py — reproducible; terapia is per-session pi-only, hence a one-off scanner).
 - Counted only tool calls whose spk/specodelic token is the FIRST word of a simple shell command
   (excludes AGENTS managed-block text, commit messages, bd descriptions, backtick prose, <file> placeholders).
 - 5179 invocations after filtering (pi 3746, omp 1213, codex 220); 853 sessions; 46 project roots;
@@ -72,3 +72,73 @@
    #17's frictions are fixed — or fix #17 as a precondition of the autonomous loop.
 5. Fix the cheap papercuts first: spk new mkdir, explain <rule_id>, stale #18.
 
+
+* Addendum A — the intent is missing its context (owner, 2026-12-11)
+Owner: "a human frase does not make any sense without the context".
+Measured over 105 human spec-intent prompts (script: assets/2026-12-11-spk-trace-context.py):
+| signal                                         | share        |
+|------------------------------------------------+--------------|
+| context-dependent (any signal)                 | 92/105 (87%) |
+| deictic/anaphoric ("ok", "this", "a", "2")     | 75/105 (71%) |
+| directly answers an agent question/menu        | 40/105 (38%) |
+| first turn of the session                      | 27/105       |
+| references an artifact (@file, URL, zip)       | 9/105        |
+| preceding agent message, words                 | median 329, p90 715 |
+Exemplars: "ticket and spec 2" → option 2 of the agent's menu ("My recommendation is option 2 ...");
+"yes construct the specs correctly" → a redirect of the agent's offer, the meaning is in the delta.
+
+Structural reading — agenda control: the human mostly SELECTS from options the agent DRAFTED.
+Recording only the phrase hides the agent's agenda power; recording "ok" as ratifying a 329-word frame
+lets the agent stuff requirements into its recommended option (the dominant gaming surface).
+
+Context layers: (1) conversational frame — the answered agent turn + the thread's originating ask;
+(2) artifacts — referenced files/URLs, content-hashed; (3) world — repo@HEAD, live tickets/specs;
+(4) standing — decision notes, AGENTS.md, roadmap no-gos.
+
+* Addendum B — professional protocols (UNVERIFIED — from model knowledge; verification dispatched)
+Verification: catitas topic dr-intent-context-protocols (job 52b7a41f, chatgpt + claude, 2026-12-11).
+Treat every citation below as unverified until that run lands and is reconciled here.
+| field        | protocol                                               | contribution                                       |
+|--------------+--------------------------------------------------------+----------------------------------------------------|
+| audit        | PCAOB AS 1215 / ISA 230 "experienced auditor, no previous connection" | the cold-read gate, as an existing standard |
+| medicine     | I-PASS "synthesis by receiver"; SBAR                   | receiver restatement; record slots                 |
+| medicine     | Joint Commission NPSG read-back (verbal orders, critical results) | read-back as a gate                    |
+| medicine     | consent tiers implied / verbal / written informed       | formality graded by risk                           |
+| aviation     | ICAO read-back for safety-related items only           | read-back is SELECTIVE — mandatory-everywhere = noise |
+| military     | commander's intent (purpose, key tasks, end state); backbrief | intent exists so subordinates act when the plan breaks |
+| contract law | UCC 1-303: express terms > course of performance > course of dealing > usage of trade | context resolution order |
+| contract law | contra proferentem                                      | ambiguity resolved against the drafter (the agent) |
+| contract law | silence is not acceptance (Restatement 2d § 69)         | exclusion list for default acceptance              |
+| evidence law | rebuttable presumption (FRE 301)                        | "ok until proven wrong" with burden shifting       |
+| admin law    | EU 2006/123 art. 13(4) tacit authorisation + exceptions | deemed approval with a closed exclusion list       |
+| avionics     | DO-178C DAL A–E                                         | rigor scales with failure severity                 |
+| req. eng.    | ISO/IEC/IEEE 29148 source + rationale + traceability    | context as a required field                        |
+| architecture | Nygard ADR: Context section                             | context as a required field                        |
+| open source  | Apache lazy consensus; justified −1 veto                | presumption where objection costs evidence         |
+
+* Addendum C — design consequences (draft, pending verification)
+** Context resolution order (UCC 1-303 analogue) — higher controls, lower only fills gaps
+1. the human's express words (utterance)  2. this conversation (frame)
+3. this repo's prior decisions (decision notes, earlier intents)  4. conventions (AGENTS.md, format, domain)
+** Drafter rule (contra proferentem) — answers "should ratified count as human authority?"
+Ambiguity in a frame the agent drafted resolves against the agent: the row grades "assumed", not "ratified".
+"Ratified" covers only the option the human explicitly selected, quoted.
+** Tiers (consequence × reversibility)
+| tier | scope                                          | context required                     | acceptance                    |
+|------+------------------------------------------------+--------------------------------------+-------------------------------|
+| T0   | routine, reversible, internal                  | pointer + frame hash                 | lazy consensus                |
+| T1   | standard behavior change                       | cold-read record                     | rebuttable presumption        |
+| T2   | one-way door: public interface, data loss, security, irreversible | cold-read + human-confirmed backbrief | never deemed; silence ≠ consent |
+** Presumption lifecycle (owner: "most will be ok until proven wrong")
+presumed → settled | presumed → rebutted → revised. "Settled" never upgrades the authority grade
+(stated / ratified / assumed). Rebuttal requires evidence (lint finding, failing test, conform
+counterexample, justified human veto, E2E failure) — an unevidenced objection is void.
+Excluded from presumption: T2, and anything contradicting a decision note or roadmap no-go.
+** Cold-read gate (AS 1215 analogue)
+Mechanical: pointers resolve; hashes match; quotes verbatim in utterance or frame; slots present
+(purpose, end state, bounds); no unresolved deixis left in the resolution ("this", "that", "option 2",
+"as above" — lintable). Judgment: backbrief — a fresh agent (prefer a different model family; pinky's
+independent-verifier pattern) given ONLY the record restates the intent; equivalence judged (TypeSafe).
+** Sidecar shape (decision 1a: in openspec change proposal.md, no format revision)
+said (verbatim + pointer + sha256) · answering (frame pointer + quoted span) · purpose · end state ·
+bounds (constraints, no-gos, decision ids) · tier (+ reason)
