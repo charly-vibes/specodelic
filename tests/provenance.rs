@@ -244,3 +244,286 @@ fn provenance_clean_change_has_no_findings() {
     assert_eq!(json["ok"], serde_json::json!(true), "success envelope: {json}");
     assert!(findings(&json).is_empty(), "zero findings: {json}");
 }
+
+/// Delta requirement "Stated rows quote the intent", scenario "Paraphrase
+/// is caught": a stated ref that rewords its intent sentence — same
+/// meaning, different words — is `provenance.quote_not_verbatim` naming
+/// that row; findings exit 1 per "Provenance exit contract".
+#[test]
+fn provenance_paraphrased_quotes_are_findings() {
+    let (code, json) = run_provenance(&fixture("paraphrased_quote"));
+    assert_eq!(code, Some(1), "findings exit 1: {json}");
+    let matching = findings(&json)
+        .iter()
+        .filter(|f| {
+            let dump = format!("{f}");
+            f["rule_id"].as_str() == Some("provenance.quote_not_verbatim")
+                && dump.contains("demo.prov.layer.locked")
+        })
+        .count();
+    assert_eq!(
+        matching, 1,
+        "exactly one provenance.quote_not_verbatim finding names `demo.prov.layer.locked`: {json}"
+    );
+}
+
+/// Delta requirement "Stated rows quote the intent", scenario "Quote
+/// across a line break passes": a stated quote whose words split across
+/// two physical lines still matches after whitespace normalization, so
+/// no finding is emitted and the change exits 0.
+#[test]
+fn provenance_quote_across_linebreak_passes() {
+    let (code, json) = run_provenance(&fixture("quote_linebreak"));
+    assert_eq!(code, Some(0), "line-wrapped quote passes: {json}");
+    assert_eq!(json["ok"], serde_json::json!(true), "success envelope: {json}");
+    assert!(findings(&json).is_empty(), "zero findings: {json}");
+}
+
+/// Delta requirement "Intent rows are stated", scenario "Assumed or
+/// derived intent row is a finding" (basis `derived` on the change's
+/// intent row) plus a Provenance table where the intent row is absent
+/// entirely — each is exactly one `provenance.intent_not_stated` finding
+/// naming both the layer file and the intent id, exit 1 per "Provenance
+/// exit contract".
+#[test]
+fn provenance_intent_rows_must_be_stated() {
+    // (fixture name, deviation description for the assert prefix).
+    const CASES: &[(&str, &str)] = &[
+        ("derived_intent", "basis derived"),
+        ("missing_intent_row", "row absent"),
+    ];
+    for &(fixture_name, description) in CASES {
+        let (code, json) = run_provenance(&fixture(fixture_name));
+        assert_eq!(code, Some(1), "case {fixture_name} ({description}): findings exit 1: {json}");
+        let matching = findings(&json)
+            .iter()
+            .filter(|f| {
+                let dump = format!("{f}");
+                f["rule_id"].as_str() == Some("provenance.intent_not_stated")
+                    && dump.contains("layer.md")
+                    && dump.contains("demo.prov.layer")
+            })
+            .count();
+        assert_eq!(
+            matching, 1,
+            "case {fixture_name} ({description}): exactly one provenance.intent_not_stated finding names `layer.md` and `demo.prov.layer`: {json}"
+        );
+    }
+}
+
+/// Delta requirement "Assumed rows are listed": when a change layer defines
+/// rows the Provenance table does not list, the report carries exactly one
+/// `provenance.assumed` advisory (not a finding) naming the layer, the
+/// unlisted row ids, and the layer's stated/derived/assumed counts — exit
+/// stays 0 and findings stay empty per "Provenance exit contract" (slide
+/// 4, tasks §4). When every layer row is listed (`fully_listed`), no
+/// assumed advisory is emitted.
+#[test]
+fn provenance_assumed_rows_are_listed_per_layer() {
+    // (fixture name, expected unlisted row ids or None when fully listed,
+    // expected (stated, derived, assumed) counts or None when fully listed).
+    const CASES: &[(&str, Option<&[&str]>, Option<(u32, u32, u32)>)] = &[
+        (
+            "clean",
+            Some(&["demo.prov.layer.p1", "demo.prov.layer.model.held"]),
+            Some((3, 2, 2)),
+        ),
+        ("fully_listed", None, None),
+    ];
+    for &(fixture_name, expected_assumed, expected_counts) in CASES {
+        let (code, json) = run_provenance(&fixture(fixture_name));
+        assert_eq!(code, Some(0), "case {fixture_name}: advisories exit 0: {json}");
+        assert!(
+            findings(&json).is_empty(),
+            "case {fixture_name}: advisories are not findings: {json}"
+        );
+        let assumed: Vec<&Value> = json["data"]["advisories"]
+            .as_array()
+            .map(|as_| {
+                as_.iter()
+                    .filter(|a| a["rule_id"].as_str() == Some("provenance.assumed"))
+                    .collect()
+            })
+            .unwrap_or_default();
+        match expected_assumed {
+            Some(expected_ids) => {
+                assert_eq!(
+                    assumed.len(),
+                    1,
+                    "case {fixture_name}: exactly one provenance.assumed advisory: {json}"
+                );
+                let dump = format!("{}", assumed[0]);
+                assert!(
+                    dump.contains("demo-prov/layer.md") || dump.contains("demo.prov.layer"),
+                    "case {fixture_name}: advisory names the layer: {dump}"
+                );
+                for id in expected_ids {
+                    assert!(
+                        dump.contains(id),
+                        "case {fixture_name}: advisory lists unlisted row `{id}`: {dump}"
+                    );
+                }
+                // The layer's other rows are listed, so must not appear as unlisted.
+                for listed in ["demo.prov.layer.locked", "demo.prov.layer.model.confirmed", "demo.prov.layer.resolves", "demo.prov.layer.confirm"] {
+                    assert!(
+                        !dump.contains(listed),
+                        "case {fixture_name}: advisory must not list listed row `{listed}`: {dump}"
+                    );
+                }
+                if let Some((stated, derived, total_assumed)) = expected_counts {
+                    for (label, count) in
+                        [("stated", stated), ("derived", derived), ("assumed", total_assumed)]
+                    {
+                        assert!(
+                            dump.contains(&count.to_string()),
+                            "case {fixture_name}: advisory reports {label} count {count}: {dump}"
+                        );
+                    }
+                }
+            }
+            None => {
+                assert!(
+                    assumed.is_empty(),
+                    "case {fixture_name}: fully listed layer emits no assumed advisory: {json}"
+                );
+            }
+        }
+    }
+}
+
+/// Delta requirement "Cold-read advisory": a deixis reference from the
+/// closed list (`the above`, …) inside the Intent paragraph with no
+/// stated ref quoting it is one `provenance.unresolved_reference`
+/// advisory naming the location and the matched token — exit stays 0 and
+/// findings stay empty per "Provenance exit contract" (tasks §4).
+#[test]
+fn provenance_leftover_reference_warns_without_failing() {
+    let (code, json) = run_provenance(&fixture("as_above_intent"));
+    assert_eq!(code, Some(0), "advisories exit 0: {json}");
+    assert!(findings(&json).is_empty(), "advisories are not findings: {json}");
+    let matching: Vec<&Value> = json["data"]["advisories"]
+        .as_array()
+        .map(|as_| {
+            as_.iter()
+                .filter(|a| a["rule_id"].as_str() == Some("provenance.unresolved_reference"))
+                .collect()
+        })
+        .unwrap_or_default();
+    assert_eq!(
+        matching.len(),
+        1,
+        "exactly one provenance.unresolved_reference advisory: {json}"
+    );
+    let dump = format!("{}", matching[0]);
+    assert!(
+        dump.contains("the above"),
+        "advisory names the matched token `the above`: {dump}"
+    );
+    assert!(
+        dump.contains("proposal.md"),
+        "advisory names the location `proposal.md`: {dump}"
+    );
+}
+
+/// Run the real binary with arbitrary args; return (exit code, raw stdout).
+fn run_raw(args: &[&str]) -> (Option<i32>, String) {
+    let out = Command::cargo_bin("specodelic")
+        .unwrap_p()
+        .args(args)
+        .output()
+        .unwrap_p();
+    (
+        out.status.code(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+    )
+}
+
+/// Sorted (relative path, byte length) pairs of the fixture tree — the
+/// write-nothing snapshot compared before and after the runs.
+fn fixture_snapshot(root: &std::path::Path) -> Vec<(String, u64)> {
+    fn walk(dir: &std::path::Path, rel: &str, acc: &mut Vec<(String, u64)>) {
+        for entry in std::fs::read_dir(dir).unwrap_p() {
+            let entry = entry.unwrap_p();
+            let path = entry.path();
+            let name = entry.file_name().into_string().unwrap_or_default();
+            let child_rel = if rel.is_empty() {
+                name
+            } else {
+                format!("{rel}/{name}")
+            };
+            if path.is_dir() {
+                walk(&path, &child_rel, acc);
+            } else {
+                acc.push((child_rel, path.metadata().map(|m| m.len()).unwrap_or(0)));
+            }
+        }
+    }
+    let mut acc = Vec::new();
+    walk(root, "", &mut acc);
+    acc.sort();
+    acc
+}
+
+/// Delta requirement "Read-only and model-free", scenario "Check writes
+/// nothing": the provenance check must produce identical results with
+/// HOME pointed at an empty directory and must not create or modify any
+/// file under the change tree. This is a guard pinning an already-true
+/// invariant (nothing writes today) — it exists so a future model-backed
+/// implementation cannot silently start writing.
+#[test]
+fn provenance_read_only_is_home_independent() {
+    let clean = fixture("clean");
+    let before = fixture_snapshot(&clean);
+
+    // (a) default environment
+    let (code_a, json_a) = run_provenance(&clean);
+
+    // (b) HOME at a fresh empty temp directory
+    let home = std::env::temp_dir().join(format!(
+        "spk-prov-ro-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0)
+    ));
+    std::fs::create_dir_all(&home).unwrap_p();
+    let raw_b = Command::cargo_bin("specodelic")
+        .unwrap_p()
+        .args(["provenance", clean.to_str().unwrap_p(), "--json"])
+        .env("HOME", &home)
+        .output()
+        .unwrap_p();
+    let code_b = raw_b.status.code();
+    let json_b: Value = serde_json::from_slice(&raw_b.stdout).unwrap_p();
+    let _ = std::fs::remove_dir_all(&home);
+
+    assert_eq!(code_a, code_b, "same exit under an empty HOME");
+    // Identical envelopes except `meta` (run duration differs per run).
+    let (mut a, mut b) = (json_a.clone(), json_b.clone());
+    a["meta"] = Value::Null;
+    b["meta"] = Value::Null;
+    assert_eq!(a, b, "identical envelope (modulo meta) under an empty HOME");
+
+    let after = fixture_snapshot(&clean);
+    assert_eq!(before, after, "fixture tree unchanged by the two runs");
+}
+
+/// Delta task 5.1: the explain-topic docs check requires a `provenance`
+/// topic. `spk explain provenance` must succeed (exit 0 per cmd_explain's
+/// known-topic path) and its output must document the topic itself, the
+/// three grades (`stated`, `derived`, `assumed`), the `Intent` section,
+/// and the `exit` contract. Today `provenance` is not in guide::TOPICS, so
+/// the unknown-topic path exits 2 — that failure is the RED.
+#[test]
+fn provenance_explain_documents_provenance_topic() {
+    let (code, stdout) = run_raw(&["explain", "provenance"]);
+    assert_eq!(code, Some(0), "known topic exits 0: {stdout}");
+    let lower = stdout.to_lowercase();
+    for needle in ["provenance", "stated", "derived", "assumed", "intent", "exit"] {
+        assert!(
+            lower.contains(needle),
+            "explain output names `{needle}`: {stdout}"
+        );
+    }
+}
