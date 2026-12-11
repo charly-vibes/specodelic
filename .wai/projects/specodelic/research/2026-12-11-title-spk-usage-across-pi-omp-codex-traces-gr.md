@@ -95,7 +95,7 @@ Context layers: (1) conversational frame — the answered agent turn + the threa
 (2) artifacts — referenced files/URLs, content-hashed; (3) world — repo@HEAD, live tickets/specs;
 (4) standing — decision notes, AGENTS.md, roadmap no-gos.
 
-* Addendum B — professional protocols (UNVERIFIED — from model knowledge; verification dispatched)
+* Addendum B — professional protocols (draft from model knowledge — RECONCILED in Addendum D)
 Verification: catitas topic dr-intent-context-protocols (job 52b7a41f, chatgpt + claude, 2026-12-11).
 Treat every citation below as unverified until that run lands and is reconciled here.
 | field        | protocol                                               | contribution                                       |
@@ -142,3 +142,94 @@ independent-verifier pattern) given ONLY the record restates the intent; equival
 ** Sidecar shape (decision 1a: in openspec change proposal.md, no format revision)
 said (verbatim + pointer + sha256) · answering (frame pointer + quoted span) · purpose · end state ·
 bounds (constraints, no-gos, decision ids) · tier (+ reason)
+
+* Addendum D — verification reconciled (catitas dr-intent-context-protocols, 2026-12-11)
+Sources: data/raw/dr-intent-context-protocols/{chatgpt/transcript.md, claude/transcript.dom.md}
+(lossy DOM harvests; claude conv 7c34d9d5; both cite primary sources with URLs — still provider-retrieved,
+paywalled items marked unverified by the providers themselves).
+** Verdicts (chatgpt / claude) — no claim refuted outright; most need qualification
+| # | claim                       | chatgpt   | claude                          | correction that matters                                        |
+|---+-----------------------------+-----------+---------------------------------+----------------------------------------------------------------|
+| 1 | AS 1215 / ISA 230           | confirmed | confirmed, incomplete           | reader is a DEFINED competent professional; record who reviewed + when |
+| 2 | I-PASS / SBAR               | confirmed | confirmed                       | I-PASS has receiver-side verification; SBAR does not           |
+| 3 | Joint Commission read-back  | partial   | partial + out of date           | verbal-order read-back was never an NPSG; NPSGs → NPGs 2026-01-01; current location unverified |
+| 4 | consent tiers               | partial   | partial                         | form, information and validity are separate axes; "informed" at every tier |
+| 5 | ICAO read-back              | confirmed | confirmed                       | add controller HEAR-BACK duty                                  |
+| 6 | commander's intent/backbrief| partial   | partial                         | restating = confirmation brief; backbrief = subordinate's OWN plan |
+| 7 | UCC 1-303 hierarchy         | partial   | confirmed, "only fill gaps" wrong | lower layers also give meaning to express terms; conflict rule, not algorithm |
+| 8 | contra proferentem          | partial   | confirmed w/ caveat (§206)      | last-resort tie-breaker, not a first-resort presumption        |
+| 9 | silence ≠ acceptance (§69)  | confirmed | confirmed                       | three exceptions exist                                         |
+|10 | rebuttable presumption FRE 301 | partial | partial                        | shifts burden of PRODUCTION only, never persuasion             |
+|11 | EU 2006/123 art. 13(4)      | partial   | confirmed                       | deadline published in advance + applicant told silence = approval |
+|12 | DO-178C DAL                 | partial   | correct, wrong term             | "software levels"; assigned by system safety assessment; worst failure governs |
+|13 | ISO 29148                   | partial   | partial, key part unverified    | "traceable" not among §5.2.5 characteristics; per-requirement source/rationale unverified |
+|14 | Nygard ADR                  | confirmed | confirmed (order)               | Title, Context, Decision, Status, Consequences; superseded, never edited |
+|15 | Apache lazy consensus       | partial   | confirmed w/ caveat             | barred for code under review-then-commit; 72h is a recommendation |
+** Added protocols (Part 2) with direct design contributions
+- Notarial practice, BeurkG §§13, 17 (claude): drafter has a POSITIVE DUTY to elicit the true will,
+  explain consequences, read the FINAL TEXT back (not a summary). Closest analogue to our agent.
+- 21 CFR 11.50 (claude): every signature states its MEANING (review / approval / responsibility / authorship)
+  → record what the human's "ok" meant.
+- DOE three-way communication (claude): paraphrase the meaning, repeat identifiers EXACTLY.
+- FRCP 36 (claude): deemed admission only for single, separately stated propositions; withdrawable.
+- FDA IND 30-day rule (claude): proceed by default; an objection must be written, with reasons.
+- GDPR Recital 32 (claude): silence / pre-ticked boxes are not consent → an agent-pre-recommended option
+  merely not contested is a pre-ticked box; never counts at T2.
+- Directive 93/13/EEC arts 3, 5 (claude): pre-drafted terms presumed NOT individually negotiated; the drafter
+  bears the burden of proving negotiation; doubt resolves for the consumer → better drafter rule than §206.
+- COMPare (claude): 87% of 67 trials needed outcome-switching corrections → freeze the frame at decision.
+- Bezos Type 1/2 (claude): treating a one-way door as two-way is the worse error → uncertain tier rounds UP.
+- Nuclear graded approach + 10 CFR 50.59; SPIRIT; FDA IRB independent review; teach-back; closed loop (chatgpt).
+** Evidence on whether protocols work
+I-PASS: errors −23% (24.5→18.8 /100 admissions), preventable adverse events −30%, n=10,740 — before/after,
+bundle (not the mnemonic alone). SBAR: moderate evidence, best for phone. Teach-back: 19/20 moderate studies
+positive. WHO checklist pilot positive; Ontario MANDATED rollout null → mandate without use fails.
+Privacy policies: 74% skipped. Automation-bias review (74 studies): over-reliance on recommendations —
+exactly our agent-proposes / human-picks shape.
+** Documented failure modes → gate requirements
+read-back ritual; hear-back failure (silence after read-back taken as confirmation); checklist box-ticking;
+consent forms nobody reads; documentation hiding contradictory evidence; protocol fatigue.
+** Agent gaming attacks (chatgpt 3.6) → defences
+option framing → keep the FULL option set, audit omissions · scope laundering → explicit assumption status ·
+context laundering (agent statements cited as human approval) → authorship separation · confirmation
+anchoring → BLIND backbrief (reader never sees the agent's interpretation) · test gaming → independent
+oracles · objection suppression → predefined objection rules · approval inflation → separate selection /
+comprehension / ratification · abstraction-level choice ("shared storage" sounds routine) → tier computed
+from CONSEQUENCES of the interpretation, not from the phrase.
+
+* Addendum E — revised design (supersedes Addendum C where they differ)
+Core reframe (chatgpt, adopted): intent is a DECISION EVENT — provenance, frame (full option set), selection,
+interpretation, assumptions, authority, evidence. Requirements are a downstream projection of it.
+Central invariant (chatgpt): a human's selection authorises only the selected alternative — never the
+interpretations, assumptions or consequences the agent introduces afterwards.
+1. Assent meaning (21 CFR 11.50): per event record selected | understood | ratified (never one approved bool);
+   distinguish acknowledgement, restatement and execution authorisation as three events.
+2. Context order, revised: for a selection reply the operative express term is the QUOTED OPTION TEXT plus the
+   human's edits — not the phrase. Split interpretation precedence from constraint precedence; lower layers
+   may give meaning to express terms (UCC 1-303(d)), not only fill gaps.
+3. Drafter rule, revised (93/13/EEC replaces contra proferentem): agent-drafted options are presumed not
+   negotiated → graded "assumed" until there is evidence the human engaged (edited, chose among real
+   alternatives, restated). Burden on the agent. Uncontested pre-recommendation = pre-ticked box (GDPR).
+4. Rebuttal asymmetry (FRE 301): the evidence requirement binds agents and reviewers, NEVER the human —
+   "that's not what I meant" wins outright.
+5. Tier assignment: from a consequence assessment of the INTERPRETATION (DO-178C, Bezos); worst consequence
+   governs; agent may never lower a tier, the human may; uncertain → round up.
+6. Default acceptance: T0 requires an announced window + real reversibility (2006/123 art. 13, Apache's many
+   watchers vs one busy human); deemed acceptance only on single, separately stated propositions, withdrawable
+   (FRCP 36); objection must be written with reasons when raised by an agent (IND).
+7. Cold-read gate, revised: state the reader's assumed competence (AS 1215 note); record who reviewed + when;
+   backbrief is BLIND (record only, never the agent's interpretation), DISCRIMINATING (held-out questions:
+   which option was chosen, which rejected, what would violate the intent), SCORED against the frozen frame,
+   paraphrase + exact identifiers (DOE); reader from a different model family (same family ≠ independent).
+8. T2 confirmation: show the DELTA from the human's literal words, read back the final text (BeurkG §17) —
+   a summary screen will be clicked through (74% skip).
+9. Freeze the frame at the decision (COMPare) → later spec drift is checkable against it.
+10. Roles: originator (human) / interpreter (agent) / verifier (independent); interpreter is never the sole
+    verifier above T0. Ratified ≠ verified: human approval does not prove correctness; tests do not prove intent.
+** Revised sidecar shape (still decision 1a, proposal.md, no format revision)
+decision event: id · captured_at · said (verbatim + pointer + sha256) · frame (pointer + sha256 + FULL option
+set, frozen) · selection (option id + human edits + assent meaning) · interpretation (purpose, end state,
+binding constraints, assumptions — each quote-backed or graded assumed) · consequence assessment → tier ·
+roles (originator, interpreter, verifier) · cold-read record (reader competence, blind backbrief answers,
+score, reviewer, when) · status (captured → framed → interpreted → cold-read → provisional | awaiting-human →
+ratified → verified | challenged → superseded).
