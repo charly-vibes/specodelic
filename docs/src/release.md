@@ -4,4 +4,4 @@
 > Do not hand-edit — the repo source files remain authoritative.
 
 - **Version:** v0.16.0
-- **Built from:** main @ 32b1a96
+- **Built from:** v0.16.0 @ 87a4931
