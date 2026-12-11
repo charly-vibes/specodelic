@@ -1,0 +1,9 @@
+id = "findings-exit-1"
+description = "A provenance run that reports findings exits 1 and the JSON envelope labels each finding with its rule id (delta scenario: Findings exit 1)."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.2"
+
+[[tests.cargo]]
+flags = "provenance_self_derived_refs_are_findings"

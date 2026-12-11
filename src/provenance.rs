@@ -408,7 +408,12 @@ fn load_specs(root: &std::path::Path) -> Vec<Spec> {
         .into_iter()
         .filter_map(|f| std::fs::read_to_string(&f).ok().map(|text| (f, text)))
         .filter(|(_, text)| text.trim_start().starts_with("---"))
-        .filter_map(|(f, text)| parse_str(&text).ok().map(|mut s| { s.path = Some(f); s }))
+        .filter_map(|(f, text)| {
+            parse_str(&text).ok().map(|mut s| {
+                s.path = Some(f);
+                s
+            })
+        })
         .collect()
 }
 
@@ -543,11 +548,7 @@ fn normalize(text: &str) -> String {
 /// A paraphrase — same meaning, different words — is
 /// `provenance.quote_not_verbatim` naming that row. `derived` rows quote
 /// nothing (their refs cite the corpus); the check skips them.
-pub fn check_quotes(
-    rows: &[ProvenanceRow],
-    paragraphs: &[String],
-    file: &str,
-) -> Vec<Finding> {
+pub fn check_quotes(rows: &[ProvenanceRow], paragraphs: &[String], file: &str) -> Vec<Finding> {
     // The quoted text is the whole Intent prose: paragraph lines joined,
     // then normalized once with the same function as the ref cell.
     let intent = normalize(&paragraphs.join(" "));
@@ -622,7 +623,11 @@ fn layer_row_ids(spec: &Spec) -> Vec<String> {
     let member = |id: &str| format!("{file_id}.{id}");
     std::iter::once(file_id.clone())
         .chain(spec.constraints.iter().map(|row| member(&row.id)))
-        .chain(spec.states.iter().map(|row| format!("{file_id}.model.{}", row.id)))
+        .chain(
+            spec.states
+                .iter()
+                .map(|row| format!("{file_id}.model.{}", row.id)),
+        )
         .chain(spec.transitions.iter().map(|row| member(&row.id)))
         .chain(spec.properties.iter().map(|row| member(&row.id)))
         .collect()
@@ -634,10 +639,7 @@ fn layer_row_ids(spec: &Spec) -> Vec<String> {
 /// `provenance.assumed` advisory names the layer path, lists the assumed
 /// ids (`layer_row_ids` scheme) and reports the layer's
 /// stated/derived/assumed counts; a fully grounded layer emits none.
-pub fn check_assumed_rows(
-    change_specs: &[Spec],
-    rows: &[ProvenanceRow],
-) -> Vec<Advisory> {
+pub fn check_assumed_rows(change_specs: &[Spec], rows: &[ProvenanceRow]) -> Vec<Advisory> {
     change_specs
         .iter()
         .filter_map(|spec| {
@@ -694,22 +696,19 @@ fn words_of(text: &str) -> Vec<&str> {
 /// in `text_words` as one consecutive run (`contains_words(&words, "the
 /// above")` matches "see THE ABOVE section", not "above the section").
 fn contains_words(text_words: &[&str], phrase_words: &[&str]) -> bool {
-    text_words
-        .windows(phrase_words.len())
-        .any(|window| {
-            window
-                .iter()
-                .zip(phrase_words.iter())
-                .all(|(t, p)| t.eq_ignore_ascii_case(*p))
-        })
+    text_words.windows(phrase_words.len()).any(|window| {
+        window
+            .iter()
+            .zip(phrase_words.iter())
+            .all(|(t, p)| t.eq_ignore_ascii_case(p))
+    })
 }
 
 /// The `option <n>` arm of the closed list (scenario "do option 2 as
 /// above"): the word `option` followed by a number word.
 fn has_option_n(text_words: &[&str]) -> bool {
     text_words.windows(2).any(|pair| {
-        pair[0].eq_ignore_ascii_case("option")
-            && pair[1].chars().all(|c| c.is_ascii_digit())
+        pair[0].eq_ignore_ascii_case("option") && pair[1].chars().all(|c| c.is_ascii_digit())
     })
 }
 
@@ -734,11 +733,7 @@ fn deixis_matches(text: &str) -> Vec<String> {
 /// matching prose source names the location (the proposal.md path for
 /// the Intent paragraphs, the layer file path for its statement) and the
 /// matched tokens; a source with no match is silent.
-pub fn check_cold_read(
-    paragraphs: &[String],
-    change_specs: &[Spec],
-    file: &str,
-) -> Vec<Advisory> {
+pub fn check_cold_read(paragraphs: &[String], change_specs: &[Spec], file: &str) -> Vec<Advisory> {
     let intent_tokens = deixis_matches(&paragraphs.join(" "));
     let from_intent = (!intent_tokens.is_empty()).then(|| Advisory {
         rule_id: "provenance.unresolved_reference",

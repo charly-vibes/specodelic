@@ -1,0 +1,9 @@
+id = "unparseable-table-exits-2"
+description = "An unparseable provenance table is a refusal: exit 2 with zero findings (delta scenario: Unparseable table exits 2)."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.2"
+
+[[tests.cargo]]
+flags = "provenance_refusals_exit2_with_zero_findings"

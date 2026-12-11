@@ -1,0 +1,9 @@
+id = "row-outside-the-change-is-a-finding"
+description = "A provenance row referencing a row that does not belong to the change is a labeled finding (delta scenario: Row outside the change is a finding)."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.2"
+
+[[tests.cargo]]
+flags = "provenance_bad_refs_are_findings"

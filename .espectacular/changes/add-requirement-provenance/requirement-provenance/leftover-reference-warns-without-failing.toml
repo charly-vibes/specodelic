@@ -1,0 +1,9 @@
+id = "leftover-reference-warns-without-failing"
+description = "A reference to a provenance row that no longer exists warns in the report without failing the run (delta scenario: Leftover reference warns without failing)."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.2"
+
+[[tests.cargo]]
+flags = "provenance_leftover_reference_warns_without_failing"

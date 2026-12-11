@@ -1,0 +1,9 @@
+id = "paraphrase-is-caught"
+description = "A cited quote that paraphrases the source intent text instead of matching it verbatim is a finding (delta scenario: Paraphrase is caught)."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.2"
+
+[[tests.cargo]]
+flags = "provenance_paraphrased_quotes_are_findings"

@@ -1,0 +1,9 @@
+id = "quote-across-a-line-break-passes"
+description = "A verbatim quote spanning a line break in the source text resolves and does not produce a finding (delta scenario: Quote across a line break passes)."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.2"
+
+[[tests.cargo]]
+flags = "provenance_quote_across_linebreak_passes"

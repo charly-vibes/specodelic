@@ -1,0 +1,9 @@
+id = "unresolvable-reference-is-a-finding"
+description = "A provenance row citing a row id that cannot be resolved is a labeled finding (delta scenario: Unresolvable reference is a finding)."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.2"
+
+[[tests.cargo]]
+flags = "provenance_bad_refs_are_findings"

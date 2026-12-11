@@ -39,7 +39,10 @@ fn run_provenance(path: &std::path::Path) -> (Option<i32>, Value) {
 
 /// The envelope's findings array — empty when the key is absent.
 fn findings(json: &Value) -> Vec<Value> {
-    json["data"]["findings"].as_array().cloned().unwrap_or_default()
+    json["data"]["findings"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
 }
 
 /// The labeled-error text: every warning message the envelope carries,
@@ -91,7 +94,11 @@ fn provenance_refusals_exit2_with_zero_findings() {
     for &(name, expects_line_number) in REFUSALS {
         let (code, json) = run_provenance(&fixture(name));
         assert_eq!(code, Some(2), "case {name}: exits 2: {json}");
-        assert_eq!(json["ok"], serde_json::json!(false), "case {name}: refusal envelope: {json}");
+        assert_eq!(
+            json["ok"],
+            serde_json::json!(false),
+            "case {name}: refusal envelope: {json}"
+        );
         assert_eq!(
             json["envelope_kind"],
             serde_json::json!("error"),
@@ -133,7 +140,11 @@ fn provenance_table_shape_mutants_are_findings() {
     ];
     for &[fixture_name, row_id, cell_kind] in MUTANTS {
         let (code, json) = run_provenance(&fixture(fixture_name));
-        assert_eq!(code, Some(1), "case {fixture_name}: findings exit 1: {json}");
+        assert_eq!(
+            code,
+            Some(1),
+            "case {fixture_name}: findings exit 1: {json}"
+        );
         assert_table_shape_finding(&json, row_id, cell_kind);
     }
 }
@@ -144,15 +155,26 @@ fn provenance_table_shape_mutants_are_findings() {
 fn provenance_no_intent_exit0() {
     let (code, json) = run_provenance(&fixture("no_intent"));
     assert_eq!(code, Some(0), "no intent is out of scope, exit 0: {json}");
-    assert_eq!(json["ok"], serde_json::json!(true), "success envelope: {json}");
+    assert_eq!(
+        json["ok"],
+        serde_json::json!(true),
+        "success envelope: {json}"
+    );
     assert!(findings(&json).is_empty(), "zero findings: {json}");
     let out = Command::cargo_bin("specodelic")
         .unwrap_p()
-        .args(["provenance", fixture("no_intent").to_str().unwrap_p(), "--json"])
+        .args([
+            "provenance",
+            fixture("no_intent").to_str().unwrap_p(),
+            "--json",
+        ])
         .output()
         .unwrap_p();
     let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(stdout.contains("no intent found"), "reports no intent: {stdout}");
+    assert!(
+        stdout.contains("no intent found"),
+        "reports no intent: {stdout}"
+    );
 }
 
 /// The envelope's first finding whose `rule_id` matches — for the refs
@@ -175,12 +197,24 @@ fn finding_by_rule<'a>(json: &'a Value, rule_id: &str) -> Option<&'a Value> {
 fn provenance_bad_refs_are_findings() {
     // (fixture name, expected rule id, named link the finding must mention).
     const CASES: &[(&str, &str, &str)] = &[
-        ("unknown_row", "provenance.row_unknown", "demo.prov.layer.ghost"),
-        ("ref_unresolved", "provenance.ref_unresolved", "specodelic.no_such_row"),
+        (
+            "unknown_row",
+            "provenance.row_unknown",
+            "demo.prov.layer.ghost",
+        ),
+        (
+            "ref_unresolved",
+            "provenance.ref_unresolved",
+            "specodelic.no_such_row",
+        ),
     ];
     for &(fixture_name, rule_id, named_link) in CASES {
         let (code, json) = run_provenance(&fixture(fixture_name));
-        assert_eq!(code, Some(1), "case {fixture_name}: findings exit 1: {json}");
+        assert_eq!(
+            code,
+            Some(1),
+            "case {fixture_name}: findings exit 1: {json}"
+        );
         assert!(
             finding_by_rule(&json, rule_id).is_some(),
             "case {fixture_name}: no {rule_id} finding: {json}"
@@ -213,7 +247,11 @@ fn provenance_self_derived_refs_are_findings() {
     ];
     for &(fixture_name, named_ref) in CASES {
         let (code, json) = run_provenance(&fixture(fixture_name));
-        assert_eq!(code, Some(1), "case {fixture_name}: findings exit 1: {json}");
+        assert_eq!(
+            code,
+            Some(1),
+            "case {fixture_name}: findings exit 1: {json}"
+        );
         let hit = json["data"]["findings"]
             .as_array()
             .map(|fs| {
@@ -241,7 +279,11 @@ fn provenance_self_derived_refs_are_findings() {
 fn provenance_clean_change_has_no_findings() {
     let (code, json) = run_provenance(&fixture("clean"));
     assert_eq!(code, Some(0), "clean change exits 0: {json}");
-    assert_eq!(json["ok"], serde_json::json!(true), "success envelope: {json}");
+    assert_eq!(
+        json["ok"],
+        serde_json::json!(true),
+        "success envelope: {json}"
+    );
     assert!(findings(&json).is_empty(), "zero findings: {json}");
 }
 
@@ -275,7 +317,11 @@ fn provenance_paraphrased_quotes_are_findings() {
 fn provenance_quote_across_linebreak_passes() {
     let (code, json) = run_provenance(&fixture("quote_linebreak"));
     assert_eq!(code, Some(0), "line-wrapped quote passes: {json}");
-    assert_eq!(json["ok"], serde_json::json!(true), "success envelope: {json}");
+    assert_eq!(
+        json["ok"],
+        serde_json::json!(true),
+        "success envelope: {json}"
+    );
     assert!(findings(&json).is_empty(), "zero findings: {json}");
 }
 
@@ -294,7 +340,11 @@ fn provenance_intent_rows_must_be_stated() {
     ];
     for &(fixture_name, description) in CASES {
         let (code, json) = run_provenance(&fixture(fixture_name));
-        assert_eq!(code, Some(1), "case {fixture_name} ({description}): findings exit 1: {json}");
+        assert_eq!(
+            code,
+            Some(1),
+            "case {fixture_name} ({description}): findings exit 1: {json}"
+        );
         let matching = findings(&json)
             .iter()
             .filter(|f| {
@@ -332,7 +382,11 @@ fn provenance_assumed_rows_are_listed_per_layer() {
     ];
     for &(fixture_name, expected_assumed, expected_counts) in CASES {
         let (code, json) = run_provenance(&fixture(fixture_name));
-        assert_eq!(code, Some(0), "case {fixture_name}: advisories exit 0: {json}");
+        assert_eq!(
+            code,
+            Some(0),
+            "case {fixture_name}: advisories exit 0: {json}"
+        );
         assert!(
             findings(&json).is_empty(),
             "case {fixture_name}: advisories are not findings: {json}"
@@ -364,16 +418,23 @@ fn provenance_assumed_rows_are_listed_per_layer() {
                     );
                 }
                 // The layer's other rows are listed, so must not appear as unlisted.
-                for listed in ["demo.prov.layer.locked", "demo.prov.layer.model.confirmed", "demo.prov.layer.resolves", "demo.prov.layer.confirm"] {
+                for listed in [
+                    "demo.prov.layer.locked",
+                    "demo.prov.layer.model.confirmed",
+                    "demo.prov.layer.resolves",
+                    "demo.prov.layer.confirm",
+                ] {
                     assert!(
                         !dump.contains(listed),
                         "case {fixture_name}: advisory must not list listed row `{listed}`: {dump}"
                     );
                 }
                 if let Some((stated, derived, total_assumed)) = expected_counts {
-                    for (label, count) in
-                        [("stated", stated), ("derived", derived), ("assumed", total_assumed)]
-                    {
+                    for (label, count) in [
+                        ("stated", stated),
+                        ("derived", derived),
+                        ("assumed", total_assumed),
+                    ] {
                         assert!(
                             dump.contains(&count.to_string()),
                             "case {fixture_name}: advisory reports {label} count {count}: {dump}"
@@ -400,7 +461,10 @@ fn provenance_assumed_rows_are_listed_per_layer() {
 fn provenance_leftover_reference_warns_without_failing() {
     let (code, json) = run_provenance(&fixture("as_above_intent"));
     assert_eq!(code, Some(0), "advisories exit 0: {json}");
-    assert!(findings(&json).is_empty(), "advisories are not findings: {json}");
+    assert!(
+        findings(&json).is_empty(),
+        "advisories are not findings: {json}"
+    );
     let matching: Vec<&Value> = json["data"]["advisories"]
         .as_array()
         .map(|as_| {
@@ -520,7 +584,14 @@ fn provenance_explain_documents_provenance_topic() {
     let (code, stdout) = run_raw(&["explain", "provenance"]);
     assert_eq!(code, Some(0), "known topic exits 0: {stdout}");
     let lower = stdout.to_lowercase();
-    for needle in ["provenance", "stated", "derived", "assumed", "intent", "exit"] {
+    for needle in [
+        "provenance",
+        "stated",
+        "derived",
+        "assumed",
+        "intent",
+        "exit",
+    ] {
         assert!(
             lower.contains(needle),
             "explain output names `{needle}`: {stdout}"

@@ -1,0 +1,9 @@
+id = "citing-the-change-s-own-row-is-a-finding"
+description = "A provenance row derived from the change's own intent row is a self-derived reference and a finding (delta scenario: Citing the change's own row is a finding)."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.2"
+
+[[tests.cargo]]
+flags = "provenance_self_derived_refs_are_findings"

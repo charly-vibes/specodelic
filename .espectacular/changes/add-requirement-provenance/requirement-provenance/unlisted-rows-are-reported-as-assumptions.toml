@@ -1,0 +1,9 @@
+id = "unlisted-rows-are-reported-as-assumptions"
+description = "Layers whose provenance rows are not all listed are reported with per-layer assumption advisories and the run still exits 0 (delta scenario: Unlisted rows are reported as assumptions)."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.2"
+
+[[tests.cargo]]
+flags = "provenance_assumed_rows_are_listed_per_layer"

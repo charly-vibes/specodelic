@@ -1,0 +1,9 @@
+id = "malformed-provenance-table-is-a-finding"
+description = "A provenance table row with a mutated shape (bad cell kind) is reported as a labeled finding rather than silently accepted (delta scenario: Malformed provenance table is a finding)."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.2"
+
+[[tests.cargo]]
+flags = "provenance_table_shape_mutants_are_findings"

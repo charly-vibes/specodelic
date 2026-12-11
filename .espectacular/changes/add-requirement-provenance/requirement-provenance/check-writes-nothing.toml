@@ -1,0 +1,9 @@
+id = "check-writes-nothing"
+description = "A provenance check is read-only and home-independent: the fixture snapshot is byte-identical before and after the run (delta scenario: Check writes nothing)."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.2"
+
+[[tests.cargo]]
+flags = "provenance_read_only_is_home_independent"

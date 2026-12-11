@@ -1,0 +1,9 @@
+id = "assumed-or-derived-intent-row-is-a-finding"
+description = "A provenance row citing the Intent section as its evidence when the intent must be stated, not derived, is a finding (delta scenario: Assumed or derived intent row is a finding)."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.2"
+
+[[tests.cargo]]
+flags = "provenance_intent_rows_must_be_stated"

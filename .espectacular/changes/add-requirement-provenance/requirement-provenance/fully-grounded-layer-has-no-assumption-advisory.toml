@@ -1,0 +1,9 @@
+id = "fully-grounded-layer-has-no-assumption-advisory"
+description = "A change whose rows are fully listed per layer produces no assumption advisory (delta scenario: Fully grounded layer has no assumption advisory)."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.2"
+
+[[tests.cargo]]
+flags = "provenance_assumed_rows_are_listed_per_layer"

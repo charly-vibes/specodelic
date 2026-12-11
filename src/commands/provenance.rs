@@ -23,7 +23,11 @@ fn checked_findings(
         std::path::Path::new(change_dir),
         &file,
     ));
-    findings.extend(provenance::check_quotes(&intent.rows, &intent.paragraphs, &file));
+    findings.extend(provenance::check_quotes(
+        &intent.rows,
+        &intent.paragraphs,
+        &file,
+    ));
     findings.extend(provenance::check_intent_stated(&specs, &intent.rows, &file));
     let advisories = provenance::check_assumed_rows(&specs, &intent.rows)
         .into_iter()
@@ -89,8 +93,9 @@ pub(crate) fn cmd_provenance(
             });
             let mut out: Output<serde_json::Value> = Output::success(payload);
             if !findings.is_empty() {
-                out = out
-                    .with_next_step("fix the provenance findings above, then re-run: spk provenance");
+                out = out.with_next_step(
+                    "fix the provenance findings above, then re-run: spk provenance",
+                );
             }
             emit_report(out, None, format, verbosity, stdout, stderr);
             usize::from(!findings.is_empty()) as i32

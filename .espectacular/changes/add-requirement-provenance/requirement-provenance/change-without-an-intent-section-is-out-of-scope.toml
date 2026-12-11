@@ -1,0 +1,9 @@
+id = "change-without-an-intent-section-is-out-of-scope"
+description = "A change missing the Intent section is not a provenance subject: the check exits 0 with no findings (delta scenario: Change without an Intent section is out of scope)."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.2"
+
+[[tests.cargo]]
+flags = "provenance_no_intent_exit0"
