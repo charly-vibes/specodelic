@@ -140,10 +140,12 @@ fn split_cells(line: &str) -> Vec<String> {
     t.split('|').map(|c| c.trim().to_string()).collect()
 }
 
-/// The trimmed cell is exactly one `[[id]]` link → its id.
+/// The trimmed cell is exactly one `[[id]]` link → its trimmed id
+/// (targets are trimmed like the shared extractor, so `[[ id ]]` is the
+/// same link `spk lint` accepts).
 fn one_link(cell: &str) -> Option<String> {
     let rest = cell.strip_prefix("[[")?;
-    let id = rest.strip_suffix("]]")?;
+    let id = rest.strip_suffix("]]")?.trim();
     if id.is_empty() || id.contains("[[") || id.contains("]]") {
         return None;
     }
@@ -495,9 +497,11 @@ pub fn check_refs(
             continue;
         }
         if let Some(target) = one_link(&row.reference) {
-            // Self-derivation wins over deployed resolution: the change's
-            // own definition shadows the corpus (redefined rows included).
-            if reference_resolves(&change_specs, file, &target) {
+            // Self-derivation wins over deployed resolution: any
+            // change-defined target (deployed-redefined rows and Model
+            // rows alike) shadows the corpus — a derived row cites the
+            // corpus, not its own change.
+            if change_defines(&target) {
                 findings.push(Finding {
                     rule_id: "provenance.self_derived",
                     file: file.to_string(),
@@ -519,15 +523,23 @@ pub fn check_refs(
                     ),
                 ));
             }
-        } else if !std::path::Path::new(&row.reference).exists() {
-            findings.push(finding(
-                row,
-                "ref",
-                format!(
-                    "row `{}`: ref `{}` is neither a [[link]] nor an existing openspec/decisions/ path",
-                    row.row_id, row.reference
-                ),
-            ));
+        } else {
+            // A plain-path ref resolves only as a repository-relative
+            // path to an existing file under openspec/decisions/.
+            let path = std::path::Path::new(&row.reference);
+            let under_decisions = !path.is_absolute()
+                && path.starts_with("openspec/decisions/")
+                && path.is_file();
+            if !under_decisions {
+                findings.push(finding(
+                    row,
+                    "ref",
+                    format!(
+                        "row `{}`: ref `{}` is neither a [[link]] nor an existing openspec/decisions/ path",
+                        row.row_id, row.reference
+                    ),
+                ));
+            }
         }
     }
     findings

@@ -480,8 +480,12 @@ fn provenance_leftover_reference_warns_without_failing() {
     );
     let dump = format!("{}", matching[0]);
     assert!(
-        dump.contains("the above"),
-        "advisory names the matched token `the above`: {dump}"
+        dump.contains("as above"),
+        "advisory names the matched token `as above`: {dump}"
+    );
+    assert!(
+        dump.contains("option <n>"),
+        "advisory names the matched token `option <n>`: {dump}"
     );
     assert!(
         dump.contains("proposal.md"),
@@ -597,4 +601,176 @@ fn provenance_explain_documents_provenance_topic() {
             "explain output names `{needle}`: {stdout}"
         );
     }
+}
+
+/// Delta requirement "Unresolvable reference" (ro5u finding, decisions-path
+/// restriction): a `derived` ref that is a plain path — not a `[[link]]` —
+/// resolves only when it is a repository-relative path to an existing file
+/// under `openspec/decisions/`. Anything else — a repo file outside
+/// decisions (`Cargo.toml` on the `resolves` row) or an absolute path
+/// (`/etc/hosts` on the `confirm` row) — is a `provenance.ref_unresolved`
+/// finding naming that row and path. RED today: `check_refs` accepts ANY
+/// existing path, so both rows pass silently and the change exits 0.
+#[test]
+fn provenance_path_refs_must_live_under_decisions() {
+    let (code, json) = run_provenance(&fixture("path_ref_outside_decisions"));
+    assert_eq!(
+        code,
+        Some(1),
+        "case path_ref_outside_decisions: findings exit 1: {json}"
+    );
+    let unresolved: Vec<String> = findings(&json)
+        .iter()
+        .filter(|f| f["rule_id"].as_str() == Some("provenance.ref_unresolved"))
+        .map(|f| format!("{f}"))
+        .collect();
+    assert_eq!(
+        unresolved.len(),
+        2,
+        "case path_ref_outside_decisions: exactly two ref_unresolved findings: {json}"
+    );
+    assert!(
+        unresolved.iter().any(|f| f.contains("Cargo.toml")),
+        "case path_ref_outside_decisions: the repo-file-outside-decisions ref is unresolved: {unresolved:?}"
+    );
+    assert!(
+        unresolved.iter().any(|f| f.contains("/etc/hosts")),
+        "case path_ref_outside_decisions: the absolute-path ref is unresolved: {unresolved:?}"
+    );
+}
+
+/// Delta requirement "No self-derivation" (ro5u finding, model-row
+/// spelling): a layer-defined row includes the Model section's rows, so a
+/// derived `[[link]]` to `demo.prov.layer.model.held` — a state the
+/// change's own layer defines — is `provenance.self_derived`, not
+/// `provenance.ref_unresolved`. RED today: the self-derivation arm uses
+/// the shared resolver's link spelling only, so the model row falls
+/// through to the unresolved arm instead.
+#[test]
+fn provenance_model_row_self_derivation_is_a_finding() {
+    let (code, json) = run_provenance(&fixture("self_derived_model"));
+    assert_eq!(
+        code,
+        Some(1),
+        "case self_derived_model: findings exit 1: {json}"
+    );
+    let self_derived: Vec<String> = findings(&json)
+        .iter()
+        .filter(|f| f["rule_id"].as_str() == Some("provenance.self_derived"))
+        .map(|f| format!("{f}"))
+        .collect();
+    assert_eq!(
+        self_derived.len(),
+        1,
+        "case self_derived_model: exactly one self_derived finding: {json}"
+    );
+    assert!(
+        self_derived[0].contains("demo.prov.layer.model.held"),
+        "case self_derived_model: the finding names the model row: {}",
+        self_derived[0]
+    );
+    assert!(
+        finding_by_rule(&json, "provenance.ref_unresolved").is_none(),
+        "case self_derived_model: no ref_unresolved misclassification: {json}"
+    );
+}
+
+/// Delta requirement on the table parser's link cells (ro5u finding,
+/// padded link): the shared `split_cells` trims each cell, and the shared
+/// parser trims link targets, so a row cell spelled
+/// `[[ demo.prov.layer.locked ]]` — inner padding, stated basis and
+/// verbatim ref unchanged — must stay the same link. Zero findings, exit
+/// 0. RED today: `one_link` does not trim the target, so the padded
+/// spelling is no link at all and produces false `row_unknown` and
+/// `intent_not_stated` findings.
+#[test]
+fn provenance_padded_link_cells_stay_clean() {
+    let (code, json) = run_provenance(&fixture("padded_link"));
+    assert_eq!(
+        code,
+        Some(0),
+        "case padded_link: the padded link is the same link, exit 0: {json}"
+    );
+    assert!(
+        findings(&json).is_empty(),
+        "case padded_link: no findings for inner link padding: {json}"
+    );
+}
+
+/// Guard tests for the cold-read advisory's two under-covered arms (ro5u
+/// finding d — documented as such; both pass on the shipped behavior):
+///
+/// (a) the `option <n>` arm (spec scenario "Leftover reference warns
+///     without failing": "do option 2 as above") — the intent advisory
+///     names BOTH matched tokens, the canonical `option <n>` spelling
+///     (the match is case-insensitive, the report canonical) and
+///     `as above`.
+/// (b) the layer-statement source (spec "Cold-read advisory": the scan
+///     covers "a change layer's intent `statement`") — a listed token in
+///     the layer statement yields exactly one advisory naming the layer
+///     file, while the Intent prose of the same fixture carries no listed
+///     token and stays silent.
+#[test]
+fn provenance_cold_read_covers_option_n_and_layer_statements() {
+    // (a) the option <n> arm in the Intent prose.
+    let (code, json) = run_provenance(&fixture("as_above_intent"));
+    assert_eq!(code, Some(0), "case as_above_intent: advisories exit 0: {json}");
+    let advisories: Vec<String> = json["data"]["advisories"]
+        .as_array()
+        .map(|as_| {
+            as_.iter()
+                .filter(|a| {
+                    a["rule_id"].as_str() == Some("provenance.unresolved_reference")
+                })
+                .map(|a| format!("{a}"))
+                .collect()
+        })
+        .unwrap_or_default();
+    assert_eq!(
+        advisories.len(),
+        1,
+        "case as_above_intent: exactly one unresolved_reference advisory: {json}"
+    );
+    assert!(
+        advisories[0].contains("option <n>"),
+        "case as_above_intent: advisory names the option <n> token: {}",
+        advisories[0]
+    );
+    assert!(
+        advisories[0].contains("as above"),
+        "case as_above_intent: advisory names the as above token: {}",
+        advisories[0]
+    );
+
+    // (b) the layer-statement source, with the Intent prose silent.
+    let (code, json) = run_provenance(&fixture("deixis_in_layer_statement"));
+    assert_eq!(
+        code,
+        Some(0),
+        "case deixis_in_layer_statement: advisories exit 0: {json}"
+    );
+    let advisories: Vec<&Value> = json["data"]["advisories"]
+        .as_array()
+        .map(|as_| {
+            as_.iter()
+                .filter(|a| {
+                    a["rule_id"].as_str() == Some("provenance.unresolved_reference")
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    assert_eq!(
+        advisories.len(),
+        1,
+        "case deixis_in_layer_statement: exactly one unresolved_reference advisory: {json}"
+    );
+    let dump = format!("{}", advisories[0]);
+    assert!(
+        dump.contains("layer.md"),
+        "case deixis_in_layer_statement: advisory names the layer file: {dump}"
+    );
+    assert!(
+        dump.contains("as above"),
+        "case deixis_in_layer_statement: advisory names the matched token: {dump}"
+    );
 }

@@ -2,7 +2,7 @@
 
 ## Intent
 
-THE provenance checker SHALL grade every row the change adds as stated, derived or assumed. Every locked row SHALL cite the ledger. See the above section for context.
+THE provenance checker SHALL grade every row the change adds as stated, derived or assumed. Every locked row SHALL cite the ledger. do option 2 as above
 
 ### Provenance
 
