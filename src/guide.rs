@@ -152,6 +152,10 @@ pub const TOPICS: &[(&str, &str)] = &[
         "claim-executable",
         "permitted requires executable claims — rule ids and remediation",
     ),
+    (
+        "provenance",
+        "provenance — intent grounding: the Intent section, three grades, checks and exit contract",
+    ),
 ];
 
 /// The graph-views primer body (add-graph-views task 3.4, D8) — appended
@@ -432,8 +436,9 @@ mod tests {
         // prose-drift test) — the count bumps with each append-only topic
         // (9th = graph-views, add-graph-views task 3.4; 10th = conform,
         // specodelic-t0aj, gh-18; 11th-13th = oracle-records,
-        // verdict-taxonomy, claim-executable, specodelic-5iez)
-        assert_eq!(TOPICS.len(), 13);
+        // verdict-taxonomy, claim-executable, specodelic-5iez;
+        // 14th = provenance, add-requirement-provenance task 5.2)
+        assert_eq!(TOPICS.len(), 14);
         for (id, _title) in TOPICS {
             let body = topic_body(id).unwrap_or_else(|| panic!("topic `{id}` missing"));
             assert!(!body.trim().is_empty(), "topic `{id}` body is empty");
@@ -967,7 +972,8 @@ mod tests {
     fn graph_views_topic_is_appended_last() {
         // append-only order: graph-views is the 9th topic; conform
         // (specodelic-t0aj, gh-18) appended after it, then the three
-        // conform-contract topics (specodelic-5iez) — never renumbered
+        // conform-contract topics (specodelic-5iez), then provenance
+        // (add-requirement-provenance) — never renumbered
         assert_eq!(
             TOPICS.iter().position(|(id, _)| *id == "graph-views"),
             Some(8),
@@ -975,13 +981,13 @@ mod tests {
         );
         assert_eq!(
             TOPICS.iter().position(|(id, _)| *id == "graph-views"),
-            Some(TOPICS.len() - 5),
-            "graph-views appears exactly once, before the appended conform and conform-contract topics"
+            Some(TOPICS.len() - 6),
+            "graph-views appears exactly once, before the appended conform, conform-contract and provenance topics"
         );
         assert_eq!(
             TOPICS.last().unwrap_p().0,
-            "claim-executable",
-            "claim-executable is the newest appended topic"
+            "provenance",
+            "provenance is the newest appended topic"
         );
     }
 
@@ -1139,8 +1145,13 @@ mod tests {
         }
         assert_eq!(
             TOPICS.len(),
-            conform_pos + 1 + expected.len(),
-            "the three conform-contract topics are the newest TOPICS entries"
+            conform_pos + 1 + expected.len() + 1,
+            "the conform-contract topics are followed only by the appended provenance topic"
+        );
+        assert_eq!(
+            TOPICS[conform_pos + 1 + expected.len()].0,
+            "provenance",
+            "provenance appends after the conform-contract topics — never renumbered"
         );
     }
 }

@@ -5,24 +5,35 @@ use specodelic::provenance::{self, Outcome};
 
 /// Run the provenance checks over a parsed Intent section: the parser's
 /// shape findings ride in, then refs (slice 2, D3), verbatim quotes and
-/// intent-stated (slice 3) append. Pure — the cmd shell only wraps the
-/// result in the envelope (split from `cmd_provenance` so the decision
-/// pipeline stays separate from I/O).
-fn checked_findings(change_dir: &str, intent: provenance::Intent) -> Vec<provenance::Finding> {
+/// intent-stated (slice 3) append; slice 4's advisories — assumed rows
+/// (D2) and the cold read (D5) — are collected over the same parsed
+/// inputs. Pure — the cmd shell only wraps the result in the envelope
+/// (split from `cmd_provenance` so the decision pipeline stays separate
+/// from I/O). Returns `(findings, advisories)`; findings drive the
+/// exit, advisories never do (delta "Provenance exit contract").
+fn checked_findings(
+    change_dir: &str,
+    intent: provenance::Intent,
+) -> (Vec<provenance::Finding>, Vec<provenance::Advisory>) {
     let mut findings = intent.findings;
     let file = format!("{change_dir}/proposal.md");
+    let specs = provenance::change_specs(std::path::Path::new(change_dir));
     findings.extend(provenance::check_refs(
         &intent.rows,
         std::path::Path::new(change_dir),
         &file,
     ));
     findings.extend(provenance::check_quotes(&intent.rows, &intent.paragraphs, &file));
-    findings.extend(provenance::check_intent_stated(
-        &provenance::change_specs(std::path::Path::new(change_dir)),
-        &intent.rows,
-        &file,
-    ));
-    findings
+    findings.extend(provenance::check_intent_stated(&specs, &intent.rows, &file));
+    let advisories = provenance::check_assumed_rows(&specs, &intent.rows)
+        .into_iter()
+        .chain(provenance::check_cold_read(
+            &intent.paragraphs,
+            &specs,
+            &file,
+        ))
+        .collect();
+    (findings, advisories)
 }
 
 /// The `spk provenance <change-dir>` verb: parse-or-refuse the change's
@@ -53,7 +64,7 @@ pub(crate) fn cmd_provenance(
         Ok(Outcome::NoIntent) => {
             // No `## Intent` section is out of scope, not a failure
             // (delta: "Change without an Intent section is out of scope").
-            // The `advisories` key stays stable for the later slices.
+            // Nothing was parsed, so the advisory channel stays empty.
             let payload = serde_json::json!({
                 "findings": [],
                 "advisories": [],
@@ -66,13 +77,15 @@ pub(crate) fn cmd_provenance(
             0
         }
         Ok(Outcome::Parsed(intent)) => {
-            // Slices 2-3 (add-requirement-provenance): refs, quotes and
-            // intent-stated ride the same payload and exit path as
-            // table_shape — findings joined, exit 1 when any exist.
-            let findings = checked_findings(change_dir, intent);
+            // Slices 2-4 (add-requirement-provenance): refs, quotes,
+            // intent-stated and the advisories ride the same payload —
+            // findings joined, exit 1 when any exist; the assumed-rows
+            // and cold-read advisories (D2, D5) join `advisories` and
+            // never move the exit (delta "Provenance exit contract").
+            let (findings, advisories) = checked_findings(change_dir, intent);
             let payload = serde_json::json!({
                 "findings": &findings,
-                "advisories": [],
+                "advisories": &advisories,
             });
             let mut out: Output<serde_json::Value> = Output::success(payload);
             if !findings.is_empty() {

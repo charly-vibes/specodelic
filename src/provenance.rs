@@ -43,6 +43,49 @@ pub struct Finding {
     pub message: String,
 }
 
+/// A layer's grounding counts (add-requirement-provenance "Assumed rows
+/// are listed", D2): how many of the layer's rows the Provenance table
+/// lists `stated` / `derived`, and how many are assumed — the unlisted
+/// rest. A listed row whose basis is neither (that cell is
+/// `table_shape`'s beat) lands in none of the three counts.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct GroundingCounts {
+    pub stated: usize,
+    pub derived: usize,
+    pub assumed: usize,
+}
+
+/// One `provenance.*` advisory (add-requirement-provenance "Assumed rows
+/// are listed" / "Cold-read advisory", slice 4): it rides the payload's
+/// `advisories` array beside `findings` and, per the delta's "Provenance
+/// exit contract", never affects the exit. Field style mirrors
+/// [`Finding`]; `line` is 0 where the advisory points at a whole file's
+/// prose rather than a table row. Two rules use this shape:
+/// `provenance.assumed` reports the default grounding (D2: assumed is
+/// the default and is never written into the table — an assumption is
+/// reported, not graded), and `provenance.unresolved_reference` is the
+/// mechanical half of the cold read (D5: the token list is closed and
+/// matched literally — whether a hit truly dangles is the reader's
+/// judgement, hence advisory-only).
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Advisory {
+    pub rule_id: &'static str,
+    /// Where the advisory points: the layer file path for
+    /// `provenance.assumed`; the prose source for
+    /// `provenance.unresolved_reference` (the change's proposal.md for
+    /// the Intent paragraphs, the layer file for its statement).
+    pub file: String,
+    pub line: usize,
+    pub message: String,
+    /// `provenance.assumed` only: the layer's unlisted row ids.
+    pub rows: Vec<String>,
+    /// `provenance.assumed` only: the layer's grounding counts.
+    pub counts: Option<GroundingCounts>,
+    /// `provenance.unresolved_reference` only: the matched tokens, in
+    /// the closed list's spellings.
+    pub tokens: Vec<String>,
+}
+
 /// The parsed `## Intent` section.
 #[derive(Debug)]
 pub struct Intent {
@@ -70,6 +113,23 @@ const HEADER_COLUMNS: [&str; 3] = ["row", "basis", "ref"];
 
 /// The closed basis value set.
 const BASES: [&str; 2] = ["stated", "derived"];
+
+/// The cold-read advisory's closed deixis list (add-requirement-provenance
+/// "Cold-read advisory", D5): tokens that lean on context the text may
+/// not carry. Matched whole-word and case-insensitively
+/// (`deixis_matches`); `option <n>` is the word `option` followed by a
+/// number word. The list is closed on purpose — matching is only the
+/// mechanical half of the cold read, so a hit warns on the advisory
+/// channel and never fails the exit.
+const DEIXIS_PHRASES: [&str; 7] = [
+    "this",
+    "these",
+    "those",
+    "the above",
+    "as above",
+    "aforementioned",
+    "same as",
+];
 
 /// Split a markdown pipe-table line into its trimmed cells. The leading
 /// and trailing pipes delimit; interior pipes separate.
@@ -550,4 +610,164 @@ pub fn check_intent_stated(
             })
         })
         .collect()
+}
+
+/// The row ids one layer file defines, in the id scheme the row checks
+/// resolve against (the spellings `check_refs` matches `row_unknown`
+/// against): the intent row's frontmatter id, constraints and properties
+/// as `<file-id>.<id>`, model states as `<file-id>.model.<id>`, and
+/// transitions as `<file-id>.<id>` — document order, intent first.
+fn layer_row_ids(spec: &Spec) -> Vec<String> {
+    let file_id = &spec.intent.id;
+    let member = |id: &str| format!("{file_id}.{id}");
+    std::iter::once(file_id.clone())
+        .chain(spec.constraints.iter().map(|row| member(&row.id)))
+        .chain(spec.states.iter().map(|row| format!("{file_id}.model.{}", row.id)))
+        .chain(spec.transitions.iter().map(|row| member(&row.id)))
+        .chain(spec.properties.iter().map(|row| member(&row.id)))
+        .collect()
+}
+
+/// The assumed-rows advisory (add-requirement-provenance "Assumed rows
+/// are listed", D2): every layer row with no Provenance row is assumed —
+/// the default, never written into the table. Per layer file one
+/// `provenance.assumed` advisory names the layer path, lists the assumed
+/// ids (`layer_row_ids` scheme) and reports the layer's
+/// stated/derived/assumed counts; a fully grounded layer emits none.
+pub fn check_assumed_rows(
+    change_specs: &[Spec],
+    rows: &[ProvenanceRow],
+) -> Vec<Advisory> {
+    change_specs
+        .iter()
+        .filter_map(|spec| {
+            let path = spec.path.as_ref()?;
+            let ids = layer_row_ids(spec);
+            let listed = |id: &str| rows.iter().find(|row| row.row_id == id);
+            let count = |basis: &str| {
+                ids.iter()
+                    .filter(|id| listed(id.as_str()).is_some_and(|row| row.basis == basis))
+                    .count()
+            };
+            let stated = count("stated");
+            let derived = count("derived");
+            let assumed: Vec<String> = ids
+                .iter()
+                .filter(|id| listed(id.as_str()).is_none())
+                .cloned()
+                .collect();
+            if assumed.is_empty() {
+                return None;
+            }
+            let assumed_count = assumed.len();
+            let layer_path = path.display();
+            Some(Advisory {
+                rule_id: "provenance.assumed",
+                file: layer_path.to_string(),
+                line: 0,
+                message: format!(
+                    "layer `{layer_path}`: {assumed_count} of {} rows are assumed (stated {stated}, derived {derived}, assumed {assumed_count}): {}",
+                    ids.len(),
+                    assumed.join(", "),
+                ),
+                rows: assumed,
+                counts: Some(GroundingCounts {
+                    stated,
+                    derived,
+                    assumed: assumed_count,
+                }),
+                tokens: vec![],
+            })
+        })
+        .collect()
+}
+
+/// The words of `text`: maximal alphanumeric runs. Whole words are the
+/// deixis match's basis — punctuation and whitespace only separate.
+fn words_of(text: &str) -> Vec<&str> {
+    text.split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .collect()
+}
+
+/// Whole-word, case-insensitive containment: the phrase's words appear
+/// in `text_words` as one consecutive run (`contains_words(&words, "the
+/// above")` matches "see THE ABOVE section", not "above the section").
+fn contains_words(text_words: &[&str], phrase_words: &[&str]) -> bool {
+    text_words
+        .windows(phrase_words.len())
+        .any(|window| {
+            window
+                .iter()
+                .zip(phrase_words.iter())
+                .all(|(t, p)| t.eq_ignore_ascii_case(*p))
+        })
+}
+
+/// The `option <n>` arm of the closed list (scenario "do option 2 as
+/// above"): the word `option` followed by a number word.
+fn has_option_n(text_words: &[&str]) -> bool {
+    text_words.windows(2).any(|pair| {
+        pair[0].eq_ignore_ascii_case("option")
+            && pair[1].chars().all(|c| c.is_ascii_digit())
+    })
+}
+
+/// The deixis tokens `text` matches, closed-list order with `option <n>`
+/// last. The advisory quotes the list's own spelling — the match is
+/// case-insensitive, the report canonical (D5).
+fn deixis_matches(text: &str) -> Vec<String> {
+    let words = words_of(text);
+    DEIXIS_PHRASES
+        .iter()
+        .copied()
+        .filter(|&phrase| contains_words(&words, &words_of(phrase)))
+        .chain(has_option_n(&words).then_some("option <n>"))
+        .map(str::to_string)
+        .collect()
+}
+
+/// The cold-read advisory (add-requirement-provenance "Cold-read
+/// advisory", D5): scan the Intent paragraph text and every change
+/// layer's frontmatter intent `statement` for the closed deixis list
+/// (`deixis_matches`), whole words, case-insensitively. One advisory per
+/// matching prose source names the location (the proposal.md path for
+/// the Intent paragraphs, the layer file path for its statement) and the
+/// matched tokens; a source with no match is silent.
+pub fn check_cold_read(
+    paragraphs: &[String],
+    change_specs: &[Spec],
+    file: &str,
+) -> Vec<Advisory> {
+    let intent_tokens = deixis_matches(&paragraphs.join(" "));
+    let from_intent = (!intent_tokens.is_empty()).then(|| Advisory {
+        rule_id: "provenance.unresolved_reference",
+        file: file.to_string(),
+        line: 0,
+        message: format!(
+            "`{file}`: the Intent paragraphs lean on missing context: {} (advisory only)",
+            intent_tokens.join(", ")
+        ),
+        rows: vec![],
+        counts: None,
+        tokens: intent_tokens,
+    });
+    let from_layers = change_specs.iter().filter_map(|spec| {
+        let path = spec.path.as_ref()?;
+        let tokens = deixis_matches(&spec.intent.statement);
+        (!tokens.is_empty()).then(|| Advisory {
+            rule_id: "provenance.unresolved_reference",
+            file: path.display().to_string(),
+            line: 0,
+            message: format!(
+                "layer `{}`: the intent statement leans on missing context: {} (advisory only)",
+                path.display(),
+                tokens.join(", ")
+            ),
+            rows: vec![],
+            counts: None,
+            tokens,
+        })
+    });
+    from_intent.into_iter().chain(from_layers).collect()
 }

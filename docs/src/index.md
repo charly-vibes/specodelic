@@ -76,10 +76,11 @@ the [packs spec](specs/packs/spec.md) and the
 ## For agents
 
 No repo access needed: `spk explain` serves the distilled format guide
-from inside the binary — thirteen topics (`format`, `ears`, `kinds`,
+from inside the binary — fourteen topics (`format`, `ears`, `kinds`,
 `references`, `lifecycle`, `lint-rules`, `dual-format`, `packs`,
 `graph-views`, `conform`, `oracle-records`, `verdict-taxonomy`,
-`claim-executable`), and every lint
+`claim-executable`,
+`provenance`), and every lint
 finding carries its own `rule_id` and one-line semantics. See `llms.txt`
 at the site root for a machine summary.
 

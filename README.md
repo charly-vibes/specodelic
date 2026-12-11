@@ -128,7 +128,7 @@ model-check — is in [installation](docs/src/installation.md).
 | `refactor` | advise tidy-first splits from fan-in evidence |
 | `migrate` | wrap a plain OpenSpec delta in a `layer.md` sidecar; rekey or revision upgrades |
 | `archive-companion` | archive an OpenSpec change with the dual-format layer preserved |
-| `explain` | embedded format guide, offline (thirteen topics) |
+| `explain` | embedded format guide, offline (fourteen topics) |
 | `guide` | closed value sets and the acset schema export as JSON |
 | `parse` | export the parsed Spec IR for one file (syntax-only) |
 | `doctor` | diagnose the workspace setup and block currency |
@@ -291,9 +291,10 @@ and `record-lag` gate pre-push and CI. Requires `kaya` 0.4.1 on PATH
   `--view wiring` producer→consumer projection (see
   [graph views](docs/src/graph-views.md))
 - ✅ `new`, `doctor`, `completions`
-- ✅ `explain` — embedded AIX guide (thirteen topics:
+- ✅ `explain` — embedded AIX guide (fourteen topics:
   format/ears/kinds/references/lifecycle/lint-rules/dual-format/packs/
-  graph-views/conform/oracle-records/verdict-taxonomy/claim-executable)
+  graph-views/conform/oracle-records/verdict-taxonomy/claim-executable/
+  provenance)
   plus `format_revision` in `--version --json`
 - ✅ `compile` — Constraints → TOML, Model → TLA+ module, Properties →
   proptest! scaffolding (backend-neutral ModelIR), byte-stable artifacts

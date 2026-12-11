@@ -614,3 +614,74 @@ From the engine fixture corpus: `reopen-happy` is `permitted` because its
 covering claim `locked` is a `**rust:**` fragment; `confirm-happy` is
 `unknown` because its covering claim `audited` is prose; `escalate-happy`
 is `unsupported` because its covering claim `portable` is `**py:**`.
+
+<!-- topic: provenance -->
+# provenance
+
+`spk provenance <change-dir>` audits how a change's rows are grounded in
+the human's stated intent. Model-free and read-only: it reads only the
+change directory, the deployed corpus (`openspec/specs/`) and
+`openspec/decisions/`; it never calls a language model or network service
+and never writes a file.
+
+The input is the `## Intent` section of the change's `proposal.md`: one
+or more paragraphs readable cold (no forward references, no leftover
+phrases like "as above"), optionally followed by a `### Provenance`
+table with exactly the columns `row`, `basis`, `ref`:
+
+    | row        | basis   | ref                                  |
+    |------------|---------|--------------------------------------|
+    | [[locked]] | stated  | "the lock must be re-entrant"        |
+    | [[audited]]| derived | [[audit-trail]]                      |
+
+The three grades of `basis`:
+
+- `stated` — the `ref` is a verbatim quote of the Intent paragraphs
+  (matched after whitespace normalization: every whitespace run
+  collapsed to one space, both sides trimmed; a quote split over a line
+  break still matches).
+- `derived` — the `ref` is a `[[link]]` resolving to a row in the
+  deployed corpus, or a repository-relative path to an existing file
+  under `openspec/decisions/`. Never a row the change itself defines —
+  citing your own rows is self-derivation.
+- `assumed` — unlisted. Every constraint, property, state and transition
+  row with no Provenance row is implicitly assumed; the human's review
+  list is exactly these rows.
+
+The checks (findings, each with a `provenance.*` rule id):
+
+- `provenance.table_shape` — table shape: columns exactly `row`/`basis`/
+  `ref`, one `[[id]]` link per `row` cell, no row twice, `basis` in the
+  closed set.
+- `provenance.row_unknown` — every `row` link names a row defined in a
+  layer file under the change's own `specs/`.
+- `provenance.quote_not_verbatim` — `stated` refs quote the intent
+  verbatim (after whitespace normalization).
+- `provenance.ref_unresolved` — `derived` refs resolve (deployed row or
+  decision record).
+- `provenance.self_derived` — no `derived` ref names a row the change's
+  own layer files define, including a deployed row the change redefines.
+- `provenance.intent_not_stated` — every change layer's intent row (the
+  frontmatter `id`) is listed with basis `stated`.
+
+Advisories (never affect the exit code):
+
+- `provenance.assumed` — one per layer file listing its assumed row ids;
+  the report includes per-layer counts of stated, derived and assumed.
+- `provenance.unresolved_reference` — cold-read advisory: the Intent
+  paragraphs or a layer's intent `statement` contain a whole-word,
+  case-insensitive reference from the closed list `this`, `these`,
+  `those`, `the above`, `as above`, `aforementioned`, `same as`,
+  `option <n>`.
+
+Exit contract (standard envelope):
+
+- `0` — no findings; advisories are allowed.
+- `1` — any `provenance.*` finding exists; the envelope lists it with
+  its rule id.
+- `2` — refusal: change directory or `proposal.md` missing, or the
+  Provenance table unparseable; labeled error, remediation hint, no
+  partial findings.
+
+A change with no `## Intent` section is out of scope: the command
+reports that no intent was found and exits 0 with zero findings.
