@@ -16,6 +16,10 @@ use crate::spec::Spec;
 
 mod content_advisories;
 mod graph;
+/// Re-exported so `spk provenance` reaches the one shared reference
+/// resolver without exposing the private graph module (add-requirement-
+/// provenance task 2.2).
+pub use graph::reference_resolves;
 mod observability;
 pub mod revision;
 mod row_shape;

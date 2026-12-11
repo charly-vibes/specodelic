@@ -3,6 +3,28 @@ use crate::emit_report;
 use genesis::guide::{Output, OutputFormat, Verbosity};
 use specodelic::provenance::{self, Outcome};
 
+/// Run the provenance checks over a parsed Intent section: the parser's
+/// shape findings ride in, then refs (slice 2, D3), verbatim quotes and
+/// intent-stated (slice 3) append. Pure — the cmd shell only wraps the
+/// result in the envelope (split from `cmd_provenance` so the decision
+/// pipeline stays separate from I/O).
+fn checked_findings(change_dir: &str, intent: provenance::Intent) -> Vec<provenance::Finding> {
+    let mut findings = intent.findings;
+    let file = format!("{change_dir}/proposal.md");
+    findings.extend(provenance::check_refs(
+        &intent.rows,
+        std::path::Path::new(change_dir),
+        &file,
+    ));
+    findings.extend(provenance::check_quotes(&intent.rows, &intent.paragraphs, &file));
+    findings.extend(provenance::check_intent_stated(
+        &provenance::change_specs(std::path::Path::new(change_dir)),
+        &intent.rows,
+        &file,
+    ));
+    findings
+}
+
 /// The `spk provenance <change-dir>` verb: parse-or-refuse the change's
 /// `## Intent` provenance table and emit the `provenance.table_shape`
 /// findings.
@@ -44,15 +66,18 @@ pub(crate) fn cmd_provenance(
             0
         }
         Ok(Outcome::Parsed(intent)) => {
-            let findings = &intent.findings;
+            // Slices 2-3 (add-requirement-provenance): refs, quotes and
+            // intent-stated ride the same payload and exit path as
+            // table_shape — findings joined, exit 1 when any exist.
+            let findings = checked_findings(change_dir, intent);
             let payload = serde_json::json!({
-                "findings": findings,
+                "findings": &findings,
                 "advisories": [],
             });
             let mut out: Output<serde_json::Value> = Output::success(payload);
             if !findings.is_empty() {
                 out = out
-                    .with_next_step("fix the provenance.table_shape findings above, then re-run: spk provenance");
+                    .with_next_step("fix the provenance findings above, then re-run: spk provenance");
             }
             emit_report(out, None, format, verbosity, stdout, stderr);
             usize::from(!findings.is_empty()) as i32

@@ -604,6 +604,15 @@ impl Index {
     }
 }
 
+/// Public resolver entry point for `spk provenance` (add-requirement-
+/// provenance task 2.2, design D3): resolves a reference target the same
+/// way the linter's total_refs rule does — one definition, no divergence.
+/// `source_file` enables the bare-local row arm exactly as
+/// [`Index::resolves`] does.
+pub fn reference_resolves(specs: &[Spec], source_file: &str, target: &str) -> bool {
+    Index::build(specs).resolves(source_file, target)
+}
+
 /// Metasyntactic link targets — format documentation inside expr cells
 /// (`∀ ref ∈ file: resolves(ref) — no dangling [[...]]`, `[[old_id]]`,
 /// `[[x]]`). Real cross-file references are file ids (single segment, must

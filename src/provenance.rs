@@ -13,6 +13,9 @@
 //! rows that are known to be structurally sound; the parser deliberately
 //! preserves cell whitespace verbatim for the later verbatim-quote check.
 
+use crate::lint::reference_resolves;
+use crate::spec::{Spec, parse_str};
+
 /// One parsed Provenance table row.
 #[derive(Debug, Clone)]
 pub struct ProvenanceRow {
@@ -311,4 +314,240 @@ fn check_rows(
         });
     }
     Ok((rows, findings))
+}
+
+/// Collect every `*.md` under `root` the way lint's batch parser does —
+/// recursive, sorted, skipping hidden/build dirs — and parse those that
+/// carry spec frontmatter. A stray non-spec markdown (notes, a README)
+/// is skipped silently, never a panic; parse errors on frontmatter files
+/// are skipped too, matching parse_batch's notes-not-fatal handling.
+fn load_specs(root: &std::path::Path) -> Vec<Spec> {
+    fn walk(dir: &std::path::Path, files: &mut Vec<std::path::PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        let mut entries: Vec<_> = entries.flatten().map(|e| e.path()).collect();
+        entries.sort();
+        for p in entries {
+            if p.is_dir() {
+                let skip = p
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .is_none_or(|n| n.starts_with('.') || n == "target" || n == "node_modules");
+                if !skip {
+                    walk(&p, files);
+                }
+            } else if p.extension().is_some_and(|e| e == "md") {
+                files.push(p);
+            }
+        }
+    }
+    let mut files = vec![];
+    walk(root, &mut files);
+    files
+        .into_iter()
+        .filter_map(|f| std::fs::read_to_string(&f).ok().map(|text| (f, text)))
+        .filter(|(_, text)| text.trim_start().starts_with("---"))
+        .filter_map(|(f, text)| parse_str(&text).ok().map(|mut s| { s.path = Some(f); s }))
+        .collect()
+}
+
+/// The change's own parsed layer files (`load_specs` over its `specs/`
+/// directory, paths kept) — the row set `check_refs` resolves against
+/// and the files `check_intent_stated` grades.
+pub fn change_specs(change_dir: &std::path::Path) -> Vec<Spec> {
+    load_specs(&change_dir.join("specs"))
+}
+
+/// The reference checks over the parsed rows (add-requirement-provenance
+/// D3, tasks 2.4–2.6), layered on the table_shape pass. Reuses the linter's
+/// reference resolver for deployed-corpus resolution (`lint::graph::
+/// reference_resolves`) so `spk provenance` and `spk lint` can never
+/// disagree about what a `[[link]]` resolves to.
+///
+/// - `provenance.row_unknown`: the row cell names an id no layer file
+///   under the change's own `specs/` directory defines.
+/// - `provenance.self_derived`: a `derived` ref names a row the change
+///   itself defines (change-defined wins over the deployed corpus — a
+///   redefined deployed row is still self-derivation).
+/// - `provenance.ref_unresolved`: a `derived` ref resolves neither as a
+///   change row, nor a deployed row, nor an existing `openspec/decisions/`
+///   path.
+///
+/// `stated` rows' refs are not checked here (verbatim quotes are slice 3).
+pub fn check_refs(
+    rows: &[ProvenanceRow],
+    change_dir: &std::path::Path,
+    file: &str,
+) -> Vec<Finding> {
+    // Both sides go through the one resolver: the change's own layer
+    // files (including a `redefined.md` that shadows a deployed id) and
+    // the deployed corpus.
+    let change_specs = change_specs(change_dir);
+    let corpus_specs = load_specs(std::path::Path::new("openspec/specs"));
+    let finding = |row: &ProvenanceRow, cell: &str, message: String| Finding {
+        rule_id: match cell {
+            "row" => "provenance.row_unknown",
+            _ => "provenance.ref_unresolved",
+        },
+        file: file.to_string(),
+        line: row.line,
+        row: row.row_id.clone(),
+        cell: cell.to_string(),
+        message,
+    };
+    let mut findings = vec![];
+    // Change-defined: the shared resolver first, plus the Model-section
+    // spelling the resolver deliberately does not treat as a link target
+    // (`file_id.model.<id>` — a state/transition id under the Model
+    // section, provenance rows may cite the machine itself).
+    let change_defines = |id: &str| {
+        reference_resolves(&change_specs, file, id)
+            || id.split_once(".model.").is_some_and(|(file_id, tail)| {
+                change_specs.iter().any(|s| {
+                    s.id() == file_id
+                        && (s.states.iter().any(|r| r.id == tail)
+                            || s.transitions.iter().any(|t| t.id == tail))
+                })
+            })
+    };
+    for row in rows {
+        // Row-membership: `row_id` is the link target when the cell was
+        // one link, the raw cell otherwise — both name an id the change's
+        // layer files must define (a non-link cell is additionally
+        // `table_shape`'s beat).
+        if !change_defines(&row.row_id) {
+            findings.push(finding(
+                row,
+                "row",
+                format!(
+                    "row `{}`: no layer file under the change's specs/ directory defines it",
+                    row.row_id
+                ),
+            ));
+        }
+        if row.basis != "derived" {
+            continue;
+        }
+        if let Some(target) = one_link(&row.reference) {
+            // Self-derivation wins over deployed resolution: the change's
+            // own definition shadows the corpus (redefined rows included).
+            if reference_resolves(&change_specs, file, &target) {
+                findings.push(Finding {
+                    rule_id: "provenance.self_derived",
+                    file: file.to_string(),
+                    line: row.line,
+                    row: row.row_id.clone(),
+                    cell: "ref".to_string(),
+                    message: format!(
+                        "row `{row_id}`: derived ref `[[{target}]]` names a row the change itself defines — a derived row cites the corpus, not its own change",
+                        row_id = row.row_id
+                    ),
+                });
+            } else if !reference_resolves(&corpus_specs, file, &target) {
+                findings.push(finding(
+                    row,
+                    "ref",
+                    format!(
+                        "row `{row_id}`: ref `[[{target}]]` resolves to no deployed row and no change row",
+                        row_id = row.row_id
+                    ),
+                ));
+            }
+        } else if !std::path::Path::new(&row.reference).exists() {
+            findings.push(finding(
+                row,
+                "ref",
+                format!(
+                    "row `{}`: ref `{}` is neither a [[link]] nor an existing openspec/decisions/ path",
+                    row.row_id, row.reference
+                ),
+            ));
+        }
+    }
+    findings
+}
+
+/// Normalize whitespace for the verbatim-quote comparison
+/// (add-requirement-provenance "Stated rows quote the intent"): every
+/// whitespace run collapsed to one space, then trimmed. A quote split
+/// across physical lines still matches (scenario "Quote across a line
+/// break passes").
+fn normalize(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The verbatim-quote check (add-requirement-provenance "Stated rows
+/// quote the intent"): a `stated` row's `ref` cell, whitespace-
+/// normalized, must appear verbatim inside the normalized Intent prose.
+/// A paraphrase — same meaning, different words — is
+/// `provenance.quote_not_verbatim` naming that row. `derived` rows quote
+/// nothing (their refs cite the corpus); the check skips them.
+pub fn check_quotes(
+    rows: &[ProvenanceRow],
+    paragraphs: &[String],
+    file: &str,
+) -> Vec<Finding> {
+    // The quoted text is the whole Intent prose: paragraph lines joined,
+    // then normalized once with the same function as the ref cell.
+    let intent = normalize(&paragraphs.join(" "));
+    rows.iter()
+        .filter(|row| row.basis == "stated")
+        .filter(|row| !intent.contains(&normalize(&row.reference)))
+        .map(|row| Finding {
+            rule_id: "provenance.quote_not_verbatim",
+            file: file.to_string(),
+            line: row.line,
+            row: row.row_id.clone(),
+            cell: "ref".to_string(),
+            message: format!(
+                "row `{}`: stated ref is not a verbatim quote of the Intent text (after whitespace normalization)",
+                row.row_id
+            ),
+        })
+        .collect()
+}
+
+/// The stated-intent check (add-requirement-provenance "Intent rows are
+/// stated", D4: the intent row is the layer's root — if the root is an
+/// assumption the whole capability is): every layer file under the
+/// change's `specs/` directory must have its frontmatter intent id
+/// listed in the Provenance table with basis `stated`. Missing from the
+/// table, or listed with any other basis, is exactly one
+/// `provenance.intent_not_stated` finding naming both the layer file and
+/// the intent id.
+pub fn check_intent_stated(
+    change_specs: &[Spec],
+    rows: &[ProvenanceRow],
+    file: &str,
+) -> Vec<Finding> {
+    change_specs
+        .iter()
+        .filter_map(|spec| {
+            let path = spec.path.as_ref()?;
+            let intent_id = spec.intent.id.clone();
+            let listed = rows.iter().find(|row| row.row_id == intent_id);
+            if listed.is_some_and(|row| row.basis == "stated") {
+                return None;
+            }
+            let describe = |basis: Option<&str>| match basis {
+                Some(b) => format!(
+                    "row `{intent_id}`: the intent row of layer file `{}` is listed with basis `{b}`, not stated",
+                    path.display()
+                ),
+                None => format!(
+                    "row `{intent_id}`: the intent row of layer file `{}` is not listed in the Provenance table",
+                    path.display()
+                ),
+            };
+            Some(Finding {
+                rule_id: "provenance.intent_not_stated",
+                file: file.to_string(),
+                line: listed.map(|row| row.line).unwrap_or(0),
+                row: intent_id.clone(),
+                cell: "row".to_string(),
+                message: describe(listed.map(|row| row.basis.as_str())),
+            })
+        })
+        .collect()
 }
