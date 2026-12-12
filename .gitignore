@@ -93,3 +93,4 @@ __pycache__/
 .kaya/capture.lock
 # kaya build-state is a transient build meter (epic 47gw idempotence gate reads it locally)
 .kaya/build-state.json
+.vampiro/
