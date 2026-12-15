@@ -57,14 +57,11 @@ jobs:
       # the file NAME, so download under the published names), verify the
       # environment applies without drift, provision every declared tool
       # through `ddl install` (store + shims; the cargo/npm channels land
-      # as `Unverified-build`, design D3; the legacy bajan/kaya/podras
-      # rows ride the documented DDL-yts escape). specodelic itself is
+      # as `Unverified-build`, design D3). specodelic itself is
       # NOT installed: this repo's [dev] spk override builds HEAD and the
       # shim serves it — the justfile gates call `spk`, not
       # `cargo run --` (the staleness workaround is retired; the shim
       # build IS the freshness guarantee).
-      # DDL_ALLOW_UNVERIFIED_RELEASE authorizes the legacy rows whose
-      # releases predate checksummed releases.
       - name: Bootstrap ddl (pinned release, checksum-verified)
         run: |
           tmp=$(mktemp -d)
@@ -79,8 +76,6 @@ jobs:
         run: ddl sync --locked
 
       - name: Provision the declared environment (store + shims + HEAD spk)
-        env:
-          DDL_ALLOW_UNVERIFIED_RELEASE: "1"
         run: |
           for t in ah bajan bd dont kaya openspec podras pretender sad testaruda wai; do
             ddl install "$t"
