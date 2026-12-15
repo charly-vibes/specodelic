@@ -1,0 +1,30 @@
+# Declared tool environment — exact versions only.
+# Edit deliberately; `ddl sync` applies it.
+#
+# Imported from the fleet pins (charly-vibes/dulce-de-leche serves
+# fleet-pins.toml from its own .ddl/tools.toml; docs.yml republishes on
+# every main push). Supersedes this repo's stale versions.ddl.toml
+# (wai 2026.9.28 / ddl 0.7.0 / bd 1.3.0 / pretender 0.13.0) — the
+# declaration is the single source of truth now; DDL-5e98.1.13 canary.
+
+[tools]
+bajan = "0.1.0"
+bd = "1.3.4"
+ddl = "0.14.0"
+dont = "0.2.2"
+kaya = "0.4.1"
+openspec = "2.1.0"
+podras = "0.3.0"
+pretender = "0.12.0"
+sad = "0.2.0"
+testaruda = "0.5.11"
+wai = "2026.11.17"
+
+# Dev override (DDL-5e98.1.6): inside this repository `spk` runs the HEAD
+# build, not the installed release — the tool-repository dogfood. This is
+# what retires the `cargo run -q --` gate workaround in the justfile: the
+# shim resolves `spk` to the workspace build, so gates can never hit a
+# stale installed binary. (CI keeps the cargo-run recipes until the fleet
+# rollout converts CI to `ddl sync --locked` — Migration Plan step 4.)
+[dev]
+spk = { bin = "target/release/specodelic", build = "cargo build --release --quiet" }
