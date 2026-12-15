@@ -91,12 +91,12 @@ lint:
 
 # Lint the corpus with the freshly built specodelic (coverage gaps tracked in beads)
 lint-specs:
-    cargo run -q -- lint openspec/specs
+    spk lint openspec/specs
 
 # Derive the reference graph (corpus-wide — graph resolves across the
 # whole tree, capability specs included)
 graph-specs:
-    cargo run -q -- graph openspec/specs
+    spk graph openspec/specs
 
 # Validate every active change and every capability spec (openspec, strict,
 # non-interactive — CI safe). Plain pinned invocation (specodelic-s8fg
@@ -111,23 +111,23 @@ openspec-validate:
 # (frontmatter + tables) are checked; plain prose files are exempt
 # (no frontmatter — not a spec file)
 lint-deltas:
-    cargo run -q -- lint openspec
+    spk lint openspec
 
 # Corpus-wide model-check gate (specodelic-12e): the model checker must be
 # exercised on the corpus the tool ships with — its artifacts were once
 # re-keyed by hand without a re-run, and just ci stayed green because no
-# stage ran model-check at all. cargo run (not PATH spk) so the gate can
+# stage ran model-check at all. `spk` via the [dev] shim so the gate can
 # never hit a stale installed binary. Fails the gate on any non-clean
 # outcome (nonzero exit).
 model-check-specs:
-    cargo run -q -- model-check {{CORPUS_DIRS}}
+    spk model-check {{CORPUS_DIRS}}
 
 # The properties-only verify gate (add-verify-runner-seams, P3): a scoped
 # CI gate that fails IFF some file's PROPERTIES gate failed. It never
 # fails on a skipped, stale or missing MODEL stage — the model gate's
 # state rides its own envelope field — and it never claims `verified`.
 # The per-file `properties.state` is exactly the signal ("failed" iff a
-# compiled block failed). cargo run (never a PATH spk) so the gate can
+# compiled block failed). `spk` via the [dev] shim so the gate can
 # never hit a stale installed binary; the verify command's own exit code
 # (1 on any blocked file) is deliberately ignored — this gate is scoped
 # to the properties stage.
@@ -142,7 +142,7 @@ verify-properties *paths:
         echo "usage: just verify-properties <spec files...>" >&2
         exit 2
     fi
-    out="$(cargo run -q -- verify --json "$@" 2>/dev/null || true)"
+    out="$(spk verify --json "$@" 2>/dev/null || true)"
     printf '%s' "$out" | python3 -c 'import json,sys; data=(json.load(sys.stdin) or {}).get("data") or {}; files=(data.get("verified") or [])+(data.get("blocked") or []); bad=[f for f in files if ((f.get("properties") or {}).get("state"))=="failed"]; [print("properties failed: {} — {}".format(f.get("file"), (f.get("properties") or {}).get("detail"))) for f in bad]; sys.exit(1 if bad else 0)'
 
 # The scoped properties gate for the migrated corpus files (specodelic-lf3):
@@ -158,14 +158,14 @@ verify-properties *paths:
 # a stale, missing or uncompilable artifact means no block was judged
 # (the corpus could not even be compiled), and a gate that passes on an
 # unjudged stage is a green light with nothing behind it.
-# cargo run (never a PATH spk) so the gate can never hit a stale
+# `spk` via the [dev] shim so the gate can never hit a stale
 # installed binary; the verify command's own exit code (1 on any blocked
 # file) is deliberately ignored — this gate is scoped to the properties
 # stage.
 verify-specs:
     #!/usr/bin/env bash
     set -euo pipefail
-    out="$(cargo run -q -- verify --json openspec/specs/compile/spec.md openspec/specs/packs/spec.md openspec/specs/specodelic/spec.md openspec/specs/kinds/spec.md 2>/dev/null || true)"
+    out="$(spk verify --json openspec/specs/compile/spec.md openspec/specs/packs/spec.md openspec/specs/specodelic/spec.md openspec/specs/kinds/spec.md 2>/dev/null || true)"
     if [ -z "$out" ]; then
         echo "verify-specs: the verify command produced no output — the properties stage could not be judged" >&2
         exit 1
@@ -276,7 +276,7 @@ archive-change id:
     # Delegates to the tool-level companion (specodelic-fzo / GH#7):
     # openspec archive --skip-specs + verbatim deploy of the archived
     # deltas, fail-closed on any delta lacking the dual-format layer.
-    # cargo run (not PATH spk) so the recipe can never hit a stale
+    # `spk` via the [dev] shim so the recipe can never hit a stale
     # installed binary lacking the subcommand.
     #
     # `just` treats `id=<value>` as a positional value, so the corpus's
@@ -284,14 +284,14 @@ archive-change id:
     # literal `id=` prefix attached; the normalizer strips it before the
     # companion sees it (specodelic-4yve).
     change_id="$("{{justfile_directory()}}/scripts/archive_change_id.sh" "{{id}}")"
-    cargo run -q -- archive-companion "$change_id"
+    spk archive-companion "$change_id"
 
 # Derived graph views (add-graph-views D6, tasks 3.1–3.3): regenerate the
 # Mermaid includes in docs/src/views/ from this repo's own corpus. The
 # views are build-time artifacts — gitignored, never committed — so
 # graph_is_derived_not_authored holds by construction (no hand-edit path,
 # no staleness machinery). All envelopes come from the same freshly built
-# binary (cargo run, never a PATH spk); the graph and schema envelopes
+# binary (`spk` via the [dev] shim); the graph and schema envelopes
 # feed scripts/graph_views.py; intermediate exports stay in target/
 # (gitignored). Deliberately NOT in `just ci` (task 3.3): rendering is
 # build-time only, and an artifact that is never stored cannot go stale.
@@ -303,10 +303,10 @@ docs-graphs:
     rm -rf "$SCRATCH"
     mkdir -p "$SCRATCH" "$OUT"
     # Same binary, one build: the graph and schema envelopes (task 3.1)
-    cargo run -q -- graph openspec/specs --format edges > "$SCRATCH/edges.tsv"
-    cargo run -q -- graph openspec/specs --json > "$SCRATCH/graph.json"
-    cargo run -q -- lint openspec/specs --json > "$SCRATCH/lint.json"
-    cargo run -q -- guide --schema --json > "$SCRATCH/schema.json"
+    spk graph openspec/specs --format edges > "$SCRATCH/edges.tsv"
+    spk graph openspec/specs --json > "$SCRATCH/graph.json"
+    spk lint openspec/specs --json > "$SCRATCH/lint.json"
+    spk guide --schema --json > "$SCRATCH/schema.json"
     # Derived views → docs/src/views/ (gitignored, D6)
     python3 scripts/graph_views.py schema "$SCRATCH/schema.json" \
         > "$OUT/schema.md"
@@ -316,7 +316,7 @@ docs-graphs:
     python3 scripts/graph_views.py trace "$SCRATCH/edges.tsv" \
         --graph "$SCRATCH/graph.json" --lint "$SCRATCH/lint.json" \
         > "$OUT/trace.md"
-    cargo run -q -- graph openspec/specs --view wiring --format mermaid \
+    spk graph openspec/specs --view wiring --format mermaid \
         > "$OUT/wiring.md"
     # ASCII renderings — external renderer through the D8 pipe (decision
     # record openspec/decisions/2026-10-16-gently-render-boundary.md):
@@ -325,12 +325,12 @@ docs-graphs:
     # silently clean artifact (specodelic-f7yi). Whole-corpus only —
     # per-file/state-machine ASCII is blocked upstream (gently-hpd).
     if command -v gently >/dev/null 2>&1; then
-        if ! cargo run -q -- graph openspec/specs --view wiring --format dot \
+        if ! spk graph openspec/specs --view wiring --format dot \
             | gently --as ascii > "$OUT/wiring.ascii" 2>/dev/null; then
             printf 'gently could not render the wiring projection — a labeled note, never a silently clean artifact; regenerate once upstream layout fixes land (repro: spk graph openspec/specs --view wiring --format dot | gently --as ascii)\n' \
                 > "$OUT/wiring.ascii"
         fi
-        if ! cargo run -q -- graph openspec/specs --format dot \
+        if ! spk graph openspec/specs --format dot \
             | gently --as ascii > "$OUT/graph.ascii" 2>/dev/null; then
             printf 'gently could not render the whole-corpus projection — a labeled note, never a silently clean artifact; regenerate once upstream layout fixes land (repro: spk graph openspec/specs --format dot | gently --as ascii)\n' \
                 > "$OUT/graph.ascii"
@@ -529,7 +529,7 @@ publish:
 # Render the scenario card (a950) for one slug over the spec corpus:
 # `just scenario-view transitions-fold-to-labeled-edges`
 scenario-view id:
-    cargo run -q -- graph --format edges --view scenario {{id}} openspec/specs
+    spk graph --format edges --view scenario {{id}} openspec/specs
 
 # RED gate for the recipe (wlkt.2): a fixture card renders byte-identically twice
 scenario-view-gate:

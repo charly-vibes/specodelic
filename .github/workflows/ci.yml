@@ -51,25 +51,47 @@ jobs:
       - name: Install just
         uses: extractions/setup-just@v2
 
-      - name: Install openspec (pinned validator — the gate's `openspec`)
-        run: npm install -g @fission-ai/openspec@2.1.0
-
-      - name: Install ecosystem tools (§4 dogfood matrix, pinned)
+      # §4 (as amended by DDL-5e98.1.12): the committed .ddl/tools.lock is
+      # the install source. Bootstrap ddl from its pinned release
+      # (checksums.txt-verified — sha256sum -c checks the entry against
+      # the file NAME, so download under the published names), verify the
+      # environment applies without drift, provision every declared tool
+      # through `ddl install` (store + shims; the cargo/npm channels land
+      # as `Unverified-build`, design D3; the legacy bajan/kaya/podras
+      # rows ride the documented DDL-yts escape). specodelic itself is
+      # NOT installed: this repo's [dev] spk override builds HEAD and the
+      # shim serves it — the justfile gates call `spk`, not
+      # `cargo run --` (the staleness workaround is retired; the shim
+      # build IS the freshness guarantee).
+      # DDL_ALLOW_UNVERIFIED_RELEASE authorizes the legacy rows whose
+      # releases predate checksummed releases.
+      - name: Bootstrap ddl (pinned release, checksum-verified)
         run: |
-          cargo install --locked pretender@0.13.0 wai-cli@2026.9.28 dulce-de-leche@0.7.0 espectacular@0.9.2 kaya@0.4.1
+          tmp=$(mktemp -d)
+          cd "$tmp"
+          curl -fsSLO https://github.com/charly-vibes/dulce-de-leche/releases/download/v0.14.2/ddl_0.14.2_linux_amd64.tar.gz
+          curl -fsSLO https://github.com/charly-vibes/dulce-de-leche/releases/download/v0.14.2/checksums.txt
+          grep 'linux_amd64' checksums.txt | sha256sum -c -
+          tar -xzf ddl_0.14.2_linux_amd64.tar.gz
+          sudo mv ddl /usr/local/bin/ddl
+
+      - name: Verify locked environment (§4, from .ddl/tools.lock)
+        run: ddl sync --locked
+
+      - name: Provision the declared environment (store + shims + HEAD spk)
+        env:
+          DDL_ALLOW_UNVERIFIED_RELEASE: "1"
+        run: |
+          for t in ah bajan bd dont kaya openspec podras pretender sad testaruda wai; do
+            ddl install "$t"
+          done
+          echo "$HOME/.ddl/shims" >> "$GITHUB_PATH"
+
       # The executed espectacular gate runs the pytest-bound contracts
       # (add-language-neutral-property-binding tasks 1.2-1.4) — the runner
       # needs pytest + hypothesis, pinned (ci_wiring drift guard pins this).
       - name: Install pytest runner deps (pinned)
         run: pip install --break-system-packages pytest==9.0.3 hypothesis==6.168.5
-      - name: Install bd (beads, pinned §4)
-        run: |
-          tmp=$(mktemp -d)
-          curl -fsSL https://github.com/gastownhall/beads/releases/download/v1.3.0/beads_1.3.0_linux_amd64.tar.gz -o "$tmp/bd.tgz"
-          # extract only the binary — the tarball also ships README/LICENSE/CHANGELOG
-          # which must not clobber the repo checkout
-          tar -xzf "$tmp/bd.tgz" -C "$tmp" bd
-          sudo mv "$tmp/bd" /usr/local/bin/bd
       # §4 dogfood: installed tools must run, not just install
       - name: Smoke dogfooded tools
         env:
