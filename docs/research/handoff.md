@@ -15,4 +15,6 @@
 - specodelic/Artifact/handoffs-2026-11-21-session-end — .wai/projects/specodelic/handoffs/2026-11-21-session-end.md
 - specodelic/Artifact/handoffs-2026-11-24-session-end — .wai/projects/specodelic/handoffs/2026-11-24-session-end.md
 - specodelic/Artifact/handoffs-2026-11-30-session-end — .wai/projects/specodelic/handoffs/2026-11-30-session-end.md
+- specodelic/Artifact/handoffs-2026-12-01-session-end — .wai/projects/specodelic/handoffs/2026-12-01-session-end.md
+- specodelic/Artifact/handoffs-2026-12-02-session-end — .wai/projects/specodelic/handoffs/2026-12-02-session-end.md
 <!-- kaya:end generated:reuse-handoff.handoff -->
