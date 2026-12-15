@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "specodelic",
+  "project_id": "6bebff39-f9a9-4db9-9917-93f13b4fa37e"
+}
