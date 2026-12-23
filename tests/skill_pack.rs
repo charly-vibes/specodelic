@@ -24,7 +24,8 @@ use specodelic::ears::PATTERNS;
 use specodelic::guide::TOPICS;
 use specodelic::lint::{RULE_TABLE, lint_all};
 use specodelic::skill_pack::{
-    PackFiles, check_membership, generate_pack, pack_content_hash, render_body, topics_mentioned,
+    FileHash, PackFiles, check_membership, generate_pack, pack_content_hash, render_body,
+    topics_mentioned,
 };
 use specodelic::spec::parse_str;
 
@@ -353,5 +354,43 @@ fn embedded_example_lints_clean_through_the_corpus_api() {
             .all(|w| specodelic::lint::is_scenario_coverage_hint(&w.rule_id)),
         "the embedded example must lint with zero findings beyond the rollout hints: {:?}",
         report.warnings
+    );
+}
+
+// ---- genesis digest boundary (specodelic-l5d): the FileHash rows of the
+// ---- install report validate through genesis::digest::Digest at
+// ---- construction, and the emitted record keeps the bare-hex shape ----
+
+/// Known validation vector: sha256 of the empty string.
+const SHA256_EMPTY: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+
+#[test]
+fn file_hash_construction_refuses_malformed_hex() {
+    for bad in [
+        String::new(),
+        "zz".to_string(),
+        "a".repeat(63),
+        format!("{SHA256_EMPTY}0"),
+    ] {
+        assert!(
+            FileHash::new("SKILL.md".to_string(), &bad).is_err(),
+            "malformed sha256 hex {bad:?} must be refused at construction"
+        );
+    }
+}
+
+#[test]
+fn file_hash_emits_the_bare_hex_record_shape() {
+    // Serialize-only boundary: the install envelope's per-file rows are a
+    // published output contract (add-skill-pack), so the record keeps the
+    // unprefixed 64-hex shape — genesis's `sha256:` form stays behind the
+    // constructor's validation, not in the emitted JSON.
+    let fh = FileHash::new("SKILL.md".to_string(), SHA256_EMPTY).unwrap_p();
+    let json = serde_json::to_value(&fh).unwrap_p();
+    assert_eq!(json["path"], serde_json::json!("SKILL.md"));
+    assert_eq!(
+        json["sha256"],
+        serde_json::json!(SHA256_EMPTY),
+        "emitted sha256 stays bare hex, not algo-prefixed"
     );
 }
