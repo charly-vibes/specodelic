@@ -479,7 +479,7 @@ docs-publications:
 
 # === CI Pipeline ===
 
-ci: fmt-check lint test build-release openspec-validate lint-deltas model-check-specs verify-specs sync-sections sync-sections-test summary-completeness format-summary check-explain-topic-docs pack-doc-counts evidence-axes lint-doc-examples doc-examples lint-baseline pretender-check guard-kernel-agreement guard-siblings guard-drill-lock guard-espectacular
+ci: fmt-check lint test build-release standard-gate openspec-validate lint-deltas model-check-specs verify-specs sync-sections sync-sections-test summary-completeness format-summary check-explain-topic-docs pack-doc-counts evidence-axes lint-doc-examples doc-examples lint-baseline pretender-check guard-kernel-agreement guard-siblings guard-drill-lock guard-espectacular
 
 # Structural-quality hard gate (pretender, gate mode — pretender.toml
 # thresholds are a ratchet: entries only move DOWN; never touch .git/hooks,
@@ -542,3 +542,9 @@ scenario-view-gate:
 # Binding-on-touch meter (wlkt.2): unannotated-hint counts per capability
 scenario-waves:
     python3 scripts/scenario_wave_status.py
+
+# Fleet standard gate (specodelic-kaji): enrolled in `ddl gates standard`.
+# Accepted gaps live in .ddl/standard.toml with an expiry; delete them as
+# they are fixed. Runs here and via the lefthook pre-push chain.
+standard-gate:
+    ddl gates standard
