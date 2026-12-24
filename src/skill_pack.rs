@@ -19,7 +19,8 @@
 //! cited in a failure table but absent from the served list) become
 //! structurally impossible rather than review-caught.
 
-use sha2::{Digest, Sha256};
+use genesis::digest::{Digest, DigestAlgo, DigestError};
+use sha2::{Digest as _, Sha256};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -127,11 +128,30 @@ pub struct InstallReport {
     pub pack_content_hash: String,
 }
 
-/// One written file and its SHA-256.
+/// One written file and its SHA-256. Construct only through
+/// [`FileHash::new`] — the hex is validated through
+/// `genesis::digest::Digest` so only valid sha256 hex reaches a report.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct FileHash {
     pub path: String,
     pub sha256: String,
+}
+
+impl FileHash {
+    /// The validated constructor. The field keeps the bare-hex shape: the
+    /// report is Serialize-only and the emitted install envelope's per-file
+    /// rows are a published output contract (add-skill-pack,
+    /// `install_writes_and_reports` — "the envelope lists exactly those
+    /// paths with their hashes"), so genesis's `sha256:`-prefixed Display
+    /// form stays out of the record; [`Digest`] is the construction-time
+    /// gate, not the storage type.
+    pub fn new(path: String, sha256: &str) -> Result<Self, DigestError> {
+        Digest::new(DigestAlgo::Sha256, sha256)?;
+        Ok(Self {
+            path,
+            sha256: sha256.to_string(),
+        })
+    }
 }
 
 /// Why an install did not happen.
@@ -209,10 +229,10 @@ pub fn install(target: &Path) -> Result<InstallReport, InstallError> {
             std::fs::create_dir_all(parent).map_err(|e| InstallError::Io(path.clone(), e))?;
         }
         std::fs::write(&path, content).map_err(|e| InstallError::Io(path.clone(), e))?;
-        hashes.push(FileHash {
-            path: rel.clone(),
-            sha256: content_sha256(content),
-        });
+        hashes.push(
+            FileHash::new(rel.clone(), &content_sha256(content))
+                .expect("content_sha256 emits lowercase sha256 hex"),
+        );
     }
     let hash = pack_content_hash(&files);
     record_target(target);
