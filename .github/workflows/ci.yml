@@ -150,7 +150,9 @@ jobs:
   cross:
     name: Clippy & tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    # The suite outgrew 20 minutes on the windows leg (slow FS + cold cache):
+    # the job was cancelled mid-Tests, never failing a test.
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
