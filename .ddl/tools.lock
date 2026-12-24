@@ -152,27 +152,25 @@ source = "https://github.com/charly-vibes/podras/releases/download/v0.5.1/podras
 source = "https://github.com/charly-vibes/podras/releases/download/v0.5.1/podras_0.5.1_windows_arm64.zip"
 
 [tools.pretender]
-version = "0.12.0"
+version = "0.13.0"
 
 [tools.pretender.targets.darwin-amd64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.12.0/pretender_0.12.0_darwin_amd64.tar.gz"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.13.0/pretender_0.13.0_darwin_amd64.tar.gz"
 
 [tools.pretender.targets.darwin-arm64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.12.0/pretender_0.12.0_darwin_arm64.tar.gz"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.13.0/pretender_0.13.0_darwin_arm64.tar.gz"
 
 [tools.pretender.targets.linux-amd64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.12.0/pretender_0.12.0_linux_amd64.tar.gz"
-sha256 = "2767a61a79128a3d3f843f649aa2ed857dd3b4083cd52a2a5be51f4e04f83eaf"
-provenance = "machine-verified"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.13.0/pretender_0.13.0_linux_amd64.tar.gz"
 
 [tools.pretender.targets.linux-arm64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.12.0/pretender_0.12.0_linux_arm64.tar.gz"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.13.0/pretender_0.13.0_linux_arm64.tar.gz"
 
 [tools.pretender.targets.windows-amd64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.12.0/pretender_0.12.0_windows_amd64.zip"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.13.0/pretender_0.13.0_windows_amd64.zip"
 
 [tools.pretender.targets.windows-arm64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.12.0/pretender_0.12.0_windows_arm64.zip"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.13.0/pretender_0.13.0_windows_arm64.zip"
 
 [tools.sad]
 version = "0.2.0"
