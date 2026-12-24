@@ -3,7 +3,8 @@
 # constraints (hard blockers): pretender / espectacular / vampiro.
 #
 # Checks (each failure prints a remediation hint and exits 1):
-#   1. No sibling tool claims core.hooksPath — beads owns it (.beads/hooks);
+#   1. No sibling tool claims core.hooksPath — beads owns the hooks dir of
+#      its ticket store (.beads/hooks legacy, .ddl/beads/hooks relocated);
 #      unset is unclaimed (compliant, with an informational note) — pretender
 #      MUST NOT claim it (AGENTS.md "pretender" section).
 #   2. .git/hooks contains only .sample files — no unguarded writes by any
@@ -32,16 +33,24 @@ die() {
 # The sibling-tool constraint is about CLAIMS: unset = nothing claimed = no
 # violation (a fresh CI clone never has hooks installed — that is not a
 # defect, and .git/config is machine-local anyway). Only a value pointing
-# somewhere other than beads' .beads/hooks is a claim to reject.
+# somewhere other than the beads-owned hooks dir is a claim to reject.
+# Which dir beads owns follows the ticket store (specodelic-t61f): relocated
+# repos track the store in .ddl/beads — hooks live in .ddl/beads/hooks;
+# legacy repos keep .beads. The store FILE decides, never the directory.
+if [ -f "$repo/.ddl/beads/issues.jsonl" ]; then
+  beads_hooks=".ddl/beads/hooks"
+else
+  beads_hooks=".beads/hooks"
+fi
 hooks_path="$(git -C "$repo" config --get core.hooksPath || true)"
 case "$hooks_path" in
-  .beads/hooks|*/.beads/hooks)
+  "$beads_hooks"|*/"$beads_hooks")
     : ;;
   "")
     echo "sibling-blockers: note: core.hooksPath is unset — 'bd hooks install' enables the local pre-commit gate" >&2 ;;
   *)
-    die "core.hooksPath is '$hooks_path' — beads (.beads/hooks) must own it; a sibling tool claimed the hooks" \
-      "re-claim with 'bd hooks install'; sibling tools must chain to .beads/hooks, never replace it (marker-guarded claim-or-chain)" ;;
+    die "core.hooksPath is '$hooks_path' — beads ($beads_hooks) must own it; a sibling tool claimed the hooks" \
+      "re-claim with 'bd hooks install'; sibling tools must chain to $beads_hooks, never replace it (marker-guarded claim-or-chain)" ;;
 esac
 
 # --- Check 2: .git/hooks purity ----------------------------------------------
