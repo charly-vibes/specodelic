@@ -93,11 +93,21 @@ jobs:
           # from the committed lock, then sync writes the repo-local HEAD
           # shims (specodelic/spk).
           rm -rf "$HOME/.ddl"
+          # The image also carries a pretender 0.12.0 binary ahead of the
+          # shims dir on PATH; remove every image-borne copy so the freshly
+          # installed 0.13.0 shim is the only pretender.
+          rm -f /usr/local/bin/pretender "$HOME/.cargo/bin/pretender" /usr/bin/pretender
           for t in ah bajan bd dont kaya openspec podras pretender sad testaruda wai; do
             ddl install "$t"
           done
           ddl sync
           echo "$HOME/.ddl/shims" >> "$GITHUB_PATH"
+          # Guard the whole point of provisioning: the resolved pretender
+          # must be the locked one, or the gate tests measure the image's
+          # stale binary instead of the declared tool.
+          resolved="$(pretender --version 2>/dev/null | awk '{print $NF}')"
+          echo "resolved pretender: ${resolved:-MISSING} (via $(which pretender))"
+          test "$resolved" = "0.13.0"
 
       # The executed espectacular gate runs the pytest-bound contracts
       # (add-language-neutral-property-binding tasks 1.2-1.4) — the runner
