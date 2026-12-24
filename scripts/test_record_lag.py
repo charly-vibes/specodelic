@@ -218,7 +218,11 @@ class WiringIntegrationTests(unittest.TestCase):
         return None  # explicit non-void: no self-field mutation
 
     def test_ci_installs_kaya_pinned_and_runs_gates(self):
-        self.assertIn("kaya@0.4.1", self.ci)
+        # The fleet pass moved tool provisioning to the committed lock
+        # (.ddl/tools.toml, applied by `ddl install`) — ci.yml no longer
+        # cargo-installs kaya@0.4.1. The pin contract reads the lock now.
+        tools = (REPO / ".ddl" / "tools.toml").read_text()
+        self.assertIn('kaya = "0.4.2"', tools)
         self.assertIn("record-verify", self.ci)
         self.assertIn("record-lag", self.ci)
         return None  # explicit non-void: no self-field mutation

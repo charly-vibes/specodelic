@@ -120,7 +120,7 @@ lint-deltas:
 # never hit a stale installed binary. Fails the gate on any non-clean
 # outcome (nonzero exit).
 model-check-specs:
-    spk model-check {{CORPUS_DIRS}}
+    cargo run -q --bin spk -- model-check {{CORPUS_DIRS}}
 
 # The properties-only verify gate (add-verify-runner-seams, P3): a scoped
 # CI gate that fails IFF some file's PROPERTIES gate failed. It never
