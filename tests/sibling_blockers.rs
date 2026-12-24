@@ -90,6 +90,35 @@ fn compliant_repo_passes() {
     assert!(ok, "compliant repo should pass, got: {out}");
 }
 
+/// Relocated repo (store tracked in .ddl/beads): beads owns .ddl/beads/hooks
+/// (specodelic-t61f — the guard hardcoding .beads/hooks failed every
+/// relocated repo).
+#[test]
+fn relocated_store_hookspath_passes() {
+    let (_dir, repo) = fixture_repo("relocated");
+    make_compliant(&repo);
+    fs::create_dir_all(repo.join(".ddl/beads")).unwrap_p();
+    fs::write(repo.join(".ddl/beads/issues.jsonl"), "").unwrap_p();
+    git(&repo, &["config", "core.hooksPath", ".ddl/beads/hooks"]);
+    let (ok, out) = run_guard(&repo);
+    assert!(ok, "relocated hooksPath must pass, got: {out}");
+}
+
+/// A .ddl/beads/hooks claim WITHOUT the relocated store is still a foreign
+/// claim — the store FILE decides which hooks dir beads owns.
+#[test]
+fn relocated_claim_without_store_fails() {
+    let (_dir, repo) = fixture_repo("relocated_no_store");
+    make_compliant(&repo);
+    git(&repo, &["config", "core.hooksPath", ".ddl/beads/hooks"]);
+    let (ok, out) = run_guard(&repo);
+    assert!(!ok, ".ddl claim without the relocated store must fail");
+    assert!(
+        out.contains("core.hooksPath"),
+        "remediation hint should name core.hooksPath, got: {out}"
+    );
+}
+
 #[test]
 fn claimed_hookspath_fails() {
     let (_dir, repo) = fixture_repo("claimed");

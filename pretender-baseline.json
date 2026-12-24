@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-24T18:07:19Z",
+  "adopted_at": "2026-12-24T20:16:19Z",
   "finding_ids": [
     "scripts/test_check_format_summary.py::::void_mutator",
     "src/acset/instance.rs::::void_mutator",
@@ -41,6 +41,7 @@
     "tests/kernel_literals.rs::::lazy_cluster",
     "tests/law_case_bodies.rs::::lazy_cluster",
     "tests/namespace_handover.rs::::unwraps",
+    "tests/sibling_blockers.rs::::lazy_cluster",
     "tests/specodelic_fixtures.rs::::mock_count",
     "tests/specodelic_fixtures.rs::::unwraps"
   ]
