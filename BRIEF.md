@@ -22,10 +22,10 @@ none
 - specodelic-iao8 — [bug] wai binary reinstalls pretender UNPINNED (cargo install pretender), clobbering the repo's 0.10.0 pin (status: open; priority: 2; age: 27d)
 - specodelic-ibbx — verify/model-check scratch accumulates ~10G per full-suite run in /tmp/specodelic-verify (status: open; priority: 2; age: 23d)
 - specodelic-pyah — Design: Kleisli-Maybe state transitions + explicit Heyting Ver lattice + initiality property test for MEL (status: open; priority: 2; age: 13d)
-- specodelic-t61f — Relocated repos pass the sibling-blockers guard (status: in_progress; priority: 2; age: 0d)
 - specodelic-tf84 — decide: corpus-lint cache design for the artifact gate — a check run now costs a corpus-wide lint (status: open; priority: 2; age: 30d; blocked by: specodelic-mmwd)
 - specodelic-v64i — Fleet compliance: bd-hooks chaining in lefthook + root CHANGELOG.md (status: open; priority: 2; age: 38d)
-(53 more omitted)
+- specodelic-xoz7 — pretender 0.12.0 gate: a new linted-language file makes the gate summary attribute the NEW verdict to an unrelated fingerprint (status: open; priority: 2; age: 24d)
+(52 more omitted)
 
 ## Blocked / waiting
 
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- a27ff5acc5dc430f8b9d5608d72f88d05b518b21 beads: close specodelic-t61f (2026-12-24T20:49:42Z)
+- 7c5d60344ac19cc5dc48cdfcec722dd05c826d0d Merge pull request #35 from charly-vibes/fix/t61f-relocated-hooks (2026-12-24T20:45:48Z)
+- 0e9e0fbc8339fd547f2fc60071342b390cb9c95e chore(pretender): baseline the sibling-blockers test fixture (specodelic-t61f) (2026-12-24T20:16:27Z)
 - bdb4f8de07e0dfdf9be0f01b766581ca1db25808 beads: claim specodelic-t61f (2026-12-24T19:43:20Z)
 - 578c5c4e97bd09e0af2447180f96ceaf46fbac08 fix(guards): sibling-blockers resolves the beads hooks dir from the store file (specodelic-t61f) (2026-12-24T19:43:19Z)
-- d734cdf8a4975c358cc18022995beadea10a8998 chore(pretender): re-baseline under 0.13.0 counting (2026-12-24T18:09:00Z)
-- ebc0f39753d323e86af0d4627562d9f03a9d5ced chore: retrigger CI (the previous attempt checked out a stale merge ref computed before the rebase) (2026-12-24T17:46:08Z)
-- 0c5841b0d11bca0ecfbdc4b8f9c68e7af5fc7afc beads: close the pilot ticket (specodelic-kaji) (2026-12-24T17:15:14Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -71,12 +71,12 @@ Health: **amber** — basis: signals — owner: none — reason: orphan_commits:
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-24T19:42:04Z | fresh | none |
-| git | present | 2026-12-24T19:43:20Z | fresh | none |
+| beads | present | 2026-12-24T20:49:41Z | fresh | none |
+| git | present | 2026-12-24T20:49:42Z | fresh | none |
 | openspec | present | 2026-12-11T22:29:21Z | fresh | none |
 | whisper | present | 2026-12-11T19:28:13Z | fresh | none |
 | curation | present | 2026-11-18T21:12:08Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:12:08Z; confirmed_at none.
 
-Freshness: generated_at 2026-12-24T20:17:39Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-24T20:52:50Z; per-source observed_at and staleness are listed above.

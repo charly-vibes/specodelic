@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-24",
-    "generated_at": "2026-12-24T20:17:39.782546776Z",
+    "generated_at": "2026-12-24T20:52:50.206242869Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-24T19:42:04Z",
+        "observed_at": "2026-12-24T20:49:41Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-24T19:43:20Z",
+        "observed_at": "2026-12-24T20:49:42Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -172,16 +172,6 @@
         "confirmed_at": null
       },
       {
-        "id": "specodelic-t61f",
-        "title": "Relocated repos pass the sibling-blockers guard",
-        "status": "in_progress",
-        "priority": 2,
-        "blocked_by": [],
-        "age_days": 0,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
         "id": "specodelic-tf84",
         "title": "decide: corpus-lint cache design for the artifact gate — a check run now costs a corpus-wide lint",
         "status": "open",
@@ -200,6 +190,16 @@
         "priority": 2,
         "blocked_by": [],
         "age_days": 38,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
+        "id": "specodelic-xoz7",
+        "title": "pretender 0.12.0 gate: a new linted-language file makes the gate summary attribute the NEW verdict to an unrelated fingerprint",
+        "status": "open",
+        "priority": 2,
+        "blocked_by": [],
+        "age_days": 24,
         "reason": null,
         "confirmed_at": null
       }
@@ -322,6 +322,24 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "a27ff5acc5dc430f8b9d5608d72f88d05b518b21",
+        "committed_at": "2026-12-24T20:49:42Z",
+        "subject": "beads: close specodelic-t61f",
+        "outcome": null
+      },
+      {
+        "sha": "7c5d60344ac19cc5dc48cdfcec722dd05c826d0d",
+        "committed_at": "2026-12-24T20:45:48Z",
+        "subject": "Merge pull request #35 from charly-vibes/fix/t61f-relocated-hooks",
+        "outcome": null
+      },
+      {
+        "sha": "0e9e0fbc8339fd547f2fc60071342b390cb9c95e",
+        "committed_at": "2026-12-24T20:16:27Z",
+        "subject": "chore(pretender): baseline the sibling-blockers test fixture (specodelic-t61f)",
+        "outcome": null
+      },
+      {
         "sha": "bdb4f8de07e0dfdf9be0f01b766581ca1db25808",
         "committed_at": "2026-12-24T19:43:20Z",
         "subject": "beads: claim specodelic-t61f",
@@ -331,24 +349,6 @@
         "sha": "578c5c4e97bd09e0af2447180f96ceaf46fbac08",
         "committed_at": "2026-12-24T19:43:19Z",
         "subject": "fix(guards): sibling-blockers resolves the beads hooks dir from the store file (specodelic-t61f)",
-        "outcome": null
-      },
-      {
-        "sha": "d734cdf8a4975c358cc18022995beadea10a8998",
-        "committed_at": "2026-12-24T18:09:00Z",
-        "subject": "chore(pretender): re-baseline under 0.13.0 counting",
-        "outcome": null
-      },
-      {
-        "sha": "ebc0f39753d323e86af0d4627562d9f03a9d5ced",
-        "committed_at": "2026-12-24T17:46:08Z",
-        "subject": "chore: retrigger CI (the previous attempt checked out a stale merge ref computed before the rebase)",
-        "outcome": null
-      },
-      {
-        "sha": "0c5841b0d11bca0ecfbdc4b8f9c68e7af5fc7afc",
-        "committed_at": "2026-12-24T17:15:14Z",
-        "subject": "beads: close the pilot ticket (specodelic-kaji)",
         "outcome": null
       }
     ],
@@ -368,13 +368,13 @@
       "applied": true,
       "omitted_counts": {
         "blocked": 12,
-        "in_flight": 53,
+        "in_flight": 52,
         "next": 41,
         "recent": 195
       }
     },
-    "head_sha": "bdb4f8de07e0dfdf9be0f01b766581ca1db25808",
-    "source_hash": "2ce357565b2f9f1830d543ba6e0fdf92ec1add52b04631813ece7b13cce90574",
+    "head_sha": "a27ff5acc5dc430f8b9d5608d72f88d05b518b21",
+    "source_hash": "c35d8840d1e049b7e56ded9239137ddf1e0abe8c40d48d7ff34f9e29b70ae322",
     "warnings": []
   },
   "warnings": [],
