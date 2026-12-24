@@ -16,6 +16,11 @@
 //! 5. End-to-end: the recipe body, run with a stub `cargo` on PATH, forwards
 //!    the BARE id and never the literal `id=...` form.
 //! 6. End-to-end: an empty id fails the recipe with the hint.
+//!
+//! Unix-only: the fixtures chmod stub scripts and drive them through bash
+//! (the same gate the sibling_blockers tests use).
+
+#![cfg(unix)]
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;

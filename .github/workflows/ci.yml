@@ -71,16 +71,52 @@ jobs:
           grep 'linux_amd64' checksums.txt | sha256sum -c -
           tar -xzf ddl_0.15.1_linux_amd64.tar.gz
           sudo mv ddl /usr/local/bin/ddl
+          # The released binary must win PATH resolution for every later
+          # step: GITHUB_PATH entries are prepended, so a stale ddl on the
+          # runner image or in a cargo cache cannot shadow it (pilot
+          # specodelic-kaji: 'sync' was refused by a shadowing binary).
+          echo "/usr/local/bin" >> "$GITHUB_PATH"
 
       - name: Verify locked environment (§4, from .ddl/tools.lock)
-        run: ddl sync --locked
+        run: |
+          which -a ddl
+          ddl --version
+          ddl sync --locked
 
       - name: Provision the declared environment (store + shims + HEAD spk)
         run: |
+          # The runner image ships a `~/.ddl` store with pretender 0.12.0 and
+          # `ddl install` no-ops ("installed") when the tool name already
+          # exists at any version — so its stale entry survived every
+          # provision and the 0.12.0 binary refused the 0.13.0 lock. Nuke
+          # the image-borne state entirely: install rebuilds store + shims
+          # from the committed lock, then sync writes the repo-local HEAD
+          # shims (specodelic/spk).
+          rm -rf "$HOME/.ddl"
+          # The image also carries a pretender 0.12.0 binary ahead of the
+          # shims dir on PATH; remove every image-borne copy so the freshly
+          # installed 0.13.0 shim is the only pretender.
+          rm -f /usr/local/bin/pretender "$HOME/.cargo/bin/pretender" /usr/bin/pretender
           for t in ah bajan bd dont kaya openspec podras pretender sad testaruda wai; do
             ddl install "$t"
           done
+          ddl sync
+          # pretender_gate runs the gate from a /tmp fixture cwd, so the shim
+          # resolves through the GLOBAL default environment — which seeds its
+          # lock from the bootstrap ddl's EMBEDDED fleet pins (0.15.1 still
+          # pins pretender 0.12.0), leaving the global store without the
+          # locked 0.13.0 and the gate tests failing on a 127. Install
+          # pretender globally so the fixture-cwd resolution finds it.
+          ddl install --global pretender
           echo "$HOME/.ddl/shims" >> "$GITHUB_PATH"
+          # Guard the whole point of provisioning: the resolved pretender
+          # must be the locked one, or the gate tests measure the image's
+          # stale binary instead of the declared tool. GITHUB_PATH reaches
+          # only later steps, so assert through the shim path explicitly —
+          # the image-borne copies are gone (which pretender was empty).
+          resolved="$("$HOME/.ddl/shims/pretender" --version 2>/dev/null | awk '{print $NF}')"
+          echo "resolved pretender: ${resolved:-MISSING} (via $HOME/.ddl/shims/pretender)"
+          test "$resolved" = "0.13.0"
 
       # The executed espectacular gate runs the pytest-bound contracts
       # (add-language-neutral-property-binding tasks 1.2-1.4) — the runner
@@ -114,7 +150,9 @@ jobs:
   cross:
     name: Clippy & tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    # The suite outgrew 20 minutes on the windows leg (slow FS + cold cache):
+    # the job was cancelled mid-Tests, never failing a test.
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -149,6 +187,11 @@ jobs:
 
       - name: Set up Rust (pinned MSRV)
         uses: dtolnay/rust-toolchain@1.88.0
+        # The compile/fragment contracts compare rustfmt-formatted emission
+        # (src/compile.rs falls back to unformatted bytes when rustfmt is
+        # absent — that fallback is a drift against the byte pins).
+        with:
+          components: rustfmt
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2

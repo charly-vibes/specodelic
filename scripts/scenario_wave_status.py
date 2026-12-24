@@ -26,6 +26,12 @@ import subprocess
 import sys
 import collections
 
+# The meter renders em-dashes; on Windows the default stdout encoding is the
+# locale charset and the bytes mangle before the drift-guard test reads them
+# (tests/cli/scenario_rollout.rs pins `graph-views —`). Pin UTF-8.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
 SPECS = pathlib.Path("openspec/specs")
 TABLE_ABSENT = "linter.scenario_binding_table_absent"
 UNBOUND = "linter.scenario_binding_unbound_scenario"

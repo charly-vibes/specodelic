@@ -1252,6 +1252,14 @@ def evaluate_request(request: object) -> str:
 
 def main() -> int:
     """Evaluate one kernel request from stdin and print the JSON response."""
+    # The wire contract carries Unicode kernel symbols (universally/existentially
+    # quantified variables, `∧`, `¬`); on Windows the default stdio encoding is
+    # the locale charset and the expression mangles before the parser sees it
+    # (tests/kernel_agreement_py.rs feeds JSON on stdin). Pin UTF-8 on both ends.
+    if hasattr(sys.stdin, "reconfigure"):
+        sys.stdin.reconfigure(encoding="utf-8")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     try:
         request = json.loads(sys.stdin.read())
     except ValueError as error:

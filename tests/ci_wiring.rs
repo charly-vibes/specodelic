@@ -194,12 +194,14 @@ fn espectacular_gate_wired_structural_in_precommit_executed_in_ci() {
         "lefthook pre-commit must stay structural-only (no --run-tests, EDGE-003)"
     );
     // Exit-127 shakedown (v0.9.2 gate on CI): ah is not preinstalled on
-    // runners — ci.yml must cargo-install the pinned espectacular crate
-    // (binary name ah) alongside the other ecosystem tools.
-    let ci_yml = read(".github/workflows/ci.yml");
+    // runners. Since the lock-based install design (fleet pass, D3), ci.yml
+    // provisions tools via `ddl install` from .ddl/tools.lock — so
+    // espectacular (binary name ah) must be DECLARED there, or
+    // guard-espectacular fails with exit 127 on the runner.
+    let tools = read(".ddl/tools.toml");
     assert!(
-        ci_yml.contains("cargo install") && ci_yml.contains("espectacular@"),
-        "ci.yml must cargo-install the pinned espectacular crate (binary ah) — \
+        tools.lines().any(|l| l.trim_start().starts_with("ah =")),
+        ".ddl/tools.toml must declare espectacular under its binary name ah — \
          without it guard-espectacular fails with exit 127 on the runner"
     );
 }
@@ -377,12 +379,18 @@ fn pretender_version_is_pinned_and_single_sourced() {
         })
         .unwrap_p();
 
-    let ci = read(".github/workflows/ci.yml");
+    // Lock-based install design (fleet pass, D3): ci.yml provisions via
+    // `ddl install` from the committed lock, so the single-sourcing pair is
+    // guard script ↔ declared tool version.
+    let tools = read(".ddl/tools.toml");
     assert!(
-        ci.contains(&format!("pretender@{pin}")),
-        "ci.yml must install pretender@{pin} (the pin from pretender-pin.sh); \
-         bump the script and this file together"
+        tools
+            .lines()
+            .any(|l| l.trim_start() == &format!("pretender = \"{pin}\"")),
+        ".ddl/tools.toml must declare pretender = \"{pin}\" (the pin from \
+         pretender-pin.sh); bump the script, this file and the lock together"
     );
+    let ci = read(".github/workflows/ci.yml");
     assert!(
         ci.contains("scripts/guards/pretender-pin.sh"),
         "ci.yml smoke step must run the pin guard, so a drifted CI pin \

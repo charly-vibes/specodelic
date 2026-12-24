@@ -379,7 +379,14 @@ pub(crate) fn cmd_archive_companion(
     match specodelic::archive_companion::run(&root, change_id, dry_run, &mut runner) {
         Ok(outcome) => {
             let rel = |p: &std::path::Path| -> String {
-                p.strip_prefix(&root).unwrap_or(p).display().to_string()
+                // The JSON report pins POSIX separators on every platform —
+                // Windows Path::join emits `\` and consumers (tests, humans,
+                // cross-OS diffs) compare the rendered strings.
+                p.strip_prefix(&root)
+                    .unwrap_or(p)
+                    .display()
+                    .to_string()
+                    .replace('\\', "/")
             };
             let payload = serde_json::json!({
                 "change_id": outcome.change_id,
