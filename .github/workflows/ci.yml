@@ -157,6 +157,11 @@ jobs:
 
       - name: Set up Rust (pinned MSRV)
         uses: dtolnay/rust-toolchain@1.88.0
+        # The compile/fragment contracts compare rustfmt-formatted emission
+        # (src/compile.rs falls back to unformatted bytes when rustfmt is
+        # absent — that fallback is a drift against the byte pins).
+        with:
+          components: rustfmt
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
