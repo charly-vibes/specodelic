@@ -101,6 +101,13 @@ jobs:
             ddl install "$t"
           done
           ddl sync
+          # pretender_gate runs the gate from a /tmp fixture cwd, so the shim
+          # resolves through the GLOBAL default environment — which seeds its
+          # lock from the bootstrap ddl's EMBEDDED fleet pins (0.15.1 still
+          # pins pretender 0.12.0), leaving the global store without the
+          # locked 0.13.0 and the gate tests failing on a 127. Install
+          # pretender globally so the fixture-cwd resolution finds it.
+          ddl install --global pretender
           echo "$HOME/.ddl/shims" >> "$GITHUB_PATH"
           # Guard the whole point of provisioning: the resolved pretender
           # must be the locked one, or the gate tests measure the image's
