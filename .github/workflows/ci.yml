@@ -104,9 +104,11 @@ jobs:
           echo "$HOME/.ddl/shims" >> "$GITHUB_PATH"
           # Guard the whole point of provisioning: the resolved pretender
           # must be the locked one, or the gate tests measure the image's
-          # stale binary instead of the declared tool.
-          resolved="$(pretender --version 2>/dev/null | awk '{print $NF}')"
-          echo "resolved pretender: ${resolved:-MISSING} (via $(which pretender))"
+          # stale binary instead of the declared tool. GITHUB_PATH reaches
+          # only later steps, so assert through the shim path explicitly —
+          # the image-borne copies are gone (which pretender was empty).
+          resolved="$("$HOME/.ddl/shims/pretender" --version 2>/dev/null | awk '{print $NF}')"
+          echo "resolved pretender: ${resolved:-MISSING} (via $HOME/.ddl/shims/pretender)"
           test "$resolved" = "0.13.0"
 
       # The executed espectacular gate runs the pytest-bound contracts
