@@ -85,12 +85,17 @@ jobs:
 
       - name: Provision the declared environment (store + shims + HEAD spk)
         run: |
-          # `ddl sync` reconciles store AND shims to the committed lock. The
-          # per-tool `ddl install` loop it replaces did not rewrite an
-          # existing shim after a locked-version bump, so the runner image's
-          # stale 0.12.0 pretender shim kept refusing the freshly installed
-          # 0.13.0 store entry and the gate tests failed against it.
+          # `ddl sync` (full) reconciles the store to the committed lock;
+          # `ddl install` (per tool) creates the shims a fresh runner needs —
+          # sync alone does not create shims where none exist. Clear any
+          # image-borne shims first: install does not rewrite an existing
+          # shim after a locked-version bump, and the image carried a stale
+          # 0.12.0 pretender shim that refused the fresh 0.13.0 store entry.
+          rm -f "$HOME/.ddl/shims"/*
           ddl sync
+          for t in ah bajan bd dont kaya openspec podras pretender sad testaruda wai; do
+            ddl install "$t"
+          done
           echo "$HOME/.ddl/shims" >> "$GITHUB_PATH"
 
       # The executed espectacular gate runs the pytest-bound contracts
