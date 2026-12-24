@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-01T22:38:56Z",
+  "adopted_at": "2026-12-24T18:07:19Z",
   "finding_ids": [
     "scripts/test_check_format_summary.py::::void_mutator",
     "src/acset/instance.rs::::void_mutator",
@@ -17,6 +17,7 @@
     "src/lint/tests/scenario_coverage.rs::::lazy_cluster",
     "src/main.rs::run::function_lines_max",
     "src/openspec_adapter.rs::::mut_ratio",
+    "src/skill_pack.rs::::unwraps",
     "src/spec.rs::::excessive_fields",
     "tests/archive_change_recipe.rs::::lazy_cluster",
     "tests/archive_change_recipe.rs::::mock_count",
