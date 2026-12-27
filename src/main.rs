@@ -134,6 +134,18 @@ enum Commands {
     Lint {
         /// Files or directories to lint (defaults to ./specs)
         paths: Vec<String>,
+        /// Baseline spec tree whose ids are the PROMISED rows (growth
+        /// check, specodelic-hcud): a row promised in the baseline
+        /// cannot change its definition text under the same ID, and a
+        /// promised row may only be removed while zero structured
+        /// references to its ID remain — rewording must mint a new ID,
+        /// new rows are growth. Mechanical text comparison of the
+        /// structured definitions, never a meaning judgement. Violations
+        /// are findings (exit 1); growth-only edits pass. Pass the
+        /// ancestor/previous tree you promise against, e.g.
+        /// `specodelic lint specs --base ../base/specs`.
+        #[arg(long, value_name = "DIR")]
+        base: Option<String>,
         /// Oracle records (JSONL) to reconcile against the corpus's
         /// scenario bindings — the SAME shape `spk conform --oracle`
         /// eats (one {id, setup?, trace} object per line, parsed through
@@ -1101,9 +1113,11 @@ fn run(
     match &cli.command {
         Commands::Lint {
             paths,
+            base,
             conform_records,
         } => cmd_lint_conform_records(
             paths,
+            base.as_deref(),
             conform_records.as_deref(),
             format,
             verbosity,
@@ -1418,6 +1432,7 @@ pub(crate) fn openspec_tree_present() -> bool {
 /// half-reconciles.
 fn cmd_lint_conform_records(
     paths: &[String],
+    base: Option<&str>,
     conform_records: Option<&str>,
     format: OutputFormat,
     verbosity: Verbosity,
@@ -1425,7 +1440,7 @@ fn cmd_lint_conform_records(
     stderr: &mut impl std::io::Write,
 ) -> i32 {
     let Some(path) = conform_records else {
-        return cmd_lint(paths, format, verbosity, stdout, stderr);
+        return cmd_lint(paths, base, format, verbosity, stdout, stderr);
     };
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
@@ -1470,7 +1485,7 @@ fn cmd_lint_conform_records(
     // it returns. Process-local by construction: one CLI invocation is
     // one process.
     let _records = specodelic::lint::set_conform_records(std::sync::Arc::new(records));
-    cmd_lint(paths, format, verbosity, stdout, stderr)
+    cmd_lint(paths, base, format, verbosity, stdout, stderr)
 }
 
 /// Parse a batch, skipping non-spec files (no frontmatter) with a note.

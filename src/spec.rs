@@ -230,6 +230,69 @@ impl Spec {
         ids
     }
 
+    /// The mechanical canonical text of every id this file defines —
+    /// the promise-ledger rows the growth check (specodelic-hcud) and
+    /// merge's row-level diff (specodelic-ruev) compare. Qualified id →
+    /// text: the intent maps its frontmatter (kind, statement, extra
+    /// fields); every Constraint/State/Transition/Property row maps its
+    /// full cell map (`header: value`, BTreeMap order). Purely
+    /// structural — prose never enters, ordering is map order — so the
+    /// comparison is mechanical byte equality, never a meaning
+    /// judgement. Scenario binding rows are not definitions (the slug
+    /// rule owns them); they never appear.
+    pub fn definition_texts(&self) -> Vec<(String, String)> {
+        let qualified = |row_id: &str| -> String {
+            if row_id == self.intent.id {
+                row_id.to_string()
+            } else {
+                format!("{}.{}", self.intent.id, row_id)
+            }
+        };
+        let cells_text = |cells: &BTreeMap<String, String>| -> String {
+            cells
+                .iter()
+                .map(|(h, v)| format!("{h}: {v}\n"))
+                .collect::<String>()
+        };
+        let mut out = Vec::new();
+        let mut intent_text = format!(
+            "kind: {}\nstatement: {}",
+            self.intent.kind, self.intent.statement
+        );
+        for (k, v) in &self.intent.extra {
+            intent_text.push_str(&format!("\n{k}: {v:?}"));
+        }
+        out.push((self.intent.id.clone(), intent_text));
+        for row in self
+            .constraints
+            .iter()
+            .chain(&self.properties)
+            .chain(&self.states)
+        {
+            out.push((qualified(&row.id), cells_text(&row.cells)));
+        }
+        for t in &self.transitions {
+            // Transitions are not cell-map rows: their definition text is
+            // the from/to/guard triple (guard omitted when `null`).
+            let mut text = format!("from: {}\nto: {}", t.from, t.to);
+            if let Some(guard) = &t.guard {
+                text.push_str(&format!("\nguard: {guard}"));
+            }
+            out.push((qualified(&t.id), text));
+        }
+        out
+    }
+
+/// Canonical cell-map text: `key=value` lines in column order (the map is a
+/// `BTreeMap`, so ordering is deterministic without prose ever entering).
+fn cells_text(cells: &BTreeMap<String, String>) -> String {
+    cells
+        .iter()
+        .map(|(k, v)| format!("{k}={v}"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
     /// Is this link's target defined *within this file*? Section anchors
     /// (`model.state`, `model.transition`) count as internally defined —
     /// they address the Model section's rows, not a row id.

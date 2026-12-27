@@ -55,6 +55,38 @@ corrupted spec is never a silent pass (specodelic-in9: the pre-commit
 gate must not let it commit); the error names the offending file and
 the file was NOT linted.
 
+**The growth check — `spk lint <paths> --base <dir>` (specodelic-hcud).**
+The baseline tree's ids are the *promised* rows. Once a row is promised,
+its text cannot change under the same ID — lint fails
+(`linter.promised_text_immutable`); rewording must mint a new ID. A
+promised row may be removed only when zero structured references to its
+ID remain in the linted corpus — a removal with remaining links fails
+(`linter.promised_removal_zero_links`). New rows are growth and pass; a
+removal whose references were also removed is growth and passes. The
+comparison is mechanical byte equality over the structured definitions
+(frontmatter + table cells) — no meaning judgement, and prose is never
+compared. Baseline files that fail to parse are labeled on the warnings
+channel: their ids are unprotected that run, never silently skipped.
+
+**Prose-only reliance — `linter.prose_only_reliance` (specodelic-uwwh,
+advisory).** When a defined id is mentioned in another file's prose (a
+spec narrative, a README) while that file carries no structured
+`[[link]]` to it, lint warns (exit 0) naming both sides: the promise and
+the prose location. Structured links never warn.
+
+*Why the design note matters:* merge's parallel-change detection reads
+structured links only — `prose_untouched` keeps prose unparsed — so a
+reliance carried by prose alone is invisible to it: a parallel branch can
+reverse the promise and the merge still reports "merged — no findings".
+The warning exists to push such reliances into explicit links. The
+heuristic is deliberately conservative and its false-positive tradeoff is
+accepted: the scan is exact-token (`x.a.b` never matches `a.b`; a
+sentence-final `a.b.` does), and structured surfaces (frontmatter,
+tables, States bullets, headings, fenced code) are never scanned — but a
+prose mention that is *not* a reliance still warns. The remediation (add
+the explicit link, or reword) is cheap; the failure mode it prevents (a
+silently unreviewed merge) is not.
+
 ## Domain packs
 
 A workspace extends the format with **domain packs**: `kind: profile` spec
@@ -600,14 +632,19 @@ checks what a textually clean 3-way merge cannot see
 ([merge](specs/merge/spec.md)), over the two branch tips' spec trees:
 
 - **id collisions** — an id minted on both branches (absent from the
-  ancestor, or divergently edited on both) is flagged as a collision.
+  ancestor, or divergently edited on both) is flagged as a collision;
+  "edited" is measured at ROW level (specodelic-ruev): the mechanical
+  definition text, never the file's prose.
 - **dangling renames** — a rename on one branch plus a fresh reference
   to the old name on the other is flagged for replay (`spk rename` does
   the rewriting after the trees are joined).
 - **blast radii** — each branch's touched ids get a fan-in/fan-out
   closure computed from that branch's own graph artifact; intersecting
   radii require human review (`needs_review`) even when the file diffs
-  don't overlap.
+  don't overlap. The touched set is row-level too: a harmless edit to a
+  file containing promises (prose, or an untouched row's cells) touches
+  nothing and can produce no finding — findings are shaped only by rows
+  that actually changed.
 - **relint gate** — the union tree must re-lint clean with zero dangling
   references before the merge reports `merged`.
 

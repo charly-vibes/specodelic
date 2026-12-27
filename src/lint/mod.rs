@@ -16,11 +16,19 @@ use crate::spec::Spec;
 
 mod content_advisories;
 mod graph;
+/// The growth check (specodelic-hcud) runs over an explicit (baseline,
+/// current) corpus pair — `spk lint --base` — never inside
+/// [`lint_corpus`], which has no baseline to promise against.
+pub mod growth;
 /// Re-exported so `spk provenance` reaches the one shared reference
 /// resolver without exposing the private graph module (add-requirement-
 /// provenance task 2.2).
 pub use graph::reference_resolves;
 mod observability;
+/// The prose-reliance advisory (specodelic-uwwh) runs over prose
+/// surfaces the caller supplies — raw texts [`lint_corpus`] never sees
+/// (prose_untouched).
+pub mod prose;
 pub mod revision;
 mod row_shape;
 mod rules;
@@ -269,6 +277,18 @@ pub const RULE_TABLE: &[(&str, &str)] = &[
     (
         "scenario_reconciliation_orphan_record",
         "a conform record whose id matches no declared `#### Scenario:` slug corpus-wide — the join is exact string equality (never a prefix, suffix, or case-insensitive match; join-by-convention is pinned, not silent), so the record reconciles nothing and is named as an orphan; advisory on the warnings channel (exit 0), never an Issue; fires only when `spk lint --conform-records` supplies records (openspec/specs/linter-scenario_reconciliation/spec.md)",
+    ),
+    (
+        "promised_text_immutable",
+        "a row promised in the lint baseline (`spk lint --base <dir>`) cannot change its definition text under the same ID — rewording under a promised ID is breakage, not growth: mint a new ID instead; mechanical byte comparison of the structured definition (frontmatter + table cells), never a meaning judgement, and prose is never compared (specodelic-hcud)",
+    ),
+    (
+        "promised_removal_zero_links",
+        "a promised row (defined in the lint baseline) may be removed only when zero structured references to its ID remain in the linted corpus — a removal with remaining links strands its consumers; new rows and link-free removals are growth and never flagged (specodelic-hcud)",
+    ),
+    (
+        "prose_only_reliance",
+        "a defined id is mentioned in another file's prose (spec narrative, README) while the file carries no structured [[link]] to it — the reliance is invisible to spk merge's parallel-change detection, which reads structured links only; conservative exact-token heuristic over narrative lines (frontmatter, tables, States bullets, headings, and fenced code are never scanned); advisory on the warnings channel (exit 0), never an Issue (specodelic-uwwh)",
     ),
 ];
 
@@ -1250,6 +1270,14 @@ mod tests {
                         | "scenario_reconciliation_divergence"
                         | "scenario_reconciliation_missing_binding"
                         | "scenario_reconciliation_orphan_record"
+                        // Growth/prose rules fire only with a --base corpus
+                        // pair or prose surfaces — carriers this text-only
+                        // fixture never sets. Their coverage contract is
+                        // lint/growth.rs + lint/prose.rs unit tests and
+                        // tests/cli/lint.rs's end-to-end suite.
+                        | "promised_text_immutable"
+                        | "promised_removal_zero_links"
+                        | "prose_only_reliance"
                 )
             })
             .collect();

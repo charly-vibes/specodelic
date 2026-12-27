@@ -1612,3 +1612,211 @@ fn conform_records_malformed_jsonl_refuses_before_linting() {
     );
     assert!(text.contains("bad.jsonl"), "names the records file: {text}");
 }
+
+// ---- specodelic-hcud: the growth check (`spk lint --base`) — promised
+// rows are immutable under the same ID; removal needs zero remaining
+// links; growth passes ----
+
+/// A baseline tree and a current tree, each seeded with the lint-clean
+/// model-check fixture under id `f`.
+fn growth_trees(dir: &std::path::Path) -> (std::path::PathBuf, std::path::PathBuf) {
+    let base = dir.join("base");
+    let cur = dir.join("cur");
+    std::fs::create_dir_all(&base).unwrap_p();
+    std::fs::create_dir_all(&cur).unwrap_p();
+    write_model_check_spec(&base.join("f.md"), "f");
+    write_model_check_spec(&cur.join("f.md"), "f");
+    (base, cur)
+}
+
+#[test]
+fn lint_base_fails_on_promised_rewording_under_the_same_id() {
+    let dir = tempfile::tempdir().unwrap_p();
+    let (base, cur) = growth_trees(dir.path());
+    // Reword the promised constraint's expr — same id `f.c1`, new text.
+    let text = std::fs::read_to_string(cur.join("f.md")).unwrap_p();
+    std::fs::write(
+        &cur.join("f.md"),
+        text.replace("`holds` | [[f]]", "`reversed` | [[f]]"),
+    )
+    .unwrap_p();
+    let out = spk()
+        .args([
+            "lint",
+            cur.to_str().unwrap_p(),
+            "--base",
+            base.to_str().unwrap_p(),
+            "--json",
+        ])
+        .output()
+        .unwrap_p();
+    let stdout = String::from_utf8(out.stdout).unwrap_p();
+    assert!(stdout.contains("promised_text_immutable"), "{stdout}");
+    assert!(
+        stdout.contains("f.c1") && stdout.contains("f.md"),
+        "both the id and the files are named: {stdout}"
+    );
+    assert_eq!(out.status.code(), Some(1), "rewording fails the lint");
+}
+
+#[test]
+fn lint_base_fails_on_promised_removal_with_remaining_links() {
+    let dir = tempfile::tempdir().unwrap_p();
+    let (base, cur) = growth_trees(dir.path());
+    // The baseline promises `f.gone`; the current corpus removes it but
+    // another file still links [[f.gone]].
+    let text = std::fs::read_to_string(base.join("f.md")).unwrap_p();
+    std::fs::write(
+        &base.join("f.md"),
+        text.replace(
+            "`holds` | [[f]] |\n",
+            "`holds` | [[f]] |\n| gone | invariant | `was` | [[f]] |\n",
+        ),
+    )
+    .unwrap_p();
+    std::fs::write(
+        &cur.join("g.md"),
+        "---\nid: g\nkind: intent\nstatement: \"THE g SHALL depend on [[f.gone]]\"\n---\n\n\
+         ## Constraints\n\n\
+         | id | kind | expr | traces_to |\n\
+         |----|------|------|-----------|\n\
+         | c1 | invariant | `holds` | [[f.gone]] |\n\
+         \n## Model\n\n\
+         ### States\n\n- s1\n- s2\n\n\
+         ### Transitions\n\n\
+         | id | from | to | guard |\n\
+         |----|------|----|-------|\n\
+         | t | s1 | s2 | [[g.c1]] |\n\
+         \n## Properties\n\n\
+         | id | kind | derives_from | generator | predicate |\n\
+         |----|------|--------------|-----------|------------|\n\
+         | p | unit | [[g.c1]] | `g()` | `x` |\n",
+    )
+    .unwrap_p();
+    let out = spk()
+        .args([
+            "lint",
+            cur.to_str().unwrap_p(),
+            "--base",
+            base.to_str().unwrap_p(),
+            "--json",
+        ])
+        .output()
+        .unwrap_p();
+    let stdout = String::from_utf8(out.stdout).unwrap_p();
+    assert!(stdout.contains("promised_removal_zero_links"), "{stdout}");
+    assert!(
+        stdout.contains("f.gone"),
+        "the removed promise is named: {stdout}"
+    );
+    assert_eq!(out.status.code(), Some(1), "the removal fails the lint");
+}
+
+#[test]
+fn lint_base_passes_growth_only_edits() {
+    let dir = tempfile::tempdir().unwrap_p();
+    let (base, cur) = growth_trees(dir.path());
+    // Growth: a new file on the current side and prose added under the
+    // tables — no promised id changes text and no promised id is
+    // removed.
+    let text = std::fs::read_to_string(cur.join("f.md")).unwrap_p();
+    std::fs::write(
+        &cur.join("f.md"),
+        format!("{text}\nA harmless narrative sentence.\n"),
+    )
+    .unwrap_p();
+    write_model_check_spec(&cur.join("new.md"), "new");
+    let out = spk()
+        .args([
+            "lint",
+            cur.to_str().unwrap_p(),
+            "--base",
+            base.to_str().unwrap_p(),
+            "--json",
+        ])
+        .output()
+        .unwrap_p();
+    let stdout = String::from_utf8(out.stdout).unwrap_p();
+    assert!(
+        !stdout.contains("promised_"),
+        "growth-only edits flag nothing: {stdout}"
+    );
+    assert_eq!(out.status.code(), Some(0), "{stdout}");
+}
+
+// ---- specodelic-uwwh: prose-only reliance warns (exit 0), structured
+// links never warn ----
+
+#[test]
+fn prose_only_reliance_warns_without_failing() {
+    let dir = tempfile::tempdir().unwrap_p();
+    write_model_check_spec(&dir.path().join("order-cancel.md"), "order.cancel");
+    write_model_check_spec(&dir.path().join("g.md"), "g");
+    let readme = dir.path().join("README.md");
+    std::fs::write(
+        &readme,
+        "# Demo\n\nThe demo depends on order.cancel for its refund promise.\n",
+    )
+    .unwrap_p();
+    let out = spk()
+        .args([
+            "lint",
+            dir.path().to_str().unwrap_p(),
+            "--json",
+        ])
+        .output()
+        .unwrap_p();
+    let stdout = String::from_utf8(out.stdout).unwrap_p();
+    assert!(stdout.contains("prose_only_reliance"), "{stdout}");
+    assert!(
+        stdout.contains("README.md") && stdout.contains("order.cancel"),
+        "both the prose location and the promise are named: {stdout}"
+    );
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "a prose-only reliance is a warning, never a failure: {stdout}"
+    );
+}
+
+#[test]
+fn structured_link_never_produces_the_prose_warning() {
+    let dir = tempfile::tempdir().unwrap_p();
+    write_model_check_spec(&dir.path().join("order-cancel.md"), "order.cancel");
+    // A spec whose structured cells link [[order.cancel]] AND whose
+    // narrative mentions it — the structured reliance covers the prose.
+    std::fs::write(
+        &dir.path().join("g.md"),
+        "---\nid: g\nkind: intent\nstatement: \"THE g SHALL hold\"\n---\n\n\
+         ## Constraints\n\n\
+         | id | kind | expr | traces_to |\n\
+         |----|------|------|-----------|\n\
+         | c1 | invariant | `holds` | [[g]] and [[order.cancel]] |\n\
+         \n## Model\n\n\
+         ### States\n\n- s1\n- s2\n\n\
+         ### Transitions\n\n\
+         | id | from | to | guard |\n\
+         |----|------|----|-------|\n\
+         | t | s1 | s2 | [[g.c1]] |\n\
+         \n## Properties\n\n\
+         | id | kind | derives_from | generator | predicate |\n\
+         |----|------|--------------|-----------|------------|\n\
+         | p | unit | [[g.c1]] | `g()` | `x` |\n\
+         \nNarrative mentions order.cancel too.\n",
+    )
+    .unwrap_p();
+    let out = spk()
+        .args([
+            "lint",
+            dir.path().to_str().unwrap_p(),
+            "--json",
+        ])
+        .output()
+        .unwrap_p();
+    let stdout = String::from_utf8(out.stdout).unwrap_p();
+    assert!(
+        !stdout.contains("prose_only_reliance"),
+        "a structured link silences the advisory: {stdout}"
+    );
+    assert_eq!(out.status.code(), Some(0), "{stdout}");
+}

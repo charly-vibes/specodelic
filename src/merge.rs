@@ -11,7 +11,12 @@
 //! (`rename_replayed_onto_foreign_edits`, flag only — the replay itself
 //! is `rename.md`'s mechanism, `spk rename`), and re-run the linters over
 //! the would-be merged tree before any `merged` verdict
-//! (`post_merge_relint_required`). Rationale: the tool never runs git
+//! (`post_merge_relint_required`). The per-branch touched set is
+//! ROW-level (specodelic-ruev): an id counts as touched only when its
+//! mechanical definition text ([`Spec::definition_texts`]) diverged from
+//! the ancestor's — a harmless prose edit to a file containing promises
+//! touches nothing, so a finding is shaped only by rows that actually
+//! changed. Rationale: the tool never runs git
 //! and never writes — the caller supplies base/current/incoming as
 //! (relative path, text) sets, so the check is read-only by construction
 //! and a flagged merge leaves every tree byte-identical.
@@ -53,6 +58,11 @@ struct Tip {
     specs: Vec<Spec>,
     /// id (intent id, or `intent.row` for rows) -> (rel path, raw text).
     ids: BTreeMap<String, (String, String)>,
+    /// id -> the mechanical definition text ([`Spec::definition_texts`])
+    /// — the ROW-level comparison unit (specodelic-ruev). A whole-file
+    /// text compare flags every id in a file for a harmless prose edit;
+    /// the definition text changes only when the row itself changed.
+    defs: BTreeMap<String, String>,
     /// rel path -> raw text (parsed files only participate in edits).
     texts: BTreeMap<String, String>,
     /// rel paths that failed to parse, with the error.
@@ -63,6 +73,7 @@ fn load_tip(files: &[(String, String)]) -> Tip {
     let mut tip = Tip {
         specs: vec![],
         ids: BTreeMap::new(),
+        defs: BTreeMap::new(),
         texts: BTreeMap::new(),
         broken: vec![],
     };
@@ -78,6 +89,9 @@ fn load_tip(files: &[(String, String)]) -> Tip {
                     };
                     tip.ids.insert(qualified, (rel.clone(), raw.clone()));
                 }
+                for (id, text) in s.definition_texts() {
+                    tip.defs.insert(id, text);
+                }
                 tip.specs.push(s);
             }
             Err(e) => tip.broken.push((rel.clone(), e.to_string())),
@@ -87,17 +101,17 @@ fn load_tip(files: &[(String, String)]) -> Tip {
     tip
 }
 
-/// Ids defined in files this branch changed relative to the ancestor
-/// (content differs, or the file is new) — the `touched` set
-/// (`blast_radii_recorded_pre_merge` records these per branch).
+/// Ids this branch changed relative to the ancestor AT ROW LEVEL — the
+/// `touched` set (`blast_radii_recorded_pre_merge` records these per
+/// branch). An id is touched when its definition text
+/// ([`Spec::definition_texts`]) differs from the ancestor's, or when it
+/// is new on this branch; a harmless prose edit to a file containing
+/// promises touches nothing, so it can never shape a blast radius
+/// (specodelic-ruev: findings name only rows that actually changed).
 fn touched_ids(tip: &Tip, base: &Tip) -> Vec<String> {
     let mut touched = vec![];
-    for (id, (rel, raw)) in &tip.ids {
-        let changed = match base.texts.get(rel) {
-            Some(base_text) => base_text != raw,
-            None => true, // new file on this branch
-        };
-        if changed {
+    for (id, def) in &tip.defs {
+        if base.defs.get(id).map(String::as_str) != Some(def.as_str()) {
             touched.push(id.clone());
         }
     }
@@ -189,20 +203,22 @@ pub fn run(
 /// changed its definition (both-changed-differently is the same
 /// independent-mint hazard at the content level).
 fn collision_findings(tip_base: &Tip, tip_a: &Tip, tip_b: &Tip, findings: &mut Vec<Finding>) {
-    for (id, (a_path, a_text)) in &tip_a.ids {
-        let Some((b_path, b_text)) = tip_b.ids.get(id) else {
+    for (id, (a_path, _)) in &tip_a.ids {
+        let Some((b_path, _)) = tip_b.ids.get(id) else {
             continue;
         };
-        let base_text = tip_base.ids.get(id).map(|(_, t)| t.as_str());
-        let newly_minted = base_text.is_none();
-        let both_edited = match base_text {
-            Some(base_text) => a_text != base_text && b_text != base_text,
-            None => false,
-        };
+        // Row-level, like the touched set (specodelic-ruev): a definition
+        // diverged from the ancestor, never a file's prose.
+        let base_def = tip_base.defs.get(id);
+        let newly_minted = base_def.is_none();
+        let both_edited = matches!(
+            (base_def, tip_a.defs.get(id), tip_b.defs.get(id)),
+            (Some(base), Some(a), Some(b)) if a != base && b != base
+        );
         if newly_minted || both_edited {
             let why = if newly_minted {
                 "minted independently on both branches"
-            } else if a_text == b_text {
+            } else if tip_a.defs.get(id) == tip_b.defs.get(id) {
                 "edited on both branches to identical definitions"
             } else {
                 "edited on both branches with different definitions"
@@ -469,6 +485,7 @@ mod blast_radius_parity {
         let mut tip = Tip {
             specs: vec![],
             ids: BTreeMap::new(),
+            defs: BTreeMap::new(),
             texts: BTreeMap::new(),
             broken: vec![],
         };
@@ -484,6 +501,9 @@ mod blast_radius_parity {
                         };
                         tip.ids
                             .insert(qualified, (rel.to_string(), raw.to_string()));
+                    }
+                    for (id, text) in s.definition_texts() {
+                        tip.defs.insert(id, text);
                     }
                     tip.specs.push(s);
                 }
@@ -559,6 +579,212 @@ mod textual_conflict_dedup {
             flagged, 1,
             "one contested path, one flag: {:?}",
             rep.findings
+        );
+    }
+}
+
+#[cfg(test)]
+mod row_level_diff {
+    //! specodelic-ruev: merge diffs ROWS, not files. A whole-file text
+    //! compare counts every id in an edited file as touched, so a
+    //! harmless prose edit to a file containing promises yielded the
+    //! same needs_review flood (or collision flood) as a real break.
+    //! The definition text ([`Spec::definition_texts`]) is the
+    //! comparison unit: findings may only be shaped by rows that
+    //! actually changed.
+
+    use crate::merge::run;
+
+    /// The lint-clean fixture shape (mirrors tests/merge_flow.rs's
+    /// `clean_spec`): constraint c1, transition t, property p — the
+    /// relint over the merged tree must stay clean so the assertions
+    /// see only the finding kinds under test.
+    fn spec_text(id: &str, statement: &str, expr: &str) -> String {
+        format!(
+            "---\nid: {id}\nkind: intent\nstatement: \"{statement}\"\n---\n\n\
+             ## Constraints\n\n\
+             | id | kind | expr | traces_to |\n\
+             |----|------|------|-----------|\n\
+             | c1 | invariant | `{expr}` | [[{id}]] |\n\
+             \n## Model\n\n\
+             ### States\n\n- s1\n- s2\n\n\
+             ### Transitions\n\n\
+             | id | from | to | guard |\n\
+             |----|------|----|-------|\n\
+             | t | s1 | s2 | [[{id}.c1]] |\n\
+             \n## Properties\n\n\
+             | id | kind | derives_from | generator | predicate |\n\
+             |----|------|--------------|-----------|------------|\n\
+             | p | unit | [[{id}.c1]] | `g()` | `x` |\n"
+        )
+    }
+
+    /// A spec whose constraint c2 traces to `target`, with its own
+    /// deriving property (coverage).
+    fn referring_spec(id: &str, target: &str) -> String {
+        format!(
+            "---\nid: {id}\nkind: intent\nstatement: \"THE {id} SHALL reference [[{target}]]\"\n---\n\n\
+             ## Constraints\n\n\
+             | id | kind | expr | traces_to |\n\
+             |----|------|------|-----------|\n\
+             | c1 | invariant | `holds` | [[{id}]] |\n\
+             | c2 | invariant | `reaches` | [[{target}]] |\n\
+             \n## Model\n\n\
+             ### States\n\n- s1\n- s2\n\n\
+             ### Transitions\n\n\
+             | id | from | to | guard |\n\
+             |----|------|----|-------|\n\
+             | t | s1 | s2 | [[{id}.c1]] |\n\
+             \n## Properties\n\n\
+             | id | kind | derives_from | generator | predicate |\n\
+             |----|------|--------------|-----------|------------|\n\
+             | p | unit | [[{id}.c1]] | `g()` | `x` |\n\
+             | p2 | unit | [[{id}.c2]] | `g2()` | `y` |\n"
+        )
+    }
+
+    /// A harmless prose edit to a file containing promises touches no
+    /// row: the branch's touched set is empty, so the other branch's
+    /// edits to a file linking that promise produce no finding at all.
+    /// (The file-level compare flagged every id in f.md as touched and
+    /// intersected with B's new row's blast radius — needs_review for a
+    /// prose edit.)
+    #[test]
+    fn harmless_prose_edit_to_file_with_promises_produces_no_finding() {
+        let base = vec![
+            ("f.md".to_string(), spec_text("f", "THE f SHALL hold", "holds")),
+            ("g.md".to_string(), spec_text("g", "THE g SHALL hold", "holds")),
+        ];
+        let a = vec![
+            (
+                "f.md".to_string(),
+                format!(
+                    "{}\nA harmless narrative sentence that no row carries.\n",
+                    spec_text("f", "THE f SHALL hold", "holds")
+                ),
+            ),
+            ("g.md".to_string(), spec_text("g", "THE g SHALL hold", "holds")),
+        ];
+        let b = vec![
+            ("f.md".to_string(), spec_text("f", "THE f SHALL hold", "holds")),
+            ("g.md".to_string(), referring_spec("g", "f")),
+        ];
+        let rep = run(&base, &a, &b);
+        assert!(
+            rep.findings.is_empty(),
+            "a harmless prose edit must not flag anything: {:?}",
+            rep.findings
+        );
+        assert_eq!(rep.verdict, "merged", "{:?}", rep.findings);
+    }
+
+    /// Prose-only edits on DIFFERENT files touch no rows: both branches'
+    /// touched sets are empty, so no blast radius can intersect and no
+    /// collision can fire. (The file-level compare flagged every id in
+    /// the edited file and, through the blast radius, the ids of every
+    /// file the other branch's files referenced.)
+    #[test]
+    fn prose_only_edits_neither_collide_nor_review() {
+        let base = vec![
+            ("f.md".to_string(), spec_text("f", "THE f SHALL hold", "holds")),
+            ("g.md".to_string(), referring_spec("g", "f")),
+        ];
+        let a = vec![
+            (
+                "f.md".to_string(),
+                format!(
+                    "{}\nBranch A's narrative.\n",
+                    spec_text("f", "THE f SHALL hold", "holds")
+                ),
+            ),
+            ("g.md".to_string(), referring_spec("g", "f")),
+        ];
+        let b = vec![
+            ("f.md".to_string(), spec_text("f", "THE f SHALL hold", "holds")),
+            (
+                "g.md".to_string(),
+                format!(
+                    "{}\nBranch B's different narrative.\n",
+                    referring_spec("g", "f")
+                ),
+            ),
+        ];
+        let rep = run(&base, &a, &b);
+        assert!(
+            rep.findings.is_empty(),
+            "prose-only edits on both branches flag nothing: {:?}",
+            rep.findings
+        );
+        assert_eq!(rep.verdict, "merged");
+    }
+
+    /// One branch rewords a row, the other only edits prose in the same
+    /// file: the file-level compare flagged every id in the file as a
+    /// both-edited collision; the row-level compare flags none. The
+    /// both-edited FILE is still a textual conflict (git marks it too —
+    /// that check is computed over the raw trees and stays).
+    #[test]
+    fn one_sided_row_edit_plus_other_branch_prose_edit_is_not_a_collision() {
+        let base = vec![("f.md".to_string(), spec_text("f", "THE f SHALL hold", "holds"))];
+        let a = vec![(
+            "f.md".to_string(),
+            spec_text("f", "THE f SHALL hold", "reversed"),
+        )];
+        let b = vec![(
+            "f.md".to_string(),
+            format!(
+                "{}\nBranch B's narrative.\n",
+                spec_text("f", "THE f SHALL hold", "holds")
+            ),
+        )];
+        let rep = run(&base, &a, &b);
+        assert!(
+            !rep.findings.iter().any(|f| f.kind == "id_collision"),
+            "a row edit on one side and prose on the other is no collision: {:?}",
+            rep.findings
+        );
+        assert!(
+            rep.findings.iter().any(|f| f.kind == "textual_conflict"),
+            "a both-edited file is still a textual conflict: {:?}",
+            rep.findings
+        );
+    }
+
+    /// A real both-branches row rewording is still a collision, and the
+    /// finding names the changed ROW id only — not the file's other ids.
+    #[test]
+    fn row_reworded_on_both_branches_names_only_that_row() {
+        let base = vec![("f.md".to_string(), spec_text("f", "THE f SHALL hold", "holds"))];
+        let a = vec![(
+            "f.md".to_string(),
+            spec_text("f", "THE f SHALL hold", "a's version"),
+        )];
+        let b = vec![(
+            "f.md".to_string(),
+            spec_text("f", "THE f SHALL hold", "b's version"),
+        )];
+        let rep = run(&base, &a, &b);
+        let collisions: Vec<&str> = rep
+            .findings
+            .iter()
+            .filter(|f| f.kind == "id_collision")
+            .map(|f| f.message.as_str())
+            .collect();
+        assert_eq!(
+            collisions.len(),
+            1,
+            "only the reworded row collides: {:?}",
+            rep.findings
+        );
+        assert!(
+            collisions[0].contains("f.c1"),
+            "the finding names the changed row: {:?}",
+            collisions
+        );
+        assert!(
+            !collisions[0].contains("f.t") && !collisions[0].contains("f.p"),
+            "untouched sibling rows stay out of the finding: {:?}",
+            collisions
         );
     }
 }

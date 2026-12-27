@@ -114,7 +114,7 @@ model-check — is in [installation](docs/src/installation.md).
 
 | Command | What it does |
 |---|---|
-| `lint` | check the invariants; findings carry their `linter.<rule>` id and semantics |
+| `lint` | check the invariants; findings carry their `linter.<rule>` id and semantics; `--base <dir>` adds the growth check (promised rows are immutable under the same ID — rewording mints a new ID, removal needs zero remaining links) and prose-only reliance warns when a promise is mentioned in another file without a structured link |
 | `graph` | derive the typed reference graph — edges, DOT, Mermaid, wiring views |
 | `compile` | Constraints → TOML, Model → TLA+ module, Properties → `proptest!` blocks |
 | `model-check` | explore the compiled state machine (stateright; TLC opt-in), write `.check.json` |
@@ -124,7 +124,7 @@ model-check — is in [installation](docs/src/installation.md).
 | `audit` | re-validate a recorded oracle corpus; `--before` diffs a prior report |
 | `new` | scaffold a spec file from the four-layer template |
 | `rename` | rename a row id and every `[[link]]` atomically, verified before writing |
-| `merge` | detect id collisions, dangling renames, intersecting blast radii |
+| `merge` | detect id collisions, dangling renames, intersecting blast radii — diffed at row level, so a harmless edit to a file containing promises names nothing |
 | `refactor` | advise tidy-first splits from fan-in evidence |
 | `migrate` | wrap a plain OpenSpec delta in a `layer.md` sidecar; rekey or revision upgrades |
 | `archive-companion` | archive an OpenSpec change with the dual-format layer preserved |

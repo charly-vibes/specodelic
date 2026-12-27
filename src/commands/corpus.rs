@@ -5,7 +5,7 @@ use crate::{
 };
 
 use genesis::guide::{Output, OutputFormat, Verbosity};
-use specodelic::checklist::Checklist;
+use specodelic::checklist::{self, Checklist};
 use specodelic::spec::Spec;
 use specodelic::{compile, conform, graph, graph_scenario, human, lint, merge, rename};
 
@@ -149,8 +149,81 @@ fn corpus_scoped_report(
     out
 }
 
+/// The baseline's promise ledger (`spk lint --base`, specodelic-hcud):
+/// parse the baseline tree the way parse_batch parses a corpus — a file
+/// without frontmatter is not a spec (a README in the baseline tree is
+/// normal, never a note), a checklist manifest is the external-
+/// completeness surface, not a promise — and a frontmatter file that
+/// fails to parse is labeled: its promised ids are unprotected this run,
+/// never silently skipped.
+fn parse_baseline(files: &[(String, String)], notes: &mut Vec<String>) -> Vec<Spec> {
+    let mut specs = vec![];
+    for (rel, text) in files {
+        if checklist::is_checklist_path(Path::new(rel)) {
+            continue;
+        }
+        if !text.trim_start().starts_with("---") {
+            continue;
+        }
+        match specodelic::spec::parse_str(text) {
+            Ok(mut s) => {
+                s.path = Some(PathBuf::from(rel));
+                specs.push(s);
+            }
+            Err(e) => notes.push(format!(
+                "baseline {rel} does not parse — its ids are unprotected this run \
+                 (growth check): {e}"
+            )),
+        }
+    }
+    specs
+}
+
+/// The prose surfaces for the prose-only reliance advisory
+/// (specodelic-uwwh): the linted specs' raw texts (their narrative lines
+/// are the prose) plus the non-spec markdown files in the same request —
+/// a README referencing a promise without a link is exactly the surface
+/// the rule exists for. Checklist manifests are structured mapping
+/// surfaces, never prose. Files that cannot be read are skipped: the
+/// parse_batch notes already named them.
+fn prose_surfaces<'a>(paths: &[String], specs: &'a [Spec]) -> Vec<lint::prose::ProseSurface<'a>> {
+    let mut surfaces = vec![];
+    for spec in specs {
+        if let Some(path) = &spec.path
+            && let Ok(text) = std::fs::read_to_string(path)
+        {
+            surfaces.push(lint::prose::ProseSurface {
+                path: path.display().to_string(),
+                spec: Some(spec),
+                text: std::borrow::Cow::Owned(text),
+            });
+        }
+    }
+    let parsed: BTreeSet<&Path> = specs.iter().filter_map(|s| s.path.as_deref()).collect();
+    for f in collect_specs(paths) {
+        if parsed.contains(f.as_path()) || checklist::is_checklist_path(&f) {
+            continue;
+        }
+        let Ok(meta) = std::fs::metadata(&f) else {
+            continue;
+        };
+        if !meta.is_file() || meta.len() > MAX_INPUT_BYTES {
+            continue;
+        }
+        if let Ok(text) = std::fs::read_to_string(&f) {
+            surfaces.push(lint::prose::ProseSurface {
+                path: f.display().to_string(),
+                spec: None,
+                text: std::borrow::Cow::Owned(text),
+            });
+        }
+    }
+    surfaces
+}
+
 pub(crate) fn cmd_lint(
     paths: &[String],
+    base: Option<&str>,
     format: OutputFormat,
     verbosity: Verbosity,
     stdout: &mut impl std::io::Write,
@@ -201,10 +274,24 @@ pub(crate) fn cmd_lint(
         lint::lint_all(&specs, &checklists),
         verbosity,
     );
-    let report = scoped.report;
+    let mut report = scoped.report;
     let resolved_corpus = scoped.resolved;
     notes.extend(scoped.notes);
     parse_errors.extend(scoped.parse_errors);
+    // The growth check (specodelic-hcud) runs over an explicit baseline
+    // (`--base`): promised rows are immutable under the same ID, removal
+    // needs zero remaining links. Findings are failures, like every
+    // other lint issue.
+    if let Some(base_dir) = base {
+        let (base_files, base_notes) = read_tree(base_dir);
+        notes.extend(base_notes);
+        let base_specs = parse_baseline(&base_files, &mut notes);
+        report.issues.extend(lint::growth::growth_findings(&base_specs, &specs));
+    }
+    // The prose-only reliance advisory (specodelic-uwwh) rides the
+    // warnings channel — exit 0, never a failure.
+    let surfaces = prose_surfaces(paths, &specs);
+    report.warnings.extend(lint::prose::prose_reliance_findings(&surfaces));
     let payload = serde_json::to_value(&report).unwrap_or_default();
     let failures = report.failures();
     let mut out = Output::success(payload.clone());

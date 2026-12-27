@@ -39,6 +39,15 @@ inventing a second one, applied across two histories instead of one linear
 line — the "existing mechanism, new scope" move `AGENTS.md` #3a asks for
 before adding anything new.
 
+The `touched_ids` a branch contributes to `blast_radii_recorded_pre_merge`
+are measured at ROW level (specodelic-ruev): an id is touched only when
+its mechanical definition text — the structured cells the ID owns, never
+the file's prose — diverged from the common ancestor's, and the
+`no_new_id_collision` "edited on both branches" arm reads the same
+row-level definitions. A harmless edit to a file containing promises
+touches no row and can therefore produce no finding; a finding is shaped
+only by rows that actually changed.
+
 ## Constraints
 
 | id                                    | kind      | expr                                                                                                                                                                                    | traces_to | satisfies |
