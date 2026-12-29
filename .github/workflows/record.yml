@@ -30,7 +30,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # Full history: `kaya import git` walks from the ledger's
           # capture frontier to HEAD; a depth-1 clone lacks those
