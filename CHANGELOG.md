@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > [`openspec/CHANGELOG.md`](openspec/CHANGELOG.md) — this root file tracks
 > user-facing release summaries.
 
+## [0.17.0] — 2026-12-29
+
+### Added
+
+- **`spk agents-doc`**: prints the static version-locked agent guide
+  (trigger line + always-on rule + spec-format pointers) per the fleet's
+  agents-doc contract (genesis-ucv8) — `ddl agents sync` captures it into
+  `.ddl/agents/specodelic.md` and re-homes the SPECODELIC root block onto
+  its `always` section (genesis-vq50 tracks doctor's block-presence check
+  catching up).
+
 ## [0.16.1] — 2026-12-29
 
 ### Fixed
