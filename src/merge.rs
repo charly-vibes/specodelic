@@ -652,8 +652,14 @@ mod row_level_diff {
     #[test]
     fn harmless_prose_edit_to_file_with_promises_produces_no_finding() {
         let base = vec![
-            ("f.md".to_string(), spec_text("f", "THE f SHALL hold", "holds")),
-            ("g.md".to_string(), spec_text("g", "THE g SHALL hold", "holds")),
+            (
+                "f.md".to_string(),
+                spec_text("f", "THE f SHALL hold", "holds"),
+            ),
+            (
+                "g.md".to_string(),
+                spec_text("g", "THE g SHALL hold", "holds"),
+            ),
         ];
         let a = vec![
             (
@@ -663,10 +669,16 @@ mod row_level_diff {
                     spec_text("f", "THE f SHALL hold", "holds")
                 ),
             ),
-            ("g.md".to_string(), spec_text("g", "THE g SHALL hold", "holds")),
+            (
+                "g.md".to_string(),
+                spec_text("g", "THE g SHALL hold", "holds"),
+            ),
         ];
         let b = vec![
-            ("f.md".to_string(), spec_text("f", "THE f SHALL hold", "holds")),
+            (
+                "f.md".to_string(),
+                spec_text("f", "THE f SHALL hold", "holds"),
+            ),
             ("g.md".to_string(), referring_spec("g", "f")),
         ];
         let rep = run(&base, &a, &b);
@@ -686,7 +698,10 @@ mod row_level_diff {
     #[test]
     fn prose_only_edits_neither_collide_nor_review() {
         let base = vec![
-            ("f.md".to_string(), spec_text("f", "THE f SHALL hold", "holds")),
+            (
+                "f.md".to_string(),
+                spec_text("f", "THE f SHALL hold", "holds"),
+            ),
             ("g.md".to_string(), referring_spec("g", "f")),
         ];
         let a = vec![
@@ -700,7 +715,10 @@ mod row_level_diff {
             ("g.md".to_string(), referring_spec("g", "f")),
         ];
         let b = vec![
-            ("f.md".to_string(), spec_text("f", "THE f SHALL hold", "holds")),
+            (
+                "f.md".to_string(),
+                spec_text("f", "THE f SHALL hold", "holds"),
+            ),
             (
                 "g.md".to_string(),
                 format!(
@@ -725,7 +743,10 @@ mod row_level_diff {
     /// that check is computed over the raw trees and stays).
     #[test]
     fn one_sided_row_edit_plus_other_branch_prose_edit_is_not_a_collision() {
-        let base = vec![("f.md".to_string(), spec_text("f", "THE f SHALL hold", "holds"))];
+        let base = vec![(
+            "f.md".to_string(),
+            spec_text("f", "THE f SHALL hold", "holds"),
+        )];
         let a = vec![(
             "f.md".to_string(),
             spec_text("f", "THE f SHALL hold", "reversed"),
@@ -754,7 +775,10 @@ mod row_level_diff {
     /// finding names the changed ROW id only — not the file's other ids.
     #[test]
     fn row_reworded_on_both_branches_names_only_that_row() {
-        let base = vec![("f.md".to_string(), spec_text("f", "THE f SHALL hold", "holds"))];
+        let base = vec![(
+            "f.md".to_string(),
+            spec_text("f", "THE f SHALL hold", "holds"),
+        )];
         let a = vec![(
             "f.md".to_string(),
             spec_text("f", "THE f SHALL hold", "a's version"),

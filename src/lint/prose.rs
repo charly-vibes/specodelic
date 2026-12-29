@@ -105,7 +105,9 @@ fn prose_mask(text: &str) -> String {
         } else if t.starts_with("```") {
             in_fence = !in_fence;
             false
-        } else if in_fence {
+        } else if in_fence || t.starts_with('|') {
+            // Inside a fence, or a table row: never prose, no state
+            // tracking either way.
             false
         } else if t.starts_with('#') {
             // Headings are structure, never prose (the parser's own
@@ -116,12 +118,8 @@ fn prose_mask(text: &str) -> String {
                 in_states = false;
             }
             false
-        } else if t.starts_with('|') {
-            false
-        } else if in_states && (t == "-" || t.starts_with("- ")) {
-            false
         } else {
-            true
+            !(in_states && (t == "-" || t.starts_with("- ")))
         };
         if prose {
             out.push_str(line);

@@ -282,17 +282,6 @@ impl Spec {
         }
         out
     }
-
-/// Canonical cell-map text: `key=value` lines in column order (the map is a
-/// `BTreeMap`, so ordering is deterministic without prose ever entering).
-fn cells_text(cells: &BTreeMap<String, String>) -> String {
-    cells
-        .iter()
-        .map(|(k, v)| format!("{k}={v}"))
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
     /// Is this link's target defined *within this file*? Section anchors
     /// (`model.state`, `model.transition`) count as internally defined —
     /// they address the Model section's rows, not a row id.

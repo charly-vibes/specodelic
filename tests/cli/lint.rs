@@ -1759,11 +1759,7 @@ fn prose_only_reliance_warns_without_failing() {
     )
     .unwrap_p();
     let out = spk()
-        .args([
-            "lint",
-            dir.path().to_str().unwrap_p(),
-            "--json",
-        ])
+        .args(["lint", dir.path().to_str().unwrap_p(), "--json"])
         .output()
         .unwrap_p();
     let stdout = String::from_utf8(out.stdout).unwrap_p();
@@ -1806,11 +1802,7 @@ fn structured_link_never_produces_the_prose_warning() {
     )
     .unwrap_p();
     let out = spk()
-        .args([
-            "lint",
-            dir.path().to_str().unwrap_p(),
-            "--json",
-        ])
+        .args(["lint", dir.path().to_str().unwrap_p(), "--json"])
         .output()
         .unwrap_p();
     let stdout = String::from_utf8(out.stdout).unwrap_p();

@@ -286,12 +286,16 @@ pub(crate) fn cmd_lint(
         let (base_files, base_notes) = read_tree(base_dir);
         notes.extend(base_notes);
         let base_specs = parse_baseline(&base_files, &mut notes);
-        report.issues.extend(lint::growth::growth_findings(&base_specs, &specs));
+        report
+            .issues
+            .extend(lint::growth::growth_findings(&base_specs, &specs));
     }
     // The prose-only reliance advisory (specodelic-uwwh) rides the
     // warnings channel — exit 0, never a failure.
     let surfaces = prose_surfaces(paths, &specs);
-    report.warnings.extend(lint::prose::prose_reliance_findings(&surfaces));
+    report
+        .warnings
+        .extend(lint::prose::prose_reliance_findings(&surfaces));
     let payload = serde_json::to_value(&report).unwrap_or_default();
     let failures = report.failures();
     let mut out = Output::success(payload.clone());

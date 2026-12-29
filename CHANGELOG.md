@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > [`openspec/CHANGELOG.md`](openspec/CHANGELOG.md) — this root file tracks
 > user-facing release summaries.
 
+## [0.16.1] — 2026-12-29
+
+### Fixed
+
+- **`spk doctor` recognizes the relocated beads layout** (DDL-pq37) — repositories whose bd state moved into `.ddl/beads/` (the DDL-3jm9 relocation the ddl shims serve via `BEADS_DIR`) no longer warn "beads: bd init"; the check accepts `.ddl/beads/config.yaml` beside the legacy `.beads/config.yaml`, and the payload row names the layout found
+
 ## [0.16.0] — 2026-12-11
 
 ### Added

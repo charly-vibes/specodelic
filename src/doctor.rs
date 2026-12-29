@@ -147,7 +147,22 @@ impl DoctorCheck for SpecsDirCheck {
     }
 }
 
-/// Beads issue tracker initialized (`.beads/config.yaml`).
+/// The beads config file the repository at `root` actually carries, when
+/// initialized: the legacy `.beads/config.yaml`, or `.ddl/beads/
+/// config.yaml` once bd is relocated into `.ddl/` (the DDL-3jm9 layout
+/// the ddl shims serve via `BEADS_DIR`). `None` when neither exists.
+fn beads_layout(root: &Path) -> Option<&'static str> {
+    if root.join(".beads/config.yaml").is_file() {
+        Some(".beads/config.yaml")
+    } else if root.join(".ddl/beads/config.yaml").is_file() {
+        Some(".ddl/beads/config.yaml")
+    } else {
+        None
+    }
+}
+
+/// Beads issue tracker initialized (`.beads/config.yaml`, or
+/// `.ddl/beads/config.yaml` under the relocated layout).
 pub struct BeadsCheck;
 
 impl DoctorCheck for BeadsCheck {
@@ -155,10 +170,11 @@ impl DoctorCheck for BeadsCheck {
         "beads"
     }
     fn description(&self) -> &'static str {
-        "check that the beads issue tracker is initialized (.beads/config.yaml)"
+        "check that the beads issue tracker is initialized (.beads/config.yaml \
+         or .ddl/beads/config.yaml)"
     }
     fn run(&self, root: &Path) -> Result<Vec<LintResult>, Box<dyn std::error::Error>> {
-        if root.join(".beads/config.yaml").is_file() {
+        if beads_layout(root).is_some() {
             Ok(vec![])
         } else {
             Ok(vec![LintResult::with_fix(
@@ -310,7 +326,10 @@ pub fn payload(root: &Path, report: &DoctorReport) -> serde_json::Value {
     };
     let beads_row = match report_finding(report, "beads") {
         Some(e) => e.message.clone(),
-        None => "ok (.beads/config.yaml)".to_string(),
+        None => match beads_layout(root) {
+            Some(path) => format!("ok ({path})"),
+            None => "ok".to_string(),
+        },
     };
     let block_row = match report_finding(report, "SPECODELIC block") {
         Some(e) => e.message.clone(),
@@ -454,6 +473,16 @@ mod tests {
         assert_eq!(results.len(), 1);
         assert_eq!(results[0].severity, Severity::Warning);
         assert!(results[0].message.contains("bd init"));
+    }
+
+    #[test]
+    fn beads_check_passes_when_relocated_into_ddl() {
+        // The DDL-3jm9 relocation: bd state lives under .ddl/beads/ and the
+        // ddl shims serve it via BEADS_DIR — no legacy .beads/ exists.
+        let dir = fixture();
+        std::fs::create_dir_all(dir.path().join(".ddl/beads")).unwrap_p();
+        std::fs::write(dir.path().join(".ddl/beads/config.yaml"), "x: 1\n").unwrap_p();
+        assert!(BeadsCheck.run(dir.path()).unwrap_p().is_empty());
     }
 
     // -- SPECODELIC block check (auto-fixable) ------------------------------

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-27T21:09:49Z",
+  "adopted_at": "2026-12-29T18:14:02Z",
   "finding_ids": [
     "scripts/test_check_format_summary.py::::void_mutator",
     "src/acset/instance.rs::::void_mutator",
