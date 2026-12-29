@@ -2,21 +2,21 @@
   "ok": true,
   "envelope_version": "0.1",
   "schema_version": "repo-status.v1",
-  "generated_at": "2026-12-24T20:52:52.952626093+00:00",
+  "generated_at": "2026-12-29T20:12:26.923390477+00:00",
   "header": "Repo status record — produced by ddl (ddl status --refresh); the generated_at timestamp is the write stamp of this record, and this file (.ddl/status.json) is the single source of truth for repo status. Hand-written status documents are not authoritative.",
   "data": {
     "feeds": [
       {
         "name": "podras",
-        "observed_at": "2026-12-24T20:52:51.890940027+00:00",
+        "observed_at": "2026-12-29T20:12:25.305483083+00:00",
         "staleness": "fresh",
         "payload": {
           "cli_version": "0.5.1",
           "data": {
-            "as_of": "2026-12-24",
+            "as_of": "2026-12-29",
             "blocked": [
               {
-                "age_days": 30,
+                "age_days": 35,
                 "blocked_by": [
                   "specodelic-mmwd"
                 ],
@@ -28,7 +28,7 @@
                 "title": "decide: corpus-lint cache design for the artifact gate — a check run now costs a corpus-wide lint"
               },
               {
-                "age_days": 78,
+                "age_days": 83,
                 "blocked_by": [
                   "specodelic-l8l.10"
                 ],
@@ -40,7 +40,7 @@
                 "title": "TypeScript predicates receive the shared declared value domains"
               },
               {
-                "age_days": 78,
+                "age_days": 83,
                 "blocked_by": [
                   "specodelic-aby.1"
                 ],
@@ -52,7 +52,7 @@
                 "title": "Keep TypeScript property manifests aligned with other languages"
               },
               {
-                "age_days": 78,
+                "age_days": 83,
                 "blocked_by": [
                   "specodelic-aby.2"
                 ],
@@ -64,7 +64,7 @@
                 "title": "Mixed Rust Python and TypeScript runs verify only when complete"
               },
               {
-                "age_days": 78,
+                "age_days": 83,
                 "blocked_by": [
                   "specodelic-aby.3"
                 ],
@@ -81,23 +81,23 @@
               "updated_at": "2026-11-18T21:12:08.854748755Z"
             },
             "focus": [],
-            "generated_at": "2026-12-24T20:52:50.769603408Z",
-            "head_sha": "a27ff5acc5dc430f8b9d5608d72f88d05b518b21",
+            "generated_at": "2026-12-29T20:12:23.962650959Z",
+            "head_sha": "5284477d5615c5cc06c424fb54cc2526da9fed73",
             "health": {
               "basis": "signals",
               "owner": null,
-              "reason": "orphan_commits: 42 commits in the 14-day window link no tracker id or open work-item path: 05017b752e5ef15b6ce9444843a35ee62571b779 (openspec: replace add-intent-decision-record with add-requirement-provenance); 099ead9c153604e596b10f0a8e3f17bec25a1f69 (fix(ci): install pretender into the global default environment); 0c434708311502e7aec78db584998c489fde4f6f (beads: EGRP tickets — files metadata as JSON lists, issue-review source prompt, release+reinstall ticket); 1447c78c61c282101d832873d54d2d1fc63b0ab2 (fix(deps): update past RUSTSEC advisories and yanked serde); 1514144091e25e1c0691e78f097804ffb527199d (fix(ci): POSIX separators in the companion report; provision shims via ddl sync); 217b9395d1c14da7aa5efdaf4a0da84ec1fc8f4f (fix(ci): propagate the 0.16.0 bump; rustfmt on MSRV; unix-gate the archive guard); 24d56c358295dbac8a39c13fff5dd12ed8a974d1 (fix(ci): UTF-8 meter stdout; provision restores install after shim hygiene); 2626b9c3718b33195a66093a262c3f6474135bd7 (docs(research): CT expression design — initial algebra, Heyting Ver, Kleisli state transitions); 3ae2a98996901d9a98e2f9775d51b22035f573a9 (beads: investigation/design tickets from the 2026-12-11 corpus synthesis round); 4121725cc015a6f0e9eb94aefb0465b12deb2af4 (deps: genesis-vibes 0.17 — check_with user_agent, DetectedTool.installed()); 4afe55b4eed02a38bd5de1ce51c475982ddde279 (chore: fleet pin flip - ddl 0.14.1 (DULCE-DE-LECHE v0.14.1 pickup)); 5fae2f1f35abead440cad7b7a57c348673afdc06 (chore: refresh model-check scope hashes after slice-6 ci + slice-6 design record); 5fbdfdae61b89a0b342c126404ee6e50911d82af (fix(tests): kernel reference pins UTF-8 stdio); 6ae5071ea4b1e91c58589be7b15deb41791fb426 (fix(ci): remove image-borne pretender binaries; assert the resolved pin in provision); 6ebe5ce2e5840a3d93e7a8c630d71feba84da88d (beads: issue-review fixes for requirement-provenance tickets); 6f703d86dae85bfaae4f262720cc8aec5b62a3e8 (chore(gates): arm EGRP gates via ddl init --gates (DDL-c0a9.11)); 74faa54145f6de177fca617fd11a7106e7ebd67f (docs(beads): beads block states export/sync semantics, not source-of-truth (DDL-os27 sweep)); 79eaa5c2f9f017256eb0377dd827379a1f323aa7 (chore(record): capture frontier - pin-flip session); 87a4931d956578d9c8589a505963d89e0cd5c3b4 (release: v0.16.0 — spk provenance, Revision 24 bindings status, genesis 0.17); 8af69a69d361cf2d321fa96a0a3a5d0f3492f095 (research: reconcile intent-context protocols verification (catitas dr-intent-context-protocols) — revised decision-event design); 8c03fd95e331a8209d3ecd0ce89d067493231da4 (chore(ddl): relocate tool state into .ddl/); 937ec3dcb434fad1880365db403a7ca080cc0f28 (research: intent-context addenda — 87% context-dependence, agenda control, professional-protocol tiers (unverified, catitas job 52b7a41f)); 9ca1b2316df25555c582ac01981f6a09631bd2d4 (fix(ci): rebuild the runner's ~/.ddl from the lock in provision); 9e7269ccaf21bcf828c715f0c3c6b4ce31948b2f (beads: issue-review fixes — files/base_commit/estimate/lane/complexity metadata + content fixes); a3c61583a9d44772ea495a2fd6bd3fa6e2b7aa74 (fix(ci): cross-platform job timeout 20 -> 40 minutes); a6df06868caedfc5b19596de9743cd5d13dcdd04 (research: spk usage across pi/omp/codex traces — intent-recording grounding (5179 invocations, 853 sessions)); aa652830e88c741b0ebc0f5447e209c813cf5708 (chore: relock the ddl entry at 0.14.1 (sync --locked refuses drifted locks)); ad9e82431d346fa90c37f898a09b9b73d55be015 (chore: pin ddl 0.14.3 - the npm launcher-in-place bind fix); c38d3f29741d185d46574829a4ad7362cb6f1009 (openspec: slim add-intent-decision-record to spk scope, withdraw add-intent-cold-read-gate); c71a4f4cb8d39a64e3a43224075dd7a78978574c (chore: micro-pass - bajan 0.4.2, ddl 0.15.1 bootstrap, wai relocation symlink); cd8930429e770ca972703e84a35b75504754978f (fix(ci): assert the provisioned pretender through the shim path); cedc5fcbaaf6c5429fe4b6db1f015d37acb7d826 (openspec: propose add-intent-decision-record + add-intent-cold-read-gate — decision-event intent records, blind backbrief, consequence tiers (research 8af69a69)); d4c9079343dae882ed5d843a5762a42f6c2f26bc (beads: apply issue-review fixes to EGRP tickets (splits ≤120m, deps, red gates, files, base_commit, x-repo blocks)); d734cdf8a4975c358cc18022995beadea10a8998 (chore(pretender): re-baseline under 0.13.0 counting); e213352cb5671eded0e0ff8b3174b633607846c7 (chore: micro-pass follow-up - add .wai symlink for released wai); e3bde19ca91346d378091e71e06070ea005be037 (chore: declare the tool environment (DDL-5e98.1.13 canary)); e5edaa83c295f150b3343c8447810da470119c95 (fix(test): stale envelope_version literal — genesis 0.17 tracks its own version); ebc0f39753d323e86af0d4627562d9f03a9d5ced (chore: retrigger CI (the previous attempt checked out a stale merge ref computed before the rebase)); ef6188da09e0234b8af89100a1c06d7622ceaab8 (chore: convert CI to the lock and retire the cargo-run gate workaround (DDL-5f0m)); f7c566e57648307a211d1d2e31f026e018cf7574 (fix(contracts): model-check goes through cargo --bin spk; kaya pin reads the lock); f9e82dccd107c4cb82a32f39468f027e5c806f32 (chore: fleet pass - ddl 0.15.0, verified bajan/kaya/podras releases, retire versions.ddl.toml, drop unverified escape); fb7255ee6678321690a933854899ca60518819eb (fix(ci): bootstrap artifact name must match the release version)",
+              "reason": "orphan_commits: 29 commits in the 14-day window link no tracker id or open work-item path: 099ead9c153604e596b10f0a8e3f17bec25a1f69 (fix(ci): install pretender into the global default environment); 1447c78c61c282101d832873d54d2d1fc63b0ab2 (fix(deps): update past RUSTSEC advisories and yanked serde); 1514144091e25e1c0691e78f097804ffb527199d (fix(ci): POSIX separators in the companion report; provision shims via ddl sync); 217b9395d1c14da7aa5efdaf4a0da84ec1fc8f4f (fix(ci): propagate the 0.16.0 bump; rustfmt on MSRV; unix-gate the archive guard); 24d56c358295dbac8a39c13fff5dd12ed8a974d1 (fix(ci): UTF-8 meter stdout; provision restores install after shim hygiene); 3c500a6b2be6c52bd28436d6a00f001ffc3a4c68 (feat: growth check (lint --base), row-level merge diff, prose-only reliance warning (hcud,ruev,uwwh); re-baseline run() fingerprint); 4afe55b4eed02a38bd5de1ce51c475982ddde279 (chore: fleet pin flip - ddl 0.14.1 (DULCE-DE-LECHE v0.14.1 pickup)); 5284477d5615c5cc06c424fb54cc2526da9fed73 (feat: agents-doc command (genesis-ucv8)); 543bb85907a48c4471fbc8ffb4c863a30de9ecad (chore(beads): file 3 audit tickets — growth check, row-level merge diff, prose-reliance warning (hcud,ruev,uwwh)); 5fbdfdae61b89a0b342c126404ee6e50911d82af (fix(tests): kernel reference pins UTF-8 stdio); 6ae5071ea4b1e91c58589be7b15deb41791fb426 (fix(ci): remove image-borne pretender binaries; assert the resolved pin in provision); 76de68cc5d352afb62b647126867678c1f7959fb (chore: seed dependabot config); 79eaa5c2f9f017256eb0377dd827379a1f323aa7 (chore(record): capture frontier - pin-flip session); 8c03fd95e331a8209d3ecd0ce89d067493231da4 (chore(ddl): relocate tool state into .ddl/); 9ca1b2316df25555c582ac01981f6a09631bd2d4 (fix(ci): rebuild the runner's ~/.ddl from the lock in provision); a018e6bd4ca94a5670de82b61740e418d0e08f85 (doctor: accept the relocated .ddl/beads layout (DDL-pq37)); a3c61583a9d44772ea495a2fd6bd3fa6e2b7aa74 (fix(ci): cross-platform job timeout 20 -> 40 minutes); aa652830e88c741b0ebc0f5447e209c813cf5708 (chore: relock the ddl entry at 0.14.1 (sync --locked refuses drifted locks)); ad9e82431d346fa90c37f898a09b9b73d55be015 (chore: pin ddl 0.14.3 - the npm launcher-in-place bind fix); c71a4f4cb8d39a64e3a43224075dd7a78978574c (chore: micro-pass - bajan 0.4.2, ddl 0.15.1 bootstrap, wai relocation symlink); cd8930429e770ca972703e84a35b75504754978f (fix(ci): assert the provisioned pretender through the shim path); d734cdf8a4975c358cc18022995beadea10a8998 (chore(pretender): re-baseline under 0.13.0 counting); e213352cb5671eded0e0ff8b3174b633607846c7 (chore: micro-pass follow-up - add .wai symlink for released wai); e3bde19ca91346d378091e71e06070ea005be037 (chore: declare the tool environment (DDL-5e98.1.13 canary)); ebc0f39753d323e86af0d4627562d9f03a9d5ced (chore: retrigger CI (the previous attempt checked out a stale merge ref computed before the rebase)); ef6188da09e0234b8af89100a1c06d7622ceaab8 (chore: convert CI to the lock and retire the cargo-run gate workaround (DDL-5f0m)); f7c566e57648307a211d1d2e31f026e018cf7574 (fix(contracts): model-check goes through cargo --bin spk; kaya pin reads the lock); f9e82dccd107c4cb82a32f39468f027e5c806f32 (chore: fleet pass - ddl 0.15.0, verified bajan/kaya/podras releases, retire versions.ddl.toml, drop unverified escape); fb7255ee6678321690a933854899ca60518819eb (fix(ci): bootstrap artifact name must match the release version)",
               "signals": [
                 {
                   "kind": "orphan_commits",
-                  "reason": "42 commits in the 14-day window link no tracker id or open work-item path: 05017b752e5ef15b6ce9444843a35ee62571b779 (openspec: replace add-intent-decision-record with add-requirement-provenance); 099ead9c153604e596b10f0a8e3f17bec25a1f69 (fix(ci): install pretender into the global default environment); 0c434708311502e7aec78db584998c489fde4f6f (beads: EGRP tickets — files metadata as JSON lists, issue-review source prompt, release+reinstall ticket); 1447c78c61c282101d832873d54d2d1fc63b0ab2 (fix(deps): update past RUSTSEC advisories and yanked serde); 1514144091e25e1c0691e78f097804ffb527199d (fix(ci): POSIX separators in the companion report; provision shims via ddl sync); 217b9395d1c14da7aa5efdaf4a0da84ec1fc8f4f (fix(ci): propagate the 0.16.0 bump; rustfmt on MSRV; unix-gate the archive guard); 24d56c358295dbac8a39c13fff5dd12ed8a974d1 (fix(ci): UTF-8 meter stdout; provision restores install after shim hygiene); 2626b9c3718b33195a66093a262c3f6474135bd7 (docs(research): CT expression design — initial algebra, Heyting Ver, Kleisli state transitions); 3ae2a98996901d9a98e2f9775d51b22035f573a9 (beads: investigation/design tickets from the 2026-12-11 corpus synthesis round); 4121725cc015a6f0e9eb94aefb0465b12deb2af4 (deps: genesis-vibes 0.17 — check_with user_agent, DetectedTool.installed()); 4afe55b4eed02a38bd5de1ce51c475982ddde279 (chore: fleet pin flip - ddl 0.14.1 (DULCE-DE-LECHE v0.14.1 pickup)); 5fae2f1f35abead440cad7b7a57c348673afdc06 (chore: refresh model-check scope hashes after slice-6 ci + slice-6 design record); 5fbdfdae61b89a0b342c126404ee6e50911d82af (fix(tests): kernel reference pins UTF-8 stdio); 6ae5071ea4b1e91c58589be7b15deb41791fb426 (fix(ci): remove image-borne pretender binaries; assert the resolved pin in provision); 6ebe5ce2e5840a3d93e7a8c630d71feba84da88d (beads: issue-review fixes for requirement-provenance tickets); 6f703d86dae85bfaae4f262720cc8aec5b62a3e8 (chore(gates): arm EGRP gates via ddl init --gates (DDL-c0a9.11)); 74faa54145f6de177fca617fd11a7106e7ebd67f (docs(beads): beads block states export/sync semantics, not source-of-truth (DDL-os27 sweep)); 79eaa5c2f9f017256eb0377dd827379a1f323aa7 (chore(record): capture frontier - pin-flip session); 87a4931d956578d9c8589a505963d89e0cd5c3b4 (release: v0.16.0 — spk provenance, Revision 24 bindings status, genesis 0.17); 8af69a69d361cf2d321fa96a0a3a5d0f3492f095 (research: reconcile intent-context protocols verification (catitas dr-intent-context-protocols) — revised decision-event design); 8c03fd95e331a8209d3ecd0ce89d067493231da4 (chore(ddl): relocate tool state into .ddl/); 937ec3dcb434fad1880365db403a7ca080cc0f28 (research: intent-context addenda — 87% context-dependence, agenda control, professional-protocol tiers (unverified, catitas job 52b7a41f)); 9ca1b2316df25555c582ac01981f6a09631bd2d4 (fix(ci): rebuild the runner's ~/.ddl from the lock in provision); 9e7269ccaf21bcf828c715f0c3c6b4ce31948b2f (beads: issue-review fixes — files/base_commit/estimate/lane/complexity metadata + content fixes); a3c61583a9d44772ea495a2fd6bd3fa6e2b7aa74 (fix(ci): cross-platform job timeout 20 -> 40 minutes); a6df06868caedfc5b19596de9743cd5d13dcdd04 (research: spk usage across pi/omp/codex traces — intent-recording grounding (5179 invocations, 853 sessions)); aa652830e88c741b0ebc0f5447e209c813cf5708 (chore: relock the ddl entry at 0.14.1 (sync --locked refuses drifted locks)); ad9e82431d346fa90c37f898a09b9b73d55be015 (chore: pin ddl 0.14.3 - the npm launcher-in-place bind fix); c38d3f29741d185d46574829a4ad7362cb6f1009 (openspec: slim add-intent-decision-record to spk scope, withdraw add-intent-cold-read-gate); c71a4f4cb8d39a64e3a43224075dd7a78978574c (chore: micro-pass - bajan 0.4.2, ddl 0.15.1 bootstrap, wai relocation symlink); cd8930429e770ca972703e84a35b75504754978f (fix(ci): assert the provisioned pretender through the shim path); cedc5fcbaaf6c5429fe4b6db1f015d37acb7d826 (openspec: propose add-intent-decision-record + add-intent-cold-read-gate — decision-event intent records, blind backbrief, consequence tiers (research 8af69a69)); d4c9079343dae882ed5d843a5762a42f6c2f26bc (beads: apply issue-review fixes to EGRP tickets (splits ≤120m, deps, red gates, files, base_commit, x-repo blocks)); d734cdf8a4975c358cc18022995beadea10a8998 (chore(pretender): re-baseline under 0.13.0 counting); e213352cb5671eded0e0ff8b3174b633607846c7 (chore: micro-pass follow-up - add .wai symlink for released wai); e3bde19ca91346d378091e71e06070ea005be037 (chore: declare the tool environment (DDL-5e98.1.13 canary)); e5edaa83c295f150b3343c8447810da470119c95 (fix(test): stale envelope_version literal — genesis 0.17 tracks its own version); ebc0f39753d323e86af0d4627562d9f03a9d5ced (chore: retrigger CI (the previous attempt checked out a stale merge ref computed before the rebase)); ef6188da09e0234b8af89100a1c06d7622ceaab8 (chore: convert CI to the lock and retire the cargo-run gate workaround (DDL-5f0m)); f7c566e57648307a211d1d2e31f026e018cf7574 (fix(contracts): model-check goes through cargo --bin spk; kaya pin reads the lock); f9e82dccd107c4cb82a32f39468f027e5c806f32 (chore: fleet pass - ddl 0.15.0, verified bajan/kaya/podras releases, retire versions.ddl.toml, drop unverified escape); fb7255ee6678321690a933854899ca60518819eb (fix(ci): bootstrap artifact name must match the release version)"
+                  "reason": "29 commits in the 14-day window link no tracker id or open work-item path: 099ead9c153604e596b10f0a8e3f17bec25a1f69 (fix(ci): install pretender into the global default environment); 1447c78c61c282101d832873d54d2d1fc63b0ab2 (fix(deps): update past RUSTSEC advisories and yanked serde); 1514144091e25e1c0691e78f097804ffb527199d (fix(ci): POSIX separators in the companion report; provision shims via ddl sync); 217b9395d1c14da7aa5efdaf4a0da84ec1fc8f4f (fix(ci): propagate the 0.16.0 bump; rustfmt on MSRV; unix-gate the archive guard); 24d56c358295dbac8a39c13fff5dd12ed8a974d1 (fix(ci): UTF-8 meter stdout; provision restores install after shim hygiene); 3c500a6b2be6c52bd28436d6a00f001ffc3a4c68 (feat: growth check (lint --base), row-level merge diff, prose-only reliance warning (hcud,ruev,uwwh); re-baseline run() fingerprint); 4afe55b4eed02a38bd5de1ce51c475982ddde279 (chore: fleet pin flip - ddl 0.14.1 (DULCE-DE-LECHE v0.14.1 pickup)); 5284477d5615c5cc06c424fb54cc2526da9fed73 (feat: agents-doc command (genesis-ucv8)); 543bb85907a48c4471fbc8ffb4c863a30de9ecad (chore(beads): file 3 audit tickets — growth check, row-level merge diff, prose-reliance warning (hcud,ruev,uwwh)); 5fbdfdae61b89a0b342c126404ee6e50911d82af (fix(tests): kernel reference pins UTF-8 stdio); 6ae5071ea4b1e91c58589be7b15deb41791fb426 (fix(ci): remove image-borne pretender binaries; assert the resolved pin in provision); 76de68cc5d352afb62b647126867678c1f7959fb (chore: seed dependabot config); 79eaa5c2f9f017256eb0377dd827379a1f323aa7 (chore(record): capture frontier - pin-flip session); 8c03fd95e331a8209d3ecd0ce89d067493231da4 (chore(ddl): relocate tool state into .ddl/); 9ca1b2316df25555c582ac01981f6a09631bd2d4 (fix(ci): rebuild the runner's ~/.ddl from the lock in provision); a018e6bd4ca94a5670de82b61740e418d0e08f85 (doctor: accept the relocated .ddl/beads layout (DDL-pq37)); a3c61583a9d44772ea495a2fd6bd3fa6e2b7aa74 (fix(ci): cross-platform job timeout 20 -> 40 minutes); aa652830e88c741b0ebc0f5447e209c813cf5708 (chore: relock the ddl entry at 0.14.1 (sync --locked refuses drifted locks)); ad9e82431d346fa90c37f898a09b9b73d55be015 (chore: pin ddl 0.14.3 - the npm launcher-in-place bind fix); c71a4f4cb8d39a64e3a43224075dd7a78978574c (chore: micro-pass - bajan 0.4.2, ddl 0.15.1 bootstrap, wai relocation symlink); cd8930429e770ca972703e84a35b75504754978f (fix(ci): assert the provisioned pretender through the shim path); d734cdf8a4975c358cc18022995beadea10a8998 (chore(pretender): re-baseline under 0.13.0 counting); e213352cb5671eded0e0ff8b3174b633607846c7 (chore: micro-pass follow-up - add .wai symlink for released wai); e3bde19ca91346d378091e71e06070ea005be037 (chore: declare the tool environment (DDL-5e98.1.13 canary)); ebc0f39753d323e86af0d4627562d9f03a9d5ced (chore: retrigger CI (the previous attempt checked out a stale merge ref computed before the rebase)); ef6188da09e0234b8af89100a1c06d7622ceaab8 (chore: convert CI to the lock and retire the cargo-run gate workaround (DDL-5f0m)); f7c566e57648307a211d1d2e31f026e018cf7574 (fix(contracts): model-check goes through cargo --bin spk; kaya pin reads the lock); f9e82dccd107c4cb82a32f39468f027e5c806f32 (chore: fleet pass - ddl 0.15.0, verified bajan/kaya/podras releases, retire versions.ddl.toml, drop unverified escape); fb7255ee6678321690a933854899ca60518819eb (fix(ci): bootstrap artifact name must match the release version)"
                 }
               ],
               "status": "amber"
             },
             "in_flight": [
               {
-                "age_days": 36,
+                "age_days": 41,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-an79",
@@ -107,7 +107,7 @@
                 "title": "Research: shift-left ledger — does spec-first discipline reduce back/forth?"
               },
               {
-                "age_days": 13,
+                "age_days": 18,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-3opi",
@@ -117,7 +117,7 @@
                 "title": "adopt EGRP Phase-2 in specodelic: ddl gates (close-evidence, citation, provenance) + selftest green + spawned review lane (EGRP Q10 Phase 2)"
               },
               {
-                "age_days": 23,
+                "age_days": 28,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-3x5l.1",
@@ -127,7 +127,7 @@
                 "title": "Turtle graph emission — spk graph --format turtle emits the typed reference graph as RDF triples"
               },
               {
-                "age_days": 23,
+                "age_days": 28,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-3x5l.2",
@@ -137,7 +137,7 @@
                 "title": "SCXML compile target — spk compile --format scxml emits valid SCXML 1.0 from the Model section"
               },
               {
-                "age_days": 23,
+                "age_days": 28,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-3x5l.3",
@@ -147,7 +147,7 @@
                 "title": "SHACL severity vocabulary + asserts/verifies predicate emission"
               },
               {
-                "age_days": 13,
+                "age_days": 18,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-ay64",
@@ -157,7 +157,7 @@
                 "title": "x-repo (wai): show the human only spk provenance's provenance.assumed list at change review"
               },
               {
-                "age_days": 10,
+                "age_days": 15,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-b3jf",
@@ -167,7 +167,7 @@
                 "title": "native .ddl/specodelic/ state lookup (ddl DDL-5e98.3.8)"
               },
               {
-                "age_days": 22,
+                "age_days": 27,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-g69k",
@@ -177,7 +177,7 @@
                 "title": "[bug] guard-espectacular flaky under parallel contract execution — identical worktree scored 29 then 83 test-failing, 0 on quiet rerun (830 passed)"
               },
               {
-                "age_days": 27,
+                "age_days": 32,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-i9th",
@@ -187,7 +187,7 @@
                 "title": "[change] add-kani-proof-harnesses: Kani proof harnesses for verdict-deciding internals"
               },
               {
-                "age_days": 27,
+                "age_days": 32,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-iao8",
@@ -197,7 +197,7 @@
                 "title": "[bug] wai binary reinstalls pretender UNPINNED (cargo install pretender), clobbering the repo's 0.10.0 pin"
               },
               {
-                "age_days": 23,
+                "age_days": 28,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-ibbx",
@@ -207,7 +207,7 @@
                 "title": "verify/model-check scratch accumulates ~10G per full-suite run in /tmp/specodelic-verify"
               },
               {
-                "age_days": 13,
+                "age_days": 18,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-pyah",
@@ -217,7 +217,7 @@
                 "title": "Design: Kleisli-Maybe state transitions + explicit Heyting Ver lattice + initiality property test for MEL"
               },
               {
-                "age_days": 30,
+                "age_days": 35,
                 "blocked_by": [
                   "specodelic-mmwd"
                 ],
@@ -229,7 +229,7 @@
                 "title": "decide: corpus-lint cache design for the artifact gate — a check run now costs a corpus-wide lint"
               },
               {
-                "age_days": 38,
+                "age_days": 43,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-v64i",
@@ -239,20 +239,20 @@
                 "title": "Fleet compliance: bd-hooks chaining in lefthook + root CHANGELOG.md"
               },
               {
-                "age_days": 24,
+                "age_days": 0,
                 "blocked_by": [],
                 "confirmed_at": null,
-                "id": "specodelic-xoz7",
+                "id": "specodelic-x2r4",
                 "priority": 2,
                 "reason": null,
                 "status": "open",
-                "title": "pretender 0.12.0 gate: a new linted-language file makes the gate summary attribute the NEW verdict to an unrelated fingerprint"
+                "title": "release v0.16.1: upload darwin_amd64/darwin_arm64 archives once macOS runners recover"
               }
             ],
             "needs_retriage": [],
             "next": [
               {
-                "age_days": 36,
+                "age_days": 41,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-an79",
@@ -262,7 +262,7 @@
                 "title": "Research: shift-left ledger — does spec-first discipline reduce back/forth?"
               },
               {
-                "age_days": 23,
+                "age_days": 28,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-3x5l.1",
@@ -272,7 +272,7 @@
                 "title": "Turtle graph emission — spk graph --format turtle emits the typed reference graph as RDF triples"
               },
               {
-                "age_days": 23,
+                "age_days": 28,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-3x5l.2",
@@ -282,7 +282,7 @@
                 "title": "SCXML compile target — spk compile --format scxml emits valid SCXML 1.0 from the Model section"
               },
               {
-                "age_days": 23,
+                "age_days": 28,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-3x5l.3",
@@ -292,7 +292,7 @@
                 "title": "SHACL severity vocabulary + asserts/verifies predicate emission"
               },
               {
-                "age_days": 13,
+                "age_days": 18,
                 "blocked_by": [],
                 "confirmed_at": null,
                 "id": "specodelic-ay64",
@@ -306,57 +306,57 @@
             "purpose_lite": null,
             "recent": [
               {
-                "committed_at": "2026-12-24T20:49:42Z",
+                "committed_at": "2026-12-29T19:29:21Z",
                 "outcome": null,
-                "sha": "a27ff5acc5dc430f8b9d5608d72f88d05b518b21",
-                "subject": "beads: close specodelic-t61f"
+                "sha": "5284477d5615c5cc06c424fb54cc2526da9fed73",
+                "subject": "feat: agents-doc command (genesis-ucv8)"
               },
               {
-                "committed_at": "2026-12-24T20:45:48Z",
+                "committed_at": "2026-12-29T18:59:26Z",
                 "outcome": null,
-                "sha": "7c5d60344ac19cc5dc48cdfcec722dd05c826d0d",
-                "subject": "Merge pull request #35 from charly-vibes/fix/t61f-relocated-hooks"
+                "sha": "76de68cc5d352afb62b647126867678c1f7959fb",
+                "subject": "chore: seed dependabot config"
               },
               {
-                "committed_at": "2026-12-24T20:16:27Z",
+                "committed_at": "2026-12-29T18:12:25Z",
                 "outcome": null,
-                "sha": "0e9e0fbc8339fd547f2fc60071342b390cb9c95e",
-                "subject": "chore(pretender): baseline the sibling-blockers test fixture (specodelic-t61f)"
+                "sha": "a018e6bd4ca94a5670de82b61740e418d0e08f85",
+                "subject": "doctor: accept the relocated .ddl/beads layout (DDL-pq37)"
               },
               {
-                "committed_at": "2026-12-24T19:43:20Z",
+                "committed_at": "2026-12-27T21:24:25Z",
                 "outcome": null,
-                "sha": "bdb4f8de07e0dfdf9be0f01b766581ca1db25808",
-                "subject": "beads: claim specodelic-t61f"
+                "sha": "3c500a6b2be6c52bd28436d6a00f001ffc3a4c68",
+                "subject": "feat: growth check (lint --base), row-level merge diff, prose-only reliance warning (hcud,ruev,uwwh); re-baseline run() fingerprint"
               },
               {
-                "committed_at": "2026-12-24T19:43:19Z",
+                "committed_at": "2026-12-27T18:07:35Z",
                 "outcome": null,
-                "sha": "578c5c4e97bd09e0af2447180f96ceaf46fbac08",
-                "subject": "fix(guards): sibling-blockers resolves the beads hooks dir from the store file (specodelic-t61f)"
+                "sha": "543bb85907a48c4471fbc8ffb4c863a30de9ecad",
+                "subject": "chore(beads): file 3 audit tickets — growth check, row-level merge diff, prose-reliance warning (hcud,ruev,uwwh)"
               }
             ],
             "schema_version": "brief.v1",
-            "source_hash": "c35d8840d1e049b7e56ded9239137ddf1e0abe8c40d48d7ff34f9e29b70ae322",
+            "source_hash": "43d14191780523293fe1abcdd777a1bc528fb5e4415a723c0d8bdd8435da4d46",
             "sources": [
               {
                 "detail": null,
                 "name": "beads",
-                "observed_at": "2026-12-24T20:49:41Z",
+                "observed_at": "2026-12-29T20:11:03Z",
                 "staleness": "fresh",
                 "status": "present"
               },
               {
                 "detail": null,
                 "name": "git",
-                "observed_at": "2026-12-24T20:49:42Z",
+                "observed_at": "2026-12-29T19:29:21Z",
                 "staleness": "fresh",
                 "status": "present"
               },
               {
                 "detail": null,
                 "name": "openspec",
-                "observed_at": "2026-12-11T22:29:21Z",
+                "observed_at": "2026-12-27T21:24:25Z",
                 "staleness": "fresh",
                 "status": "present"
               },
@@ -364,7 +364,7 @@
                 "detail": null,
                 "name": "whisper",
                 "observed_at": "2026-12-11T19:28:13Z",
-                "staleness": "fresh",
+                "staleness": "stale",
                 "status": "present"
               },
               {
@@ -379,8 +379,8 @@
               "applied": true,
               "omitted_counts": {
                 "blocked": 12,
-                "in_flight": 52,
-                "next": 41,
+                "in_flight": 54,
+                "next": 43,
                 "recent": 195
               }
             },
@@ -400,7 +400,7 @@
       },
       {
         "name": "bd",
-        "observed_at": "2026-12-24T20:52:52.758194257+00:00",
+        "observed_at": "2026-12-29T20:12:26.595374150+00:00",
         "staleness": "fresh",
         "payload": [
           {
@@ -427,6 +427,21 @@
             "status": "open",
             "title": "Research: shift-left ledger — does spec-first discipline reduce back/forth?",
             "updated_at": "2026-11-18T20:21:10Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-29T20:11:03Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "The v0.16.1 GitHub release ships linux_amd64, linux_arm64, windows_amd64, contract bundle, checksums.txt and provenance.json only. The Release workflow's Build macOS job failed runner acquisition ('not acquired by Runner of type hosted') across four attempts on 2026-12-29, so darwin tarballs never staged and Publish was skipped. Completion path: when runners recover, rerun the macOS build, download its bins-darwin-* artifacts, package per the Publish recipe (tar -czf dist/specodelic_0.16.1_darwin_{amd64,arm64}.tar.gz -C bins/<plat> specodelic spk, exec bits restored), regenerate checksums.txt + provenance.json to include them, and gh release upload v0.16.1. Note: cargo publish already completed locally (crates.io serves 0.16.1), so a full workflow rerun will fail at the Publish-to-crates.io step — package and upload manually instead.",
+            "id": "specodelic-x2r4",
+            "issue_type": "task",
+            "owner": "charly.vibes@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "release v0.16.1: upload darwin_amd64/darwin_arm64 archives once macOS runners recover",
+            "updated_at": "2026-12-29T20:11:03Z"
           },
           {
             "comment_count": 0,
@@ -856,6 +871,25 @@
             "status": "open",
             "title": "Fleet compliance: bd-hooks chaining in lefthook + root CHANGELOG.md",
             "updated_at": "2026-11-18T15:18:22Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-27T21:19:15Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "Interpretation caveat discovered implementing specodelic-hcud: the growth check counts \"remaining links\" within the linted corpus only (structured links). A promised row deleted on one branch whose consumers live on a DIFFERENT branch (or in an unlinted tree) passes lint — the two-tree check cannot see cross-tree consumers.\n\nMerge's blast-radius/rename_replay domain covers part of this; a corpus-wide (not per-tree) link index would close the rest.\n\nDesign first: what the authoritative consumer set is (merge union? full-fleet lint?), false-positive risk, and whether it belongs in lint --base at all.\n\nDone when: design recorded; if in-scope, removal-with-out-of-tree-consumers produces a finding or explicit warning.\n",
+            "id": "specodelic-w721",
+            "issue_type": "feature",
+            "metadata": {
+              "estimate_minutes": 60,
+              "lane": "design"
+            },
+            "owner": "charly.vibes@proton.me",
+            "priority": 3,
+            "status": "open",
+            "title": "[feature] cross-tree growth checking: removals whose consumers live on another branch are invisible to lint --base",
+            "updated_at": "2026-12-27T21:19:15Z"
           },
           {
             "acceptance_criteria": "A wai design note (research or design artifact in the wai repo) names: the pipeline step, reader model and independence stance, pass/fail criterion, and verdict storage; a follow-up implementation ticket is filed in wai's tracker with a runnable gate. Anti-goals: no transcript recording, no backbrief of chat messages, no blocking on assumed rows ('ok until proven wrong').",
@@ -2757,19 +2791,19 @@
       },
       {
         "name": "git",
-        "observed_at": "2026-12-24T20:52:52.771502837+00:00",
+        "observed_at": "2026-12-29T20:12:26.621734852+00:00",
         "staleness": "fresh",
         "payload": {
           "ahead": 0,
           "behind": 0,
           "branch": "main",
-          "dirty_files": 8,
+          "dirty_files": 7,
           "upstream_detail": null
         }
       },
       {
         "name": "openspec",
-        "observed_at": "2026-12-24T20:52:52.952617781+00:00",
+        "observed_at": "2026-12-29T20:12:26.923369105+00:00",
         "staleness": "fresh",
         "payload": {
           "active_changes": 8,

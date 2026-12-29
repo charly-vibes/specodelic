@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-29",
-    "generated_at": "2026-12-29T18:03:04.778342131Z",
+    "generated_at": "2026-12-29T20:12:23.302193194Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-27T21:19:47Z",
+        "observed_at": "2026-12-29T20:11:03Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-27T21:24:25Z",
+        "observed_at": "2026-12-29T19:29:21Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -194,12 +194,12 @@
         "confirmed_at": null
       },
       {
-        "id": "specodelic-xoz7",
-        "title": "pretender 0.12.0 gate: a new linted-language file makes the gate summary attribute the NEW verdict to an unrelated fingerprint",
+        "id": "specodelic-x2r4",
+        "title": "release v0.16.1: upload darwin_amd64/darwin_arm64 archives once macOS runners recover",
         "status": "open",
         "priority": 2,
         "blocked_by": [],
-        "age_days": 29,
+        "age_days": 0,
         "reason": null,
         "confirmed_at": null
       }
@@ -322,6 +322,24 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "5284477d5615c5cc06c424fb54cc2526da9fed73",
+        "committed_at": "2026-12-29T19:29:21Z",
+        "subject": "feat: agents-doc command (genesis-ucv8)",
+        "outcome": null
+      },
+      {
+        "sha": "76de68cc5d352afb62b647126867678c1f7959fb",
+        "committed_at": "2026-12-29T18:59:26Z",
+        "subject": "chore: seed dependabot config",
+        "outcome": null
+      },
+      {
+        "sha": "a018e6bd4ca94a5670de82b61740e418d0e08f85",
+        "committed_at": "2026-12-29T18:12:25Z",
+        "subject": "doctor: accept the relocated .ddl/beads layout (DDL-pq37)",
+        "outcome": null
+      },
+      {
         "sha": "3c500a6b2be6c52bd28436d6a00f001ffc3a4c68",
         "committed_at": "2026-12-27T21:24:25Z",
         "subject": "feat: growth check (lint --base), row-level merge diff, prose-only reliance warning (hcud,ruev,uwwh); re-baseline run() fingerprint",
@@ -332,24 +350,6 @@
         "committed_at": "2026-12-27T18:07:35Z",
         "subject": "chore(beads): file 3 audit tickets — growth check, row-level merge diff, prose-reliance warning (hcud,ruev,uwwh)",
         "outcome": null
-      },
-      {
-        "sha": "e28a0226cfe9958048e3fdd013c040ea048cfe50",
-        "committed_at": "2026-12-24T20:52:53Z",
-        "subject": "chore(status): refresh brief render after specodelic-t61f close",
-        "outcome": null
-      },
-      {
-        "sha": "a27ff5acc5dc430f8b9d5608d72f88d05b518b21",
-        "committed_at": "2026-12-24T20:49:42Z",
-        "subject": "beads: close specodelic-t61f",
-        "outcome": null
-      },
-      {
-        "sha": "7c5d60344ac19cc5dc48cdfcec722dd05c826d0d",
-        "committed_at": "2026-12-24T20:45:48Z",
-        "subject": "Merge pull request #35 from charly-vibes/fix/t61f-relocated-hooks",
-        "outcome": null
       }
     ],
     "health": {
@@ -358,23 +358,23 @@
       "signals": [
         {
           "kind": "orphan_commits",
-          "reason": "26 commits in the 14-day window link no tracker id or open work-item path: 099ead9c153604e596b10f0a8e3f17bec25a1f69 (fix(ci): install pretender into the global default environment); 1447c78c61c282101d832873d54d2d1fc63b0ab2 (fix(deps): update past RUSTSEC advisories and yanked serde); 1514144091e25e1c0691e78f097804ffb527199d (fix(ci): POSIX separators in the companion report; provision shims via ddl sync); 217b9395d1c14da7aa5efdaf4a0da84ec1fc8f4f (fix(ci): propagate the 0.16.0 bump; rustfmt on MSRV; unix-gate the archive guard); 24d56c358295dbac8a39c13fff5dd12ed8a974d1 (fix(ci): UTF-8 meter stdout; provision restores install after shim hygiene); 3c500a6b2be6c52bd28436d6a00f001ffc3a4c68 (feat: growth check (lint --base), row-level merge diff, prose-only reliance warning (hcud,ruev,uwwh); re-baseline run() fingerprint); 4afe55b4eed02a38bd5de1ce51c475982ddde279 (chore: fleet pin flip - ddl 0.14.1 (DULCE-DE-LECHE v0.14.1 pickup)); 543bb85907a48c4471fbc8ffb4c863a30de9ecad (chore(beads): file 3 audit tickets — growth check, row-level merge diff, prose-reliance warning (hcud,ruev,uwwh)); 5fbdfdae61b89a0b342c126404ee6e50911d82af (fix(tests): kernel reference pins UTF-8 stdio); 6ae5071ea4b1e91c58589be7b15deb41791fb426 (fix(ci): remove image-borne pretender binaries; assert the resolved pin in provision); 79eaa5c2f9f017256eb0377dd827379a1f323aa7 (chore(record): capture frontier - pin-flip session); 8c03fd95e331a8209d3ecd0ce89d067493231da4 (chore(ddl): relocate tool state into .ddl/); 9ca1b2316df25555c582ac01981f6a09631bd2d4 (fix(ci): rebuild the runner's ~/.ddl from the lock in provision); a3c61583a9d44772ea495a2fd6bd3fa6e2b7aa74 (fix(ci): cross-platform job timeout 20 -> 40 minutes); aa652830e88c741b0ebc0f5447e209c813cf5708 (chore: relock the ddl entry at 0.14.1 (sync --locked refuses drifted locks)); ad9e82431d346fa90c37f898a09b9b73d55be015 (chore: pin ddl 0.14.3 - the npm launcher-in-place bind fix); c71a4f4cb8d39a64e3a43224075dd7a78978574c (chore: micro-pass - bajan 0.4.2, ddl 0.15.1 bootstrap, wai relocation symlink); cd8930429e770ca972703e84a35b75504754978f (fix(ci): assert the provisioned pretender through the shim path); d734cdf8a4975c358cc18022995beadea10a8998 (chore(pretender): re-baseline under 0.13.0 counting); e213352cb5671eded0e0ff8b3174b633607846c7 (chore: micro-pass follow-up - add .wai symlink for released wai); e3bde19ca91346d378091e71e06070ea005be037 (chore: declare the tool environment (DDL-5e98.1.13 canary)); ebc0f39753d323e86af0d4627562d9f03a9d5ced (chore: retrigger CI (the previous attempt checked out a stale merge ref computed before the rebase)); ef6188da09e0234b8af89100a1c06d7622ceaab8 (chore: convert CI to the lock and retire the cargo-run gate workaround (DDL-5f0m)); f7c566e57648307a211d1d2e31f026e018cf7574 (fix(contracts): model-check goes through cargo --bin spk; kaya pin reads the lock); f9e82dccd107c4cb82a32f39468f027e5c806f32 (chore: fleet pass - ddl 0.15.0, verified bajan/kaya/podras releases, retire versions.ddl.toml, drop unverified escape); fb7255ee6678321690a933854899ca60518819eb (fix(ci): bootstrap artifact name must match the release version)"
+          "reason": "29 commits in the 14-day window link no tracker id or open work-item path: 099ead9c153604e596b10f0a8e3f17bec25a1f69 (fix(ci): install pretender into the global default environment); 1447c78c61c282101d832873d54d2d1fc63b0ab2 (fix(deps): update past RUSTSEC advisories and yanked serde); 1514144091e25e1c0691e78f097804ffb527199d (fix(ci): POSIX separators in the companion report; provision shims via ddl sync); 217b9395d1c14da7aa5efdaf4a0da84ec1fc8f4f (fix(ci): propagate the 0.16.0 bump; rustfmt on MSRV; unix-gate the archive guard); 24d56c358295dbac8a39c13fff5dd12ed8a974d1 (fix(ci): UTF-8 meter stdout; provision restores install after shim hygiene); 3c500a6b2be6c52bd28436d6a00f001ffc3a4c68 (feat: growth check (lint --base), row-level merge diff, prose-only reliance warning (hcud,ruev,uwwh); re-baseline run() fingerprint); 4afe55b4eed02a38bd5de1ce51c475982ddde279 (chore: fleet pin flip - ddl 0.14.1 (DULCE-DE-LECHE v0.14.1 pickup)); 5284477d5615c5cc06c424fb54cc2526da9fed73 (feat: agents-doc command (genesis-ucv8)); 543bb85907a48c4471fbc8ffb4c863a30de9ecad (chore(beads): file 3 audit tickets — growth check, row-level merge diff, prose-reliance warning (hcud,ruev,uwwh)); 5fbdfdae61b89a0b342c126404ee6e50911d82af (fix(tests): kernel reference pins UTF-8 stdio); 6ae5071ea4b1e91c58589be7b15deb41791fb426 (fix(ci): remove image-borne pretender binaries; assert the resolved pin in provision); 76de68cc5d352afb62b647126867678c1f7959fb (chore: seed dependabot config); 79eaa5c2f9f017256eb0377dd827379a1f323aa7 (chore(record): capture frontier - pin-flip session); 8c03fd95e331a8209d3ecd0ce89d067493231da4 (chore(ddl): relocate tool state into .ddl/); 9ca1b2316df25555c582ac01981f6a09631bd2d4 (fix(ci): rebuild the runner's ~/.ddl from the lock in provision); a018e6bd4ca94a5670de82b61740e418d0e08f85 (doctor: accept the relocated .ddl/beads layout (DDL-pq37)); a3c61583a9d44772ea495a2fd6bd3fa6e2b7aa74 (fix(ci): cross-platform job timeout 20 -> 40 minutes); aa652830e88c741b0ebc0f5447e209c813cf5708 (chore: relock the ddl entry at 0.14.1 (sync --locked refuses drifted locks)); ad9e82431d346fa90c37f898a09b9b73d55be015 (chore: pin ddl 0.14.3 - the npm launcher-in-place bind fix); c71a4f4cb8d39a64e3a43224075dd7a78978574c (chore: micro-pass - bajan 0.4.2, ddl 0.15.1 bootstrap, wai relocation symlink); cd8930429e770ca972703e84a35b75504754978f (fix(ci): assert the provisioned pretender through the shim path); d734cdf8a4975c358cc18022995beadea10a8998 (chore(pretender): re-baseline under 0.13.0 counting); e213352cb5671eded0e0ff8b3174b633607846c7 (chore: micro-pass follow-up - add .wai symlink for released wai); e3bde19ca91346d378091e71e06070ea005be037 (chore: declare the tool environment (DDL-5e98.1.13 canary)); ebc0f39753d323e86af0d4627562d9f03a9d5ced (chore: retrigger CI (the previous attempt checked out a stale merge ref computed before the rebase)); ef6188da09e0234b8af89100a1c06d7622ceaab8 (chore: convert CI to the lock and retire the cargo-run gate workaround (DDL-5f0m)); f7c566e57648307a211d1d2e31f026e018cf7574 (fix(contracts): model-check goes through cargo --bin spk; kaya pin reads the lock); f9e82dccd107c4cb82a32f39468f027e5c806f32 (chore: fleet pass - ddl 0.15.0, verified bajan/kaya/podras releases, retire versions.ddl.toml, drop unverified escape); fb7255ee6678321690a933854899ca60518819eb (fix(ci): bootstrap artifact name must match the release version)"
         }
       ],
       "owner": null,
-      "reason": "orphan_commits: 26 commits in the 14-day window link no tracker id or open work-item path: 099ead9c153604e596b10f0a8e3f17bec25a1f69 (fix(ci): install pretender into the global default environment); 1447c78c61c282101d832873d54d2d1fc63b0ab2 (fix(deps): update past RUSTSEC advisories and yanked serde); 1514144091e25e1c0691e78f097804ffb527199d (fix(ci): POSIX separators in the companion report; provision shims via ddl sync); 217b9395d1c14da7aa5efdaf4a0da84ec1fc8f4f (fix(ci): propagate the 0.16.0 bump; rustfmt on MSRV; unix-gate the archive guard); 24d56c358295dbac8a39c13fff5dd12ed8a974d1 (fix(ci): UTF-8 meter stdout; provision restores install after shim hygiene); 3c500a6b2be6c52bd28436d6a00f001ffc3a4c68 (feat: growth check (lint --base), row-level merge diff, prose-only reliance warning (hcud,ruev,uwwh); re-baseline run() fingerprint); 4afe55b4eed02a38bd5de1ce51c475982ddde279 (chore: fleet pin flip - ddl 0.14.1 (DULCE-DE-LECHE v0.14.1 pickup)); 543bb85907a48c4471fbc8ffb4c863a30de9ecad (chore(beads): file 3 audit tickets — growth check, row-level merge diff, prose-reliance warning (hcud,ruev,uwwh)); 5fbdfdae61b89a0b342c126404ee6e50911d82af (fix(tests): kernel reference pins UTF-8 stdio); 6ae5071ea4b1e91c58589be7b15deb41791fb426 (fix(ci): remove image-borne pretender binaries; assert the resolved pin in provision); 79eaa5c2f9f017256eb0377dd827379a1f323aa7 (chore(record): capture frontier - pin-flip session); 8c03fd95e331a8209d3ecd0ce89d067493231da4 (chore(ddl): relocate tool state into .ddl/); 9ca1b2316df25555c582ac01981f6a09631bd2d4 (fix(ci): rebuild the runner's ~/.ddl from the lock in provision); a3c61583a9d44772ea495a2fd6bd3fa6e2b7aa74 (fix(ci): cross-platform job timeout 20 -> 40 minutes); aa652830e88c741b0ebc0f5447e209c813cf5708 (chore: relock the ddl entry at 0.14.1 (sync --locked refuses drifted locks)); ad9e82431d346fa90c37f898a09b9b73d55be015 (chore: pin ddl 0.14.3 - the npm launcher-in-place bind fix); c71a4f4cb8d39a64e3a43224075dd7a78978574c (chore: micro-pass - bajan 0.4.2, ddl 0.15.1 bootstrap, wai relocation symlink); cd8930429e770ca972703e84a35b75504754978f (fix(ci): assert the provisioned pretender through the shim path); d734cdf8a4975c358cc18022995beadea10a8998 (chore(pretender): re-baseline under 0.13.0 counting); e213352cb5671eded0e0ff8b3174b633607846c7 (chore: micro-pass follow-up - add .wai symlink for released wai); e3bde19ca91346d378091e71e06070ea005be037 (chore: declare the tool environment (DDL-5e98.1.13 canary)); ebc0f39753d323e86af0d4627562d9f03a9d5ced (chore: retrigger CI (the previous attempt checked out a stale merge ref computed before the rebase)); ef6188da09e0234b8af89100a1c06d7622ceaab8 (chore: convert CI to the lock and retire the cargo-run gate workaround (DDL-5f0m)); f7c566e57648307a211d1d2e31f026e018cf7574 (fix(contracts): model-check goes through cargo --bin spk; kaya pin reads the lock); f9e82dccd107c4cb82a32f39468f027e5c806f32 (chore: fleet pass - ddl 0.15.0, verified bajan/kaya/podras releases, retire versions.ddl.toml, drop unverified escape); fb7255ee6678321690a933854899ca60518819eb (fix(ci): bootstrap artifact name must match the release version)"
+      "reason": "orphan_commits: 29 commits in the 14-day window link no tracker id or open work-item path: 099ead9c153604e596b10f0a8e3f17bec25a1f69 (fix(ci): install pretender into the global default environment); 1447c78c61c282101d832873d54d2d1fc63b0ab2 (fix(deps): update past RUSTSEC advisories and yanked serde); 1514144091e25e1c0691e78f097804ffb527199d (fix(ci): POSIX separators in the companion report; provision shims via ddl sync); 217b9395d1c14da7aa5efdaf4a0da84ec1fc8f4f (fix(ci): propagate the 0.16.0 bump; rustfmt on MSRV; unix-gate the archive guard); 24d56c358295dbac8a39c13fff5dd12ed8a974d1 (fix(ci): UTF-8 meter stdout; provision restores install after shim hygiene); 3c500a6b2be6c52bd28436d6a00f001ffc3a4c68 (feat: growth check (lint --base), row-level merge diff, prose-only reliance warning (hcud,ruev,uwwh); re-baseline run() fingerprint); 4afe55b4eed02a38bd5de1ce51c475982ddde279 (chore: fleet pin flip - ddl 0.14.1 (DULCE-DE-LECHE v0.14.1 pickup)); 5284477d5615c5cc06c424fb54cc2526da9fed73 (feat: agents-doc command (genesis-ucv8)); 543bb85907a48c4471fbc8ffb4c863a30de9ecad (chore(beads): file 3 audit tickets — growth check, row-level merge diff, prose-reliance warning (hcud,ruev,uwwh)); 5fbdfdae61b89a0b342c126404ee6e50911d82af (fix(tests): kernel reference pins UTF-8 stdio); 6ae5071ea4b1e91c58589be7b15deb41791fb426 (fix(ci): remove image-borne pretender binaries; assert the resolved pin in provision); 76de68cc5d352afb62b647126867678c1f7959fb (chore: seed dependabot config); 79eaa5c2f9f017256eb0377dd827379a1f323aa7 (chore(record): capture frontier - pin-flip session); 8c03fd95e331a8209d3ecd0ce89d067493231da4 (chore(ddl): relocate tool state into .ddl/); 9ca1b2316df25555c582ac01981f6a09631bd2d4 (fix(ci): rebuild the runner's ~/.ddl from the lock in provision); a018e6bd4ca94a5670de82b61740e418d0e08f85 (doctor: accept the relocated .ddl/beads layout (DDL-pq37)); a3c61583a9d44772ea495a2fd6bd3fa6e2b7aa74 (fix(ci): cross-platform job timeout 20 -> 40 minutes); aa652830e88c741b0ebc0f5447e209c813cf5708 (chore: relock the ddl entry at 0.14.1 (sync --locked refuses drifted locks)); ad9e82431d346fa90c37f898a09b9b73d55be015 (chore: pin ddl 0.14.3 - the npm launcher-in-place bind fix); c71a4f4cb8d39a64e3a43224075dd7a78978574c (chore: micro-pass - bajan 0.4.2, ddl 0.15.1 bootstrap, wai relocation symlink); cd8930429e770ca972703e84a35b75504754978f (fix(ci): assert the provisioned pretender through the shim path); d734cdf8a4975c358cc18022995beadea10a8998 (chore(pretender): re-baseline under 0.13.0 counting); e213352cb5671eded0e0ff8b3174b633607846c7 (chore: micro-pass follow-up - add .wai symlink for released wai); e3bde19ca91346d378091e71e06070ea005be037 (chore: declare the tool environment (DDL-5e98.1.13 canary)); ebc0f39753d323e86af0d4627562d9f03a9d5ced (chore: retrigger CI (the previous attempt checked out a stale merge ref computed before the rebase)); ef6188da09e0234b8af89100a1c06d7622ceaab8 (chore: convert CI to the lock and retire the cargo-run gate workaround (DDL-5f0m)); f7c566e57648307a211d1d2e31f026e018cf7574 (fix(contracts): model-check goes through cargo --bin spk; kaya pin reads the lock); f9e82dccd107c4cb82a32f39468f027e5c806f32 (chore: fleet pass - ddl 0.15.0, verified bajan/kaya/podras releases, retire versions.ddl.toml, drop unverified escape); fb7255ee6678321690a933854899ca60518819eb (fix(ci): bootstrap artifact name must match the release version)"
     },
     "truncation": {
       "applied": true,
       "omitted_counts": {
         "blocked": 12,
-        "in_flight": 53,
-        "next": 42,
+        "in_flight": 54,
+        "next": 43,
         "recent": 195
       }
     },
-    "head_sha": "3c500a6b2be6c52bd28436d6a00f001ffc3a4c68",
-    "source_hash": "ffb52335503920d3594c9e128fc163f5e8d51c761320c1e0f2351335a6de16a4",
+    "head_sha": "5284477d5615c5cc06c424fb54cc2526da9fed73",
+    "source_hash": "43d14191780523293fe1abcdd777a1bc528fb5e4415a723c0d8bdd8435da4d46",
     "warnings": []
   },
   "warnings": [],
