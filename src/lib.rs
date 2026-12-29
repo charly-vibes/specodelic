@@ -13,6 +13,7 @@
 //! integration tests.
 
 pub mod acset;
+pub mod agents_doc;
 pub mod archive_companion;
 pub mod audit;
 pub mod blocks;

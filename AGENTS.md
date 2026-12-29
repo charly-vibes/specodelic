@@ -102,43 +102,6 @@ Write specs so `spk lint` passes; embedded format revision: specodelic.md Revisi
 Refresh this block after upgrading: `spk init --force`.
 <!-- SPECODELIC:END -->
 
-<!-- BEADS:START -->
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:ca08a54f -->
-## Beads Issue Tracker
-
-This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
-
-### Quick Reference
-
-```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>         # Complete work
-```
-
-### Rules
-
-- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
-- Run `bd prime` for detailed command reference and session close protocol
-- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
-
-## Session Completion
-
-**When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
-
-**MANDATORY WORKFLOW:**
-
-1. **File issues for remaining work** - Create issues for anything that needs follow-up
-2. **Run quality gates** (if code changed) - Tests, linters, builds
-3. **Update issue status** - Close finished work, update in-progress items
-4. **PUSH TO REMOTE** - This is MANDATORY.
-5. **Clean up** - Clear stashes, prune remote branches
-6. **Verify** - All changes committed AND pushed
-7. **Hand off** - Provide context for next session
-<!-- END BEADS INTEGRATION -->
-<!-- BEADS:END -->
-
 <!-- ah:managed:start -->
 ## espectacular
 
@@ -362,8 +325,7 @@ context before starting research or creating tickets.
 <!-- provenance: generator=wai version=0.13.0 source=WAI:REFLECT:REF sha=73879972 -->
 <!-- WAI:REFLECT:REF:END -->
 <!-- DDL:START -->
-
-## dulce-de-leche (ddl v0.8.0)
+## dulce-de-leche (ddl v0.16.0)
 
 Orchestrator for the charly-vibes tool ecosystem. Run `ddl init` to
 install and configure all tools. Run `ddl status` for a health overview.
@@ -378,8 +340,12 @@ Commands:
 - migrate  Migrate configs
 - scope    Show active .ddl/
 
-<!-- DDL:END -->
-<!-- SESSION-PROTOCOL:START -->
+## Beads storage semantics
+
+- The live bd database is per-machine — it is never committed.
+- `.beads/issues.jsonl` is the committed export, an output of `bd export`.
+- Git is the sync mechanism: commit and pull/push the export like any
+  tracked file. There is no dolt remote and no `bd dolt push`/`bd dolt pull`.
 
 ## Session-close protocol (every harness, every session)
 
@@ -392,21 +358,28 @@ when the tracker and git reflect it. Close out with this ritual:
    before you commit).
 3. Close finished work with evidence: `bd close <id> -r "<what shipped,
    how verified>"`.
-4. Export the tracker (git is the sync mechanism; the global gitignore
-   excludes `.beads/`, hence the forced add):
-   `bd export -o .beads/issues.jsonl && git add -f .beads/issues.jsonl && git commit`
+4. Export the tracker (git is the sync mechanism; bd lives under
+   `.ddl/beads/`, which no global gitignore excludes):
+   `bd export -o .ddl/beads/issues.jsonl && git add .ddl/beads/issues.jsonl && git commit`
 5. `git pull --rebase` then `git push`. Work is NOT complete until the
    push succeeds; never say "ready to push when you are" — push.
 6. `wai close` so the next session can resume cleanly.
 
-<!-- SESSION-PROTOCOL:END -->
-<!-- BEADS-SEMANTICS:START -->
+## bd
 
-## Beads storage semantics
+- Tracker storage: the live bd database is per-machine and never committed; `.beads/issues.jsonl` is the committed export — commit and pull/push it like any tracked file; never merge stores by hand.
+- Session close exports the tracker:
+  `bd export -o .ddl/beads/issues.jsonl && git add .ddl/beads/issues.jsonl && git commit`
 
-- The live bd database is per-machine — it is never committed.
-- `.beads/issues.jsonl` is the committed export, an output of `bd export`.
-- Git is the sync mechanism: commit and pull/push the export like any
-  tracked file. There is no dolt remote and no `bd dolt push`/`bd dolt pull`.
+## Guides
 
-<!-- BEADS-SEMANTICS:END -->
+Read a guide when its trigger applies:
+
+- Read when writing or validating behavioral scenarios and change bindings. — .ddl/agents/ah.md
+- Read before any tracker work: creating, updating, or exporting issues. — .ddl/agents/bd.md
+- Read before claiming a task is done or skipping verification. — .ddl/agents/dont.md
+- Read at session start for the project brief, focus, and parked items. — .ddl/agents/podras.md
+- Read when writing or refactoring a Markdown spec. — .ddl/agents/specodelic.md
+- Read before recalling or appending to the knowledge workspace. — .ddl/agents/turu.md
+
+<!-- DDL:END -->

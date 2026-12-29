@@ -519,6 +519,10 @@ enum Commands {
         #[arg(long)]
         title: Option<String>,
     },
+    /// Print the version-matched agent guide to stdout (the agents-doc
+    /// contract: static markdown, exit 0, no file I/O — ddl captures it
+    /// per spk version for `ddl agents sync`)
+    AgentsDoc,
     /// Archive an openspec change while preserving its dual-format
     /// layer (openspec archive --skip-specs + verbatim deploy of the
     /// archived deltas; specodelic-fzo / GH#7)
@@ -1317,6 +1321,11 @@ fn run(
             stdout,
             stderr,
         ),
+        Commands::AgentsDoc => {
+            use std::io::Write;
+            let _ = write!(stdout, "{}", specodelic::agents_doc::GUIDE);
+            0
+        }
         Commands::ArchiveCompanion { change_id, dry_run } => {
             cmd_archive_companion(change_id, *dry_run, format, verbosity, stdout, stderr)
         }
