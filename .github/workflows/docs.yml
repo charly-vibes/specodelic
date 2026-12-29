@@ -53,7 +53,7 @@ jobs:
         run: cargo install gently-cli --locked
 
       - name: Install just
-        uses: extractions/setup-just@v2
+        uses: extractions/setup-just@v4
 
       - name: Copy the spec corpus into the book source
         # Single tree (specodelic-jf1): the corpus is the openspec/specs
