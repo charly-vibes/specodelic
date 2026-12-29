@@ -186,7 +186,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Rust (pinned MSRV)
-        uses: dtolnay/rust-toolchain@1.88.0
+        uses: dtolnay/rust-toolchain@1.120.0
         # The compile/fragment contracts compare rustfmt-formatted emission
         # (src/compile.rs falls back to unformatted bytes when rustfmt is
         # absent — that fallback is a drift against the byte pins).
